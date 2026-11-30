@@ -14,4 +14,4 @@ CareCraft is a new project space. This page is a starter. Replace this text with
 2. Add pages, data and scripts to the project/care folder.
 3. View your changes at [localhost:3701/project/care](http://localhost:3701/project/care/)
 
-[Site Install Steps](/team/setup/)
+[CloudRoot Install Steps](https://github.com/ModelEarth/cloudroot)
