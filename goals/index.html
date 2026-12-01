@@ -23,8 +23,8 @@
 <script>
 // view=hero (default) or view=center, set before first paint to avoid a flash.
 document.documentElement.classList.toggle("goals-view-hero", !/(^|[#&])view=center(&|$)/.test(location.hash));
-// Without a tab= in the hash, the tabs start minimized (.mapoverlay, localsite's setMapOverlayHidden(), called in goals.js).
-document.documentElement.classList.toggle("mapoverlayHidden", !/(^|[#&])tab=/.test(location.hash));
+// Without a tab= in the hash, only the tabs show, with no panel until one is clicked (goals.css, goals.js onHash).
+document.documentElement.classList.toggle("goals-no-tab", !/(^|[#&])tab=/.test(location.hash));
 </script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -48,19 +48,20 @@ document.addEventListener("DOMContentLoaded", function () {
      side column (figures) moves into #goalsAside, to its right; one marked
      goals-side-bottom (Community Data) moves into #goalsBottom, across the bottom (goals.js).
      container: localsite/css/base.css's .container a turns off the link underline.
-     .goals-row is .mapoverlay: it closes while the Earth map is in use, with localsite's mini nav pill, right of the
-     map's controls bar, to bring it back (setMapOverlayHidden() in localsite.js). -->
+     .goals-row is .mapoverlay: it closes while the Earth map is in use, with a round icon in the upper left
+     (goals.js initTabsIcon) to bring it back (setMapOverlayHidden() in localsite.js). data-mininav="off" keeps its
+     tabs out of localsite's mini nav pill. -->
 <div class="goals container" id="goalsPage">
-<div class="goals-row mapoverlay">
-<div class="goals-col" id="goalsMain" data-tab="goals">
+<div class="goals-row mapoverlay" data-mininav="off">
+<div class="goals-col bottom-clear" id="goalsMain" data-tab="goals">
 
   <!-- Filled from the event's topinfo_label and topinfo_text (events/next.yaml). -->
   <aside class="goals-topinfo" id="topinfoBar" role="note" hidden></aside>
 
   <!-- The Goals tab shows the hero (ask box) and its results; other tabs hide them. -->
   <!-- Below 800px wide, the tabs drop their .goals-tab-extra word (Quality), and below 500px their .goals-tab-extra-sm words (Plan). -->
-  <!-- Two flex columns: the tabs and the up/down arrow at the far right (#goalsMainArrow,
-       added by goals.js). The tabs that don't fit hide behind "More", which opens a menu of every tab (initMoreTabs). -->
+  <!-- Two flex columns, at the top of the page: the tabs and the back arrow at the far right that minimizes them
+       (#goalsMinimize, added by goals.js). The tabs that don't fit hide behind "More", which opens a menu of every tab (initMoreTabs). -->
   <nav class="goals-tabs">
     <div class="goals-tabs-list" role="tablist" aria-label="Sections">
     <button role="tab" aria-selected="false" data-tab="goals">Goals</button>
@@ -254,7 +255,7 @@ document.addEventListener("DOMContentLoaded", function () {
 </div>
 <aside class="goals-aside" id="goalsAside" aria-label="Figures" hidden></aside>
 </div>
-<section class="goals-bottom" id="goalsBottom" aria-label="Tools" hidden></section>
+<section class="goals-bottom bottom-clear" id="goalsBottom" aria-label="Tools" hidden></section>
 <!-- Every tab, as a list covering the window below the header, from "More" (initMoreTabs). Fixed, so
      out of the page's flow, and inside .goals for its colors. -->
 <div id="goalsMoreMenu" class="goals-more-menu" hidden></div>

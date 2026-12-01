@@ -278,21 +278,6 @@ body.standalone { margin: 0; background: #f9f9f7; }
 .goals-more-item:hover, .goals-more-item:focus-visible { color: var(--ink); background: var(--accent-wash); border-color: var(--accent); }
 .goals-more-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .goals-more-item[aria-current="true"] { color: var(--ink); font-weight: 600; background: var(--accent-wash); border-color: var(--accent); }
-/* Narrow windows, column down (goals.js syncPagesButton): the tabs would cover the voice widget's
-   controls, so they hide and a menu button (vertical dots) at the lower left, in the controls' glass
-   style and size, opens the list instead. */
-.goals-tabs-paged #goalsMain > .goals-tabs { visibility: hidden; }
-.goals-pages-btn {
-  position: fixed; left: 10px; bottom: 16px; z-index: 3; display: grid; place-items: center; width: 38px; height: 38px; padding: 0;
-  cursor: pointer; color: #f4f6fb; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(10, 12, 20, 0.5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-}
-.goals-pages-btn:hover { background: rgba(10, 12, 20, 0.7); }
-.goals-pages-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.goals-pages-btn[hidden] { display: none; }
-.goals-pages-btn svg { width: 20px; height: 20px; fill: currentColor; } /* A vertical three-dot menu icon */
-/* The bean (localsite's #beanToggle, in the lower left too) goes to its right while it shows. */
-html:has(#goalsPage.goals-tabs-paged) #beanToggle { left: 56px; }
 /* Short tab titles while the tabs bar is under 800px wide: Quality,
    without its .goals-tab-extra word. Under 500px also Plan,
    without its .goals-tab-extra-sm word. Under 600px, less space
@@ -301,34 +286,27 @@ html:has(#goalsPage.goals-tabs-paged) #beanToggle { left: 56px; }
 @container (max-width: 799px) { .goals-tab-extra { display: none; } }
 @container (max-width: 599px) { .goals-tabs button { padding-left: 7px; padding-right: 7px; } }
 @container (max-width: 499px) { .goals-tab-extra-sm { display: none; } }
-/* Top 10px of the tabs bar: drags #goalsMain down the window (goals.js), or up
-   on the Goals tab (goals-main-raised), all but the top info line, which stays put. The strip itself isn't drawn. The
-   page clips the dragged column at its bottom edge, so it slides out of view. */
+/* The back arrow at the far right of the tabs bar, turned to point left, minimizes the tabs (goals.js initMinimize). */
 .goals-tabs { position: relative; }
-.goals-grip { position: absolute; top: 0; left: 0; right: 0; height: 10px; z-index: 1; cursor: ns-resize; touch-action: none; }
-/* Triangle at the far right of the tabs bar: points up while the column is down
-   (raise it), turned to point down once it's up (dock it). */
-.goals-tabs .goals-main-arrow { flex: none; padding: 10px 13px; font-size: 12px; line-height: 1; color: var(--ink-2); border-bottom-color: transparent; opacity: 0.4; transition: opacity 0.15s; }
-.goals-tabs .goals-main-arrow:hover, .goals-tabs .goals-main-arrow:focus-visible { color: var(--ink); opacity: 1; }
-/* The triangle a little above the middle of the bar, with the back arrow that minimizes the tabs under it (goals.js). */
-.goals-main-ctrls { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
-/* While a tab's panel shows (any tab but Goals), the back arrow hides and the triangle is back in the middle of the bar. */
-.goals:has(.goals-panel:not([hidden])) .goals-main-min { display: none; }
-.goals:not(:has(.goals-panel:not([hidden]))) .goals-main-ctrls:has(> .goals-main-min) > .goals-main-arrow { padding-top: 0; padding-bottom: 0; }
+.goals-main-ctrls { flex: none; display: flex; align-items: center; justify-content: center; }
 .goals-tabs .goals-main-min { flex: none; padding: 0 13px; line-height: 1; color: var(--ink-2); border-bottom-color: transparent; opacity: 0.4; transition: opacity 0.15s; }
 .goals-tabs .goals-main-min:hover, .goals-tabs .goals-main-min:focus-visible { color: var(--ink); opacity: 1; }
 .goals-main-min > span { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 12px; vertical-align: middle; transform: rotate(-90deg); }
 .goals-main-min svg { display: block; width: 15px; height: 8px; fill: currentColor; }
-/* A wide triangle (goals.js), centered in a box one line tall. */
-.goals-main-arrow > span { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 12px; vertical-align: middle; transition: transform 0.25s ease; }
-.goals-main-arrow svg { display: block; width: 15px; height: 8px; fill: currentColor; }
-.goals:not(.goals-main-dropped) .goals-main-arrow > span { transform: rotate(180deg); }
-.goals-main-dropped #goalsMain > :not(.goals-topinfo),
-.goals-main-raised #goalsMain > :not(.goals-topinfo) { transform: translateY(var(--main-drop, 0px)); }
-#goalsMain.goals-main-settle > :not(.goals-topinfo) { transition: transform 0.25s ease; }
-.goals-main-dropped { overflow-y: clip; }
-/* While the column is down, the bottom holder (Nearby tab cards) hides too. */
-.goals-main-dropped #goalsBottom { display: none; }
+/* While the tabs are minimized (mapoverlayHidden), a round icon in the upper left brings them back (goals.js initTabsIcon),
+   to the right of the talk circle's icon when that's in the upper left too (engine/css/talk-circle.css .talk-circle-dock,
+   52px wide and 12px in), centered on it. */
+.goals-tabs-icon {
+  position: fixed; z-index: 5; top: calc(var(--header-h, var(--headerbar-offset, 0px)) + 18px); left: 16px; display: grid; place-items: center;
+  width: 40px; height: 40px; padding: 0; cursor: pointer; color: #f4f6fb; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(10, 12, 20, 0.5);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: left 0.3s ease;
+}
+.goals-tabs-icon:hover { background: rgba(10, 12, 20, 0.72); }
+.goals-tabs-icon:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.goals-tabs-icon svg { width: 20px; height: 20px; }
+html:not(.mapoverlayHidden) .goals-tabs-icon { display: none; }
+body:has(.talk-circle-dock[data-pos="upper-left"]:not([hidden])) .goals-tabs-icon { left: 76px; }
 /* Goals is the first tab (no tab= in the hash): the hero, ask results and
    top info line show only there. */
 #goalsMain:not([data-tab="goals"]) > .goals-hero,
@@ -673,35 +651,14 @@ html.goals-view-hero .goals-bg {
 }
 #fullscreen.goals-hero-covered .goals-bg-atmosphere { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .goals-bg-atmosphere { animation: none; } }
-/* The talk circle (engine/js/talk-circle.js, styled in engine/css/talk-circle.css): while the tabs sit at the window's
-   bottom, its area is fixed in the space above them, centered over them (the left column) and no wider (goals.js placeTalkCircle).
-   Its empty space lets clicks through, as in talk-circle.css, since .goals > :not(.goals-row) above would otherwise give it
-   pointer-events: auto. Hidden, it keeps its box, so when the tabs move up it would cover the tabs and form beneath it. */
-#goalsPage > .talk-circle-area {
-  position: fixed; left: var(--talk-left, 0px); width: var(--talk-w, 100%); top: var(--talk-top, 0px); height: var(--talk-h, 0px); z-index: 1;
+/* The talk circle (engine/js/talk-circle.js, styled in engine/css/talk-circle.css): its area is in #fullscreen, fixed
+   over its part below the header, where it moves as on other pages (goals.js initTalkCircle). Being in #fullscreen, the
+   menus there, such as localsite's #filterFieldMenu (z-index 1001), show in front of it, while it's in front of the
+   Earth map's controls (#earthPlay, 101) and #goalsPage's panels show in front of #fullscreen. Its empty space lets
+   clicks through. */
+#fullscreen > .talk-circle-area {
+  position: fixed; left: 0; right: 0; top: var(--header-h, var(--headerbar-offset, 0px)); bottom: 0; z-index: 102; box-sizing: border-box; padding: 16px;
   pointer-events: none;
-}
-/* While the tabs are up and the talk circle can show (goals-talk-ready, goals.js talkCirclePlace), a small circle
-   like it rings the up/down arrow, which moves the column down to bring the circle into view. The ring
-   is drawn on the triangle's own box, so the two share a center in every browser (Safari places a
-   button's positioned children differently). */
-.goals-talk-ready:not(.goals-main-dropped) .goals-main-arrow { opacity: 0.85; }
-.goals-talk-ready:not(.goals-main-dropped) .goals-main-arrow > span { position: relative; }
-.goals-talk-ready:not(.goals-main-dropped) .goals-main-arrow > span::before,
-.goals-talk-ready:not(.goals-main-dropped) .goals-main-arrow > span::after {
-  content: ""; position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px;
-  border-radius: 50%; pointer-events: none; box-sizing: border-box;
-  border: 1.5px solid rgba(75, 150, 235, 0.85);
-  box-shadow: 0 0 10px 1px rgba(90, 170, 255, 0.40), inset 0 0 8px rgba(90, 170, 255, 0.30);
-  animation: talk-circle-swell 6s ease-in-out infinite;
-}
-.goals-talk-ready:not(.goals-main-dropped) .goals-main-arrow > span::after { box-shadow: 0 0 6px rgba(90, 170, 255, 0.35); animation: talk-circle-ripple 6s ease-out infinite; }
-/* Smaller with the back arrow under it, so it clears it. */
-.goals-talk-ready:not(.goals-main-dropped):not(:has(.goals-panel:not([hidden]))) .goals-main-ctrls:has(> .goals-main-min) .goals-main-arrow > span::before,
-.goals-talk-ready:not(.goals-main-dropped):not(:has(.goals-panel:not([hidden]))) .goals-main-ctrls:has(> .goals-main-min) .goals-main-arrow > span::after { width: 28px; height: 28px; margin: -14px 0 0 -14px; }
-@media (prefers-reduced-motion: reduce) {
-  .goals-talk-ready:not(.goals-main-dropped) .goals-main-arrow > span::before { animation: none; }
-  .goals-talk-ready:not(.goals-main-dropped) .goals-main-arrow > span::after { display: none; }
 }
 /* No z-index, so it paints in page order: over #fullscreen (the photos), which comes before it, and behind
    the page's panels in #goalsPage, which come after it. */
@@ -716,8 +673,8 @@ html.goals-view-hero .goals-credit a { color: inherit; }
 html.goals-view-hero body:has(.voice-chat-ui) .goals-credit { bottom: 80px; }
 html.goals-view-hero body:has(.voice-chat-ui[data-open]) .goals-credit { visibility: hidden; }
 /* The voice widget's floating words (.voice-chat-words, engine/js/voice-chat.js) fill #fullscreen, behind the
-   page, so they show only while the tabs are down (goals-main-dropped), not hidden behind the panels above. */
-body:has(#goalsPage:not(.goals-main-dropped)) #fullscreen > .voice-chat-words { visibility: hidden; }
+   page, so they show only while the tabs are minimized, not hidden behind the panels. */
+html:not(.mapoverlayHidden) #fullscreen > .voice-chat-words { visibility: hidden; }
 /* The Earth map, or another layer over the photos (goals-hero-covered, goals.js), covers the credit too. */
 html.goals-view-hero #fullscreen.goals-hero-covered ~ .goals-credit { visibility: hidden; }
 /* Hidden on narrow windows, where it would crowd the page. The credit is fixed to the window, and the body
@@ -784,17 +741,41 @@ html.goals-view-hero .goals-aside { padding: 0; }
    white in light mode. */
 html.goals-view-hero .goals-objective { background: var(--hero-card, var(--surface)); box-shadow: var(--hero-box-shadow); }
 html.goals-view-hero #goalsBottom > .goals-side-plain { margin: 0; }
-html.goals-view-hero #goalsMain > .goals-tabs { margin-top: auto; }
-/* No spare space above the tabs while #goalsAside or #goalsBottom shows, and
-   no window-filling height while #goalsBottom shows (classes set in goals.js). */
-html.goals-view-hero .goals-with-aside #goalsMain > .goals-tabs,
-html.goals-view-hero .goals-with-bottom #goalsMain > .goals-tabs { margin-top: 0; }
+/* No window-filling height while #goalsBottom shows (goals-with-bottom, goals.js). */
 html.goals-view-hero .goals-with-bottom #goalsMain { min-height: 0; }
 /* #goalsBottom sits 85px above the bottom of #goalsPage (which fills the window below
    the header), or lower when the content above it is taller. */
 #goalsPage.goals-with-bottom { padding-bottom: 85px; }
 #goalsPage > #goalsBottom { margin-top: auto; }
+/* Over the photos, the open panel ends --bottom-clear above the window's bottom (.bottom-clear, localsite/css/base.css),
+   clear of the icons along its lower edge, as #infoTabs does, and so does #goalsBottom, below it, once scrolled to.
+   The panel's own 12px margin is part of it. */
+html.goals-view-hero #goalsPage { padding-bottom: 0; }
+html.goals-view-hero #goalsPage > .goals-row > #goalsMain.bottom-clear { padding-bottom: calc(var(--bottom-clear, 88px) - 12px); }
+html.goals-view-hero #goalsPage > #goalsBottom.bottom-clear { margin-bottom: var(--bottom-clear, 88px); }
+/* The column is no taller than the window below the page's top padding (--goals-pad-top), so a long panel scrolls
+   inside its box, under the tabs, as in #infoTabs. */
+html.goals-view-hero #goalsMain.bottom-clear { --goals-pad-top: 24px; box-sizing: border-box; max-height: calc(var(--fullscreen-height) - var(--goals-pad-top)); }
+html.goals-view-hero #goalsMain.bottom-clear > :not(.goals-tabs) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+html.goals-view-hero #goalsMain.bottom-clear > .goals-tabs { flex: none; }
+@media (max-width: 900px) {
+  html.goals-view-hero #goalsMain.bottom-clear { --goals-pad-top: 16px; }
+}
 html.goals-view-hero #goalsMain > .goals-hero { --pad-top: 32px; --pad-x: 28px; padding: var(--pad-top) var(--pad-x); }
+/* With no tab= in the hash (goals-no-tab, index.html), only the tabs show, until one is clicked. */
+html.goals-no-tab #goalsMain > :is(.goals-topinfo, .goals-hero, .goals-results, .goals-panel),
+html.goals-no-tab :is(#goalsAside, #goalsBottom) { display: none; }
+/* Over the photos, the tabs are light words straight on them, with no box and less height. */
+html.goals-view-hero #goalsMain > .goals-tabs {
+  background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  padding: 0 4px; margin-bottom: 8px; border-bottom-color: rgba(255, 255, 255, 0.28);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+html.goals-view-hero #goalsMain > .goals-tabs button { padding-top: 6px; padding-bottom: 6px; color: rgba(255, 255, 255, 0.85); }
+html.goals-view-hero #goalsMain > .goals-tabs button[aria-selected="true"],
+html.goals-view-hero #goalsMain > .goals-tabs button:hover { color: #fff; }
+html.goals-view-hero #goalsMain > .goals-tabs button[aria-selected="true"] { border-bottom-color: #fff; }
+html.goals-view-hero #goalsMain > .goals-tabs .goals-main-min { opacity: 0.75; }
 @media (min-width: 901px) {
   html.goals-view-hero #goalsMain { flex: 0 0 min(780px, 50vw); }
   /* The Goals, Data and Plan tabs have no aside: their column is as wide as two

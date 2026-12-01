@@ -766,9 +766,7 @@ async function openCorrection(r) {
 // --- Tabs and objectives -------------------------------------------------------
 
 // "goals" (the hero and ask results) is the first tab and the default. Its
-// button writes tab=goals, and a second click removes tab= from the hash,
-// which drops the column to the bottom (syncMainDrop). CSS hides the hero on
-// the other tabs.
+// button writes tab=goals. CSS hides the hero on the other tabs.
 const drawn = new Set();
 const TAB_ALIASES = { developers: "agents", objectives: "data", services: "data", nearby: "data", proposal: "plan", county: "local", jobs: "local", forecast: "analytics", trends: "analytics", reality: "analytics", analytis: "analytics" }; // older links
 const tabName = (t) => {
@@ -887,6 +885,7 @@ function placeSides() {
   bottom.hidden = !bottom.children.length;
   $("goalsPage").classList.toggle("goals-with-aside", !aside.hidden);
   $("goalsPage").classList.toggle("goals-with-bottom", !bottom.hidden);
+  placeTalkCircle();
   alignAside();
 }
 // Each right panel (a tab's side column in #goalsAside) has a close X in a circle at its upper
@@ -933,83 +932,31 @@ function setSideShut(tab, shut, focus) {
   placeSides();
   focus.focus();
 }
-// The top 10px of the tabs bar (.goals-grip, unmarked) drags #goalsMain down the window,
-// as far as the tabs reaching its bottom edge, to see the photo behind. On the
-// Goals tab it also drags up, through the spare space above the tabs on a tall
-// window (mainDropMin), a negative --main-drop. The top info line stays in place
-// (CSS moves the other children by --main-drop). A double-click on the strip
-// brings it back. A click that doesn't move passes to the tab beneath. Mouse
-// and touch only: the column's content is all reachable without moving it.
-let mainDrop = 0;
-function setMainDrop(px, animate = false) {
-  mainDrop = Math.max(mainDropMin(), Math.round(px));
-  const main = $("goalsMain");
-  main.classList.toggle("goals-main-settle", animate);
-  main.style.setProperty("--main-drop", `${mainDrop}px`);
-  $("goalsPage").classList.toggle("goals-main-dropped", mainDrop > 0);
-  $("goalsPage").classList.toggle("goals-main-raised", mainDrop < 0);
-  const arrow = $("goalsMainArrow");
-  if (arrow) {
-    const label = mainDrop > 0 ? "Move this column up" : "Move this column down";
-    arrow.title = label;
-    arrow.setAttribute("aria-label", label);
-  }
-  placeTalkCircle();
-}
-function initMainGrip() {
-  const tabs = document.querySelector(".goals-tabs");
-  const grip = node("div", { class: "goals-grip", "aria-hidden": "true", title: "Drag to move this column down, or up on the Goals tab. Double-click to bring it back." });
-  tabs.prepend(grip);
-  // Triangle at the far right, after the tabs' column: points up while the column is down and
-  // raises it, then points down (CSS turns it) and docks it again. Drawn rather than the ▲
-  // character, which Safari's font sets off center.
-  const tri = document.createElementNS(SVG_NS, "svg");
+// The tabs stay at the top of the page. A back arrow at the far right of their bar minimizes them (setMapOverlayHidden()),
+// to an icon in the upper left that brings them back (initTabsIcon), as localsite's mini nav pill does too.
+function initMinimize() {
+  if (typeof window.setMapOverlayHidden !== "function") return;
+  const tri = document.createElementNS(SVG_NS, "svg"); // Drawn rather than ▲, which Safari's font sets off center
   tri.setAttribute("viewBox", "0 0 15 8");
   tri.innerHTML = '<path d="M7.5 0L15 8H0z"/>';
-  const arrow = node("button", { type: "button", id: "goalsMainArrow", class: "goals-main-arrow" },
-    node("span", { "aria-hidden": "true" }, tri));
-  // Under the triangle, a back arrow that minimizes the tabs to localsite's mini nav pill (setMapOverlayHidden()).
-  const ctrls = node("div", { class: "goals-main-ctrls" }, arrow);
-  if (typeof window.setMapOverlayHidden === "function") {
-    const back = node("button", { type: "button", id: "goalsMinimize", class: "goals-main-min", title: "Minimize", "aria-label": "Minimize" },
-      node("span", { "aria-hidden": "true" }, tri.cloneNode(true))); // The same triangle, turned to point left (goals.css)
-    back.addEventListener("click", () => window.setMapOverlayHidden(true));
-    ctrls.append(back);
-  }
-  tabs.append(ctrls);
-  arrow.addEventListener("click", () => { mainDocked = mainDrop <= 0; setMainDrop(mainDrop > 0 ? 0 : dockDrop(), true); });
-  grip.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    grip.setPointerCapture(e.pointerId);
-    const startY = e.clientY, start = mainDrop;
-    const max = Math.max(start, start + window.innerHeight - tabs.getBoundingClientRect().bottom);
-    let moved = false;
-    const move = (ev) => {
-      if (Math.abs(ev.clientY - startY) > 3) moved = true;
-      if (moved) { mainDocked = false; setMainDrop(Math.min(max, start + ev.clientY - startY)); }
-    };
-    const end = (ev) => {
-      grip.removeEventListener("pointermove", move);
-      grip.removeEventListener("pointerup", end);
-      grip.removeEventListener("pointercancel", end);
-      if (moved || ev.type !== "pointerup") return;
-      grip.style.pointerEvents = "none";
-      const under = document.elementFromPoint(ev.clientX, ev.clientY);
-      grip.style.pointerEvents = "";
-      under?.closest(".goals-tabs button")?.click(); // A tab or the up/down arrow
-    };
-    grip.addEventListener("pointermove", move);
-    grip.addEventListener("pointerup", end);
-    grip.addEventListener("pointercancel", end);
-  });
-  grip.addEventListener("dblclick", () => { mainDocked = false; setMainDrop(0, true); });
+  const back = node("button", { type: "button", id: "goalsMinimize", class: "goals-main-min", title: "Minimize", "aria-label": "Minimize" },
+    node("span", { "aria-hidden": "true" }, tri)); // Turned to point left (goals.css)
+  back.addEventListener("click", () => window.setMapOverlayHidden(true));
+  document.querySelector(".goals-tabs").append(node("div", { class: "goals-main-ctrls" }, back));
+}
+// While the tabs are minimized, a round icon in the upper left brings them back, to the right of the talk circle's
+// icon (engine/js/talk-circle.js .talk-circle-dock) when that's in the upper left too (goals.css).
+function initTabsIcon() {
+  if (typeof window.setMapOverlayHidden !== "function") return;
+  const btn = node("button", { type: "button", id: "goalsTabsIcon", class: "goals-tabs-icon", title: "Show the tabs", "aria-label": "Show the tabs" },
+    svgIcon('<rect x="1.5" y="4.5" width="13" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 6V3.5A1.5 1.5 0 0 1 3 2h3.2l1.3 2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>'));
+  btn.addEventListener("click", () => window.setMapOverlayHidden(false));
+  $("goalsPage").append(btn);
 }
 // When the tabs don't all fit, the last ones hide and "More" shows after the rest. It opens
 // every tab as a list covering the window below the header (where #goalsPage starts, or the
 // window's top once that's scrolled away). Choosing a tab clicks it; choosing the selected one
-// closes the list, and raises the column when it's down. The close button just closes it.
-// In narrow windows, the menu button (vertical dots) at the lower left opens it too (syncPagesButton).
+// closes the list, as the close button does.
 function markMore() {
   const more = $("goalsMoreBtn");
   if (more) more.classList.toggle("goals-more-current", !!document.querySelector(".goals-tabs-list > .goals-tab-over[aria-selected=\"true\"]"));
@@ -1018,12 +965,8 @@ function initMoreTabs() {
   const list = document.querySelector(".goals-tabs-list"), more = $("goalsMoreBtn"), menu = $("goalsMoreMenu");
   if (!list || !more || !menu) return;
   const tabs = [...list.querySelectorAll("button[data-tab]")];
-  const pages = node("button", { type: "button", id: "goalsPagesBtn", class: "goals-pages-btn", title: "Sections", "aria-label": "Sections",
-    "aria-haspopup": "true", "aria-expanded": "false", "aria-controls": "goalsMoreMenu", hidden: "" },
-    svgIcon('<circle cx="8" cy="3.5" r="1.3"/><circle cx="8" cy="8" r="1.3"/><circle cx="8" cy="12.5" r="1.3"/>'));
-  $("goalsPage").append(pages);
   let opener = more; // The button that opened the list, which gets the focus back
-  const close = () => { menu.hidden = true; more.setAttribute("aria-expanded", "false"); pages.setAttribute("aria-expanded", "false"); };
+  const close = () => { menu.hidden = true; more.setAttribute("aria-expanded", "false"); };
   const fit = () => {
     close();
     for (const b of tabs) b.classList.remove("goals-tab-over");
@@ -1046,7 +989,6 @@ function initMoreTabs() {
       item.addEventListener("click", () => {
         close();
         if (!selected) b.click();
-        else if ($("goalsPage").classList.contains("goals-main-dropped")) $("goalsMainArrow")?.click();
       });
       return item;
     }));
@@ -1055,124 +997,57 @@ function initMoreTabs() {
     btn.setAttribute("aria-expanded", "true");
     (menu.querySelector("[aria-current]") || shut).focus();
   };
-  for (const btn of [more, pages]) btn.addEventListener("click", () => (menu.hidden ? open(btn) : close()));
-  document.addEventListener("pointerdown", (e) => { if (!menu.hidden && ![menu, more, pages].some((el) => el.contains(e.target))) close(); });
+  more.addEventListener("click", () => (menu.hidden ? open(more) : close()));
+  document.addEventListener("pointerdown", (e) => { if (!menu.hidden && ![menu, more].some((el) => el.contains(e.target))) close(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { close(); opener.focus(); } });
   window.addEventListener("scroll", () => { if (!menu.hidden) close(); }, { passive: true });
   new ResizeObserver(fit).observe(list);
   document.fonts?.ready.then(fit);
 }
-// With no tab= in the hash, the column starts down: its tabs MAIN_DOCK px
-// above the window's bottom, the photo above them. Any tab= brings it back to
-// its usual place. It's placed again when tab= changes, and on resize while
-// it's docked with no tab=, so a manual drag or the arrow's raise stays put
-// through other hash changes (earth=, data=) and resizes. The voice widget's keys
-// panel (engine/js/voice-chat.js, after #earthFilterCatch) brings it back too while it's
-// open, as from an #edit=keys link, so its fields show under the tabs.
-const MAIN_DOCK = 89;
-let dropTab = null; // The hash's tab= when the column was last placed
-let mainDocked = false; // At the docked place, not moved by a drag or the arrow
-function syncMainDrop(animate = false, refit = false) {
-  if (overlayHidden()) return; // No tabs to place. Placed again as they come back (onResize).
-  const t = hashParams().tab || ($("goalsMain").querySelector(":scope > .voice-chat-keys") ? "keys" : "");
-  if (t === dropTab && !(refit && !t && mainDocked)) return;
-  dropTab = t;
-  mainDocked = !t;
-  setMainDrop(t ? 0 : dockDrop(), animate);
-}
-// The drop that puts the tabs MAIN_DOCK px above the window's bottom. The
-// tabs' place without the drop is their place now less the translateY they
-// have now, which mid-slide isn't mainDrop yet.
-function dockDrop() {
-  const tabsTop = tabsPlace().top + window.scrollY;
-  return window.innerHeight - MAIN_DOCK - tabsTop;
-}
-// The tabs' rect in the window without the drop: their place now less the translateY they have now.
-function tabsPlace() {
-  const tabs = document.querySelector(".goals-tabs");
-  const transform = getComputedStyle(tabs).transform;
-  const shift = transform && transform !== "none" ? new DOMMatrixReadOnly(transform).m42 : 0;
-  const rect = tabs.getBoundingClientRect();
-  return { top: rect.top - shift, bottom: rect.bottom - shift };
-}
-// How far up the column can go: on the Goals tab, the spare space above the tabs, up to the top info line
-// (and its margin) when it shows, or the column's top. Elsewhere, not above its place.
-function mainDropMin() {
-  const main = $("goalsMain");
-  if (main.dataset.tab !== "goals") return 0;
-  const topinfo = $("topinfoBar");
-  const limit = topinfo && !topinfo.hidden
-    ? topinfo.getBoundingClientRect().bottom + parseFloat(getComputedStyle(topinfo).marginBottom)
-    : main.getBoundingClientRect().top;
-  return Math.min(0, Math.round(limit - tabsPlace().top));
-}
 // --- Talk circle ----------------------------------------------------------------
-// While the tabs sit at the window's bottom (the column moved down) in the hero view, the talk circle
-// (engine/js/talk-circle.js) fills the space above them: a large see-through circle with one brief question at a
-// time, from the event's talk_circle_questions (events/next.yaml), for seniors and people living with dementia to
-// answer by voice. Without engine/js/talk-circle.js (the standalone goals Worker), there's no circle.
+// The talk circle (engine/js/talk-circle.js) shows over the photos or the Earth map in the hero view while the tabs are
+// minimized or show no panel (goals-no-tab), or while trivia's card floats at the bottom (trivia-floating), or at the
+// right of an open panel, or smaller below its side column (#goalsAside) when it has one (talkCircleSide), with one
+// brief question at a time from the
+// event's talk_circle_questions (events/next.yaml), for seniors and people living with dementia to answer by voice. It
+// moves as on any page with #fullscreen: a swipe sends it right or into a corner. Without engine/js/talk-circle.js (the
+// standalone goals Worker), there's no circle.
+const talkCircleShows = () => heroView() && (overlayHidden() || ["goals-no-tab", "trivia-floating"].some((c) => document.documentElement.classList.contains(c)));
+// With a panel open and no side column (#goalsAside) at its right, the circle takes the space there, on a wide window.
+// With a side column there, the circle is smaller, below it, down to TALK_BELOW_MIN across, above the strip kept clear
+// at the window's bottom (.bottom-clear, as the panel).
+const TALK_SIDE_MIN = 260, TALK_BELOW_MIN = 140, TALK_BELOW_GAP = 12; // The gap adds to the 16px around the circle
+function talkCircleSide() {
+  if (!heroView() || talkCircleShows() || !WIDE.matches) return null;
+  const main = $("goalsMain").getBoundingClientRect(), page = $("goalsPage").getBoundingClientRect(), aside = $("goalsAside");
+  if (!aside.hidden) {
+    const r = aside.getBoundingClientRect();
+    const clear = parseFloat(getComputedStyle($("goalsMain")).getPropertyValue("--bottom-clear")) || 88;
+    const top = Math.max(r.bottom + TALK_BELOW_GAP, page.top, 0);
+    const box = { top, left: r.left, width: r.width, height: window.innerHeight - clear - top, min: TALK_BELOW_MIN };
+    return box.width >= TALK_BELOW_MIN && box.height >= TALK_BELOW_MIN ? box : null;
+  }
+  const top = Math.max(main.top, page.top, 0), left = main.right + 16, width = window.innerWidth - left - 16;
+  const box = { top, left, width, height: window.innerHeight - top - 16 };
+  return box.width >= TALK_SIDE_MIN && box.height >= TALK_SIDE_MIN ? box : null;
+}
 function initTalkCircle() {
   if (!window.TalkCircle) return;
-  TalkCircle.init({ parent: $("goalsPage"), place: talkCirclePlace, avoid: ".voice-chat-ui, .goals-credit" });
-  document.addEventListener("voice-chat:state", syncPagesButton, true); // The widget's controls are in
+  TalkCircle.init({ parent: $("fullscreen"), show: talkCircleShows, side: talkCircleSide, avoid: ".voice-chat-ui, .goals-credit" });
+  const html = document.documentElement, floating = () => html.classList.contains("trivia-floating");
+  let was = talkCircleShows(), wasFloating = floating();
+  new MutationObserver(() => {
+    // Trivia under way as the Music tab (#infoTabs) closes floats its card (engine/js/talk-circle.js syncFloat): the open panel closes too.
+    if (floating() !== wasFloating && (wasFloating = floating()) && hashParams().tab) showTab($("goalsMain").dataset.tab, "");
+    const now = talkCircleShows();
+    if (now !== was) { was = now; placeTalkCircle(); }
+  }).observe(html, { attributes: true, attributeFilter: ["class"] });
+  // Below the side column, the circle follows its height as its figures load, and its place as the page scrolls.
+  if (window.ResizeObserver) new ResizeObserver(placeTalkCircle).observe($("goalsAside"));
+  window.addEventListener("scroll", () => { if (!$("goalsAside").hidden) placeTalkCircle(); }, { passive: true });
 }
-// The talk circle's place (TalkCircle.init in initTalkCircle): while the tabs are at (or near) the window's bottom in the
-// hero view, with room for the circle, over the photos or the Earth map. It's centered over the tabs (the left column),
-// in the space between #goalsPage's top and the place the tabs are moving to, and no wider than they are.
-// goals-talk-ready marks the page while the circle can show, for the small matching circle around the
-// up/down arrow while the tabs are up (goals.css).
 function placeTalkCircle() {
-  if (window.TalkCircle) TalkCircle.place(); else syncPagesButton();
-}
-function talkCirclePlace(area) {
-  syncPagesButton();
-  $("goalsPage").classList.toggle("goals-talk-ready", window.TalkCircle.count > 0 && heroView());
-  if (overlayHidden()) return talkCircleCentered(area);
-  const tabsTop = tabsPlace().top + mainDrop;
-  const tabs = document.querySelector(".goals-tabs").getBoundingClientRect();
-  const top = Math.max(0, $("goalsPage").getBoundingClientRect().top) + 16;
-  const size = Math.round(Math.min(tabsTop - top - 16, tabs.width, 440));
-  const on = heroView() && mainDrop > 0 && tabsTop >= window.innerHeight - MAIN_DOCK - 40 && size >= 220;
-  if (on) {
-    area.style.setProperty("--talk-top", `${Math.round(top)}px`);
-    area.style.setProperty("--talk-left", `${Math.round(tabs.left)}px`);
-    area.style.setProperty("--talk-w", `${Math.round(tabs.width)}px`);
-    area.style.setProperty("--talk-h", `${Math.round(tabsTop - top - 16)}px`);
-    area.style.setProperty("--talk-d", `${size}px`);
-  }
-  return on;
-}
-// While the tabs are minimized (overlayHidden), the circle is centered in the window, above where the tabs dock.
-function talkCircleCentered(area) {
-  const top = Math.max(0, $("goalsPage").getBoundingClientRect().top) + 16;
-  const h = window.innerHeight - MAIN_DOCK - top;
-  const w = window.innerWidth - 32;
-  const size = Math.round(Math.min(h, w, 440));
-  const on = heroView() && size >= 220;
-  if (on) {
-    area.style.setProperty("--talk-top", `${Math.round(top)}px`);
-    area.style.setProperty("--talk-left", "16px");
-    area.style.setProperty("--talk-w", `${w}px`);
-    area.style.setProperty("--talk-h", `${Math.round(h)}px`);
-    area.style.setProperty("--talk-d", `${size}px`);
-  }
-  return on;
-}
-// In narrow windows, the tabs at the bottom would cover the voice widget's row of controls: while
-// the column is down and they would, the tabs hide and the menu button (vertical dots) at the lower left
-// (initMoreTabs) opens the list of tabs instead. The tabs keep their place, hidden, so the talk circle
-// above them stays put. Checked where they're going (tabsPlace), not where a move has them now.
-function syncPagesButton() {
-  const btn = $("goalsPagesBtn");
-  if (!btn) return;
-  const row = document.querySelector(".voice-chat-ui")?.shadowRoot?.querySelector(".row")?.getBoundingClientRect();
-  const tabs = document.querySelector(".goals-tabs").getBoundingClientRect(), top = tabsPlace().top + mainDrop;
-  const crowded = mainDrop > 0 && !!row && row.width > 0
-    && tabs.left < row.right && row.left < tabs.right && top < row.bottom && row.top < top + tabs.height;
-  $("goalsPage").classList.toggle("goals-tabs-paged", crowded);
-  btn.hidden = !crowded;
-  // Level with the voice controls, or 48px higher over the Earth map, above its controls in the lower left (#earthControls).
-  if (crowded) btn.style.bottom = `${Math.round(window.innerHeight - row.bottom) + ($("fullscreen").classList.contains("goals-hero-covered") ? 48 : 0)}px`;
+  window.TalkCircle?.place();
 }
 function alignAside() {
   const aside = $("goalsAside");
@@ -1185,7 +1060,7 @@ function alignAside() {
 function showTab(name, hashTab = name) {
   markTab(name, hashTab ? name : "");
   setHash({ tab: hashTab });
-  syncMainDrop(true);
+  document.documentElement.classList.toggle("goals-no-tab", !hashTab);
   if (!drawn.has(name)) { drawn.add(name); ({ data: initSources, local: initCounty, quality: drawQuality, analytics: drawForecast, agents: initDevelopers, plan: initPlan }[name] || (() => {}))(); }
 }
 
@@ -1560,8 +1435,8 @@ function initPlan() {
 
 // --- Start ------------------------------------------------------------------------------
 
-// The tabs (.goals-row, a .mapoverlay) are minimized to localsite's mini nav pill: on load without a tab= (index.html),
-// and while the Earth map is in use (localsite.js setMapOverlayHidden()).
+// The tabs (.goals-row, a .mapoverlay) start open at the top, and are minimized to the icon in the upper left by their
+// back arrow and while the Earth map is in use (localsite.js setMapOverlayHidden()).
 const overlayHidden = () => document.documentElement.classList.contains("mapoverlayHidden");
 async function start() {
   if (typeof window.setMapOverlayHidden === "function") window.setMapOverlayHidden(overlayHidden());
@@ -1571,15 +1446,14 @@ async function start() {
   DEFAULTS.lede = $("goalsLede").textContent;
   setDataMode(hashParams().data, false);
   markTab(tabName(hashParams().tab)); // before the awaits below, so a #tab= link never flashes the hero
-  initMainGrip();
+  initMinimize();
+  initTabsIcon();
   initMoreTabs();
   initSideToggles();
   placeSides(); // Again, for closed side columns
   initTalkCircle();
   initFilterCatch();
   initControlTurns();
-  syncMainDrop();
-  new MutationObserver(() => syncMainDrop(true)).observe($("goalsMain"), { childList: true }); // The keys panel opens or closes
   for (const sel of document.querySelectorAll("select[data-source]")) {
     sel.addEventListener("change", () => {
       const display = PANEL_DISPLAY[sel.closest("[data-panel]")?.dataset.panel];
@@ -1594,20 +1468,20 @@ async function start() {
     const h = hashParams();
     if (h.tab && overlayHidden() && h.tab !== lastTab) window.setMapOverlayHidden?.(false);
     lastTab = h.tab || "";
+    document.documentElement.classList.toggle("goals-no-tab", !h.tab);
     if ((h.event || "") !== lastEvent) { lastEvent = h.event || ""; await applyEvent(); lastView = null; }
     if (lastView === null || (h.view || "") !== lastView) { lastView = h.view || ""; applyView(); }
     if (modeOf(h.data) !== dataMode) setDataMode(h.data);
     if (tabName(h.tab) !== $("goalsMain").dataset.tab) showTab(tabName(h.tab), h.tab ? tabName(h.tab) : "");
     else markButtons(h.tab ? tabName(h.tab) : ""); // tab=goals added or removed
     if (h.county) showCountyFromHash(h.county);
-    syncMainDrop(true);
+    placeTalkCircle();
   };
   if (hasLocalsiteHash()) document.addEventListener("hashChangeEvent", onHash);
   else window.addEventListener("hashchange", onHash);
   await applyEvent();
   applyView();
-  syncMainDrop(false, true); // Again, now the event's top info line is in
-  const onResize = () => { fitPageHeight(); alignAside(); syncMainDrop(false, true); placeTalkCircle(); };
+  const onResize = () => { fitPageHeight(); alignAside(); placeTalkCircle(); };
   if (window.ResizeObserver) {
     // #goalsMain and the localsite header too: a side tab (sidetab=) can shorten
     // the header while the page's fullscreen height grows to match, leaving the
@@ -1631,14 +1505,11 @@ async function start() {
   document.addEventListener("keydown", heroButton, true);
   document.addEventListener("keydown", heroArrowKeys);
   initObjectives();
-  // The selected tab, clicked again, moves the column down to the bottom and stays selected; clicked
-  // while down, it moves the column up again. Both as the arrow does.
   for (const b of document.querySelectorAll(".goals-tabs button[data-tab]")) b.addEventListener("click", () => {
     const selected = b.getAttribute("aria-selected") === "true";
     closeEarthFilters();
     document.querySelector(".voice-chat-keys-close")?.click(); // The voice widget's keys panel, after #earthFilterCatch (engine/js/voice-chat.js)
-    if (selected && $("goalsMainArrow")) $("goalsMainArrow").click();
-    else showTab(b.dataset.tab);
+    showTab(b.dataset.tab, selected ? "" : b.dataset.tab); // The selected tab, clicked again, closes its panel
   });
   $("askForm").addEventListener("submit", ask);
   $("askZip").value = savedZip();
