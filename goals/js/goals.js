@@ -38,7 +38,6 @@ const FLAG_TEXT = {
   placeholder_postal_code: "Postal code is a placeholder such as 00000",
   address_is_locality: "Street address is just the city or county name",
   no_contact: "No phone or website",
-  shared_coordinates: "Shares map coordinates with other records (likely a centroid)",
   thin_record: "Few fields filled in",
 };
 const flagText = (f) => FLAG_TEXT[f] || f.replace(/_/g, " ");
@@ -195,10 +194,10 @@ document.addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && btn) { e.preventDefault(); btn.click(); }
 });
 
-// view=hero (default): photos behind the page, faded to a random next one
-// every 15 seconds. view=center: the centered layout, no photos.
+// view=hero (default): photos behind the page. While the play button is on, they fade to a
+// random next one every 15 seconds. view=center: the centered layout, no photos.
 const HERO_MS = 15000;
-let heroList = [], heroTimer = null, heroShown = -1, heroLayer = 0, defaultHero = null;
+let heroList = [], heroTimer = null, heroShown = -1, heroLayer = 0, defaultHero = null, heroPlaying = false;
 function heroView() { return hashParams().view !== "center"; }
 // The event whose hero_images and hero_atmosphere apply: the open one, or with
 // no event open, Next Mission's (the default).
@@ -237,26 +236,34 @@ function nextHero() {
 // #fullscreen holds the photos and, once localsite's .showEarth opens it, the
 // Earth map (#mainEarthDisplay) over them. While it or another layer covers
 // them, the photos stop changing, and the play button is the map's. The voice
-// widget's canvas and words (voice-chat-*, engine/js/voice-chat.js) don't count.
+// widget's canvas and words (voice-chat-*, engine/js/voice-chat.js), the talk circle
+// (talk-circle-*, engine/js/talk-circle.js) and localsite's lone filter toggle
+// (filterToggleLone, localsite.js) don't count.
 function heroCovered() {
-  return [...$("fullscreen").children].some((el) => el.id !== "heroBg" && el.id !== "earthPlayPauseButton" && !/\bvoice-chat-/.test(el.getAttribute("class") || "") && !el.hidden && el.style.display !== "none" && getComputedStyle(el).display !== "none");
+  return [...$("fullscreen").children].some((el) => el.id !== "heroBg" && el.id !== "earthPlayPauseButton" && !/\b(voice-chat-|talk-circle-|filterToggleLone\b)/.test(el.getAttribute("class") || "") && !el.hidden && el.style.display !== "none" && getComputedStyle(el).display !== "none");
 }
 function syncHero() {
   const covered = heroCovered();
   const was = $("fullscreen").classList.contains("goals-hero-covered");
   $("fullscreen").classList.toggle("goals-hero-covered", covered);
   if (covered !== was) placeTalkCircle();
-  const run = heroView() && !covered && heroList.length > 1;
+  const run = heroView() && !covered && heroPlaying && heroList.length > 1;
   if (run && !heroTimer) heroTimer = setInterval(nextHero, HERO_MS);
   else if (!run && heroTimer) { clearInterval(heroTimer); heroTimer = null; }
   const btn = $("earthPlayPauseButton");
   const playing = btn.querySelector(".play-pause-icon")?.textContent === "pause";
-  const label = !covered ? "Play" : playing ? "Pause map playback" : "Play map playback"; // localsite's labels for the map
+  const label = !covered ? (heroPlaying ? "Pause" : "Play") : playing ? "Pause map playback" : "Play map playback"; // localsite's labels for the map
   // During a conversation the voice widget has the button for Claude ("Pause Claude", "Resume Claude"), and puts the page's label back after.
-  if (btn.title !== label && !/ Claude$/.test(btn.title)) { btn.title = label; btn.setAttribute("aria-label", label); }
+  if (/ Claude$/.test(btn.title)) return;
+  if (btn.title !== label) { btn.title = label; btn.setAttribute("aria-label", label); }
+  // Over the photos the icon is theirs: pause while they advance. Over the map, localsite sets it.
+  const icon = btn.querySelector(".play-pause-icon");
+  const iconName = heroPlaying ? "pause" : "play_arrow";
+  if (!covered && icon && icon.textContent !== iconName) icon.textContent = iconName;
 }
-// Over the photos, the play button shows the next one and turns on the left
-// and right arrow keys for stepping through them. Over the map, the click goes
+// Over the photos, the play button shows the next one, advances them every HERO_MS
+// with its icon at pause, and turns on the left and right arrow keys for stepping
+// through them. Clicked again, it stops advancing. Over the map, the click goes
 // on to localsite's play/pause for it (nouislider.min.js).
 let heroKeys = false;
 function stepHero(by) {
@@ -272,7 +279,9 @@ function heroButton(e) {
   e.preventDefault();
   e.stopPropagation(); // Captured on document, so localsite's listeners on the button don't run
   heroKeys = true;
-  stepHero(1);
+  heroPlaying = !heroPlaying;
+  if (heroPlaying) stepHero(1);
+  else syncHero();
 }
 function heroArrowKeys(e) {
   if (!heroKeys || (e.key !== "ArrowLeft" && e.key !== "ArrowRight") || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -303,7 +312,8 @@ async function applyView() {
   heroTimer = null;
   if (!hero) { syncHero(); placeTalkCircle(); return; }
   const ev = await heroEvent();
-  window.TalkCircle?.setQuestions(ev.talk_circle_questions);
+  if (talkResults?.sections.size) window.TalkCircle?.setQuestions([RESULTS_QUESTION], resultsContext());
+  else window.TalkCircle?.setQuestions(ev.talk_circle_questions);
   // hero_atmosphere: true adds the moving focus and color (.goals-focus, .goals-aurora, goals.css). The light YAML parser gives "true".
   $("heroBg").classList.toggle("goals-bg-atmosphere", ev.hero_atmosphere === true || ev.hero_atmosphere === "true");
   const list = ev.hero_images || [];
@@ -454,9 +464,11 @@ function storedJson(key, fallback) {
 function storeJson(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage blocked */ }
 }
-function setPicks(ids) {
+// The example buttons (Housing help, ...) check their services without saving them, so the next
+// visit starts from the person's own choices. A checkbox clicked after that saves what's checked.
+function setPicks(ids, { save = true } = {}) {
   picked = new Set(ids);
-  storeJson(PICKS_KEY, [...picked]);
+  if (save) storeJson(PICKS_KEY, [...picked]);
   syncPicks();
 }
 function setPicked(id, on) {
@@ -499,20 +511,28 @@ async function initPicks() {
     if (open) renderCatalog($("servicePickMore"));
   });
   $("servicePickRow").replaceChildren(
-    ...catalog.featured.map((id) => catalog.byId[id]).filter(Boolean).map((s) => pickBox(s, true)),
+    ...catalog.featured.map((id) => catalog.byId[id]).filter((s) => s && keyShown(s)).map((s) => pickBox(s, true)),
     node("span", { id: "servicePickExtras", class: "goals-picks-extras" }),
     more,
-    node("div", { class: "goals-audiences goals-picks-planned" }, plannedButton()),
+    node("div", { class: "goals-audiences goals-picks-planned" }, detailsButton({ openMore: true }), plannedButton()),
   );
   $("servicePicks").hidden = false;
   syncPicks();
   if (drawn.has("data")) renderCatalog($("serviceCatalog"), { full: true });
 }
 
-// Planned button, right of More services and on the Data tab: one setting, kept
-// in this browser and off by default, that shows planned services (not yet
-// connected) in both catalogs.
+// Dev mode: the devmode cookie is "dev" (localsite's Settings sets it).
+function devMode() {
+  return document.cookie.split("; ").some((c) => c === "devmode=dev");
+}
+// Services that need a key on the Worker (needs_key) are listed only in dev mode.
+const keyShown = (s) => s.state !== "needs_key" || devMode();
+// Planned button, right of More services and on the Data tab, only in dev mode:
+// one setting, kept in this browser and off by default, that shows planned
+// services (not yet connected) in both catalogs. Outside dev mode there's no
+// button and planned services stay hidden.
 function plannedButton() {
+  if (!devMode()) return null;
   const b = node("button", { type: "button", class: "goals-planned", "aria-pressed": String(storedJson(PLANNED_KEY, false)), title: "Planned services aren't connected yet", text: "Planned" });
   b.addEventListener("click", () => {
     const on = !storedJson(PLANNED_KEY, false);
@@ -522,11 +542,19 @@ function plannedButton() {
   });
   return b;
 }
-// Details button, left of Planned on the Data tab: kept in this browser and off
-// by default, it shows each service's summary and publisher under its checkbox.
-function detailsButton() {
-  const b = node("button", { type: "button", "aria-pressed": String(storedJson(DETAILS_KEY, false)), title: "Show each service's summary and publisher", text: "Details" });
-  b.addEventListener("click", () => { storeJson(DETAILS_KEY, !storedJson(DETAILS_KEY, false)); redrawCatalogs(); });
+// Details button, left of Planned on the Data tab and right of More services on the Goals tab:
+// kept in this browser and off by default, it shows each service's summary and publisher under
+// its checkbox in both catalogs. On the Goals tab, turning it on opens More services to show them.
+function detailsButton({ openMore = false } = {}) {
+  const b = node("button", { type: "button", class: "goals-details", "aria-pressed": String(storedJson(DETAILS_KEY, false)), title: "Show each service's summary and publisher", text: "Details" });
+  b.addEventListener("click", () => {
+    const on = !storedJson(DETAILS_KEY, false);
+    storeJson(DETAILS_KEY, on);
+    for (const x of document.querySelectorAll(".goals-details")) x.setAttribute("aria-pressed", String(on));
+    const more = document.querySelector(".goals-more-link");
+    if (openMore && on && more?.getAttribute("aria-expanded") !== "true") more.click();
+    else redrawCatalogs();
+  });
   return b;
 }
 // Redraws the More services panel and the Data tab's catalog, where drawn.
@@ -534,9 +562,9 @@ function redrawCatalogs() {
   for (const el of [$("servicePickMore"), $("serviceCatalog")]) if (el && !el.hidden && el.childNodes.length) renderCatalog(el, { full: el.id === "serviceCatalog" });
 }
 
-// The catalog by category, filtered to one audience (kept in this browser). The
-// More services panel lists names; the Data tab (full) adds each service's
-// summary and publisher while Details is on. Planned services show while Planned is on. A service
+// The catalog by category, filtered to one audience (kept in this browser). Both the
+// More services panel and the Data tab (full) add each service's summary and
+// publisher while Details is on. Planned services show while Planned is on. A service
 // shows once, under the first of its categories that the audience has.
 function renderCatalog(box, { full = false } = {}) {
   if (!catalog) { box.textContent = "The services catalog isn't loaded."; return; }
@@ -547,15 +575,15 @@ function renderCatalog(box, { full = false } = {}) {
       b.addEventListener("click", () => { storeJson(AUDIENCE_KEY, a.id); redrawCatalogs(); });
       return b;
     }));
-  const showPlanned = storedJson(PLANNED_KEY, false);
-  const details = full && storedJson(DETAILS_KEY, false);
+  const showPlanned = devMode() && storedJson(PLANNED_KEY, false);
+  const details = storedJson(DETAILS_KEY, false);
   const bar = full ? node("div", { class: "goals-catalog-bar" }, filters, node("div", { class: "goals-audiences" }, detailsButton(), plannedButton())) : filters;
   const ORDER = { live: 0, needs_key: 1, planned: 2 };
   const cats = catalog.categories.filter((c) => !aud || c.audiences.includes(aud));
   const shown = new Set(cats.map((c) => c.id));
   const home = (s) => s.categories.find((c) => shown.has(c));
   const groups = cats.map((c) => {
-    const list = catalog.services.filter((s) => home(s) === c.id && (showPlanned || s.state !== "planned")).sort((a, b) => ORDER[a.state] - ORDER[b.state]);
+    const list = catalog.services.filter((s) => home(s) === c.id && (showPlanned || s.state !== "planned") && keyShown(s)).sort((a, b) => ORDER[a.state] - ORDER[b.state]);
     if (!list.length) return null;
     return node("div", { class: "goals-catgroup" }, node("h4", { text: c.title }), node("ul", {}, ...list.map((s) => node("li", {},
       pickBox(s),
@@ -565,9 +593,9 @@ function renderCatalog(box, { full = false } = {}) {
   });
   const n = (st) => catalog.services.filter((s) => s.state === st && home(s)).length;
   const head = node("p", { class: "goals-catalog-count" },
-    `${n("live")} live, ${n("needs_key")} needing a key, ${n("planned")} planned`, catalog.offline ? " (the API isn't reachable, so searches won't run)" : "", ". ",
+    `${n("live")} live, ${devMode() ? `${n("needs_key")} needing a key, ` : ""}${n("planned")} planned`, catalog.offline ? " (the API isn't reachable, so searches won't run)" : "", ". ",
     full ? "" : node("span", { id: "servicePickCount" }));
-  const parts = [bar, head, node("div", { class: `goals-catalog-grid${full ? " goals-catalog-full" : ""}` }, ...groups.filter(Boolean))];
+  const parts = [bar, head, node("div", { class: `goals-catalog-grid${full ? " goals-catalog-full" : ""}${details ? " goals-catalog-details" : ""}` }, ...groups.filter(Boolean))];
   if (!full) {
     const done = node("button", { type: "button", class: "goals-btn goals-btn-ghost", text: "Done" });
     done.addEventListener("click", () => { const more = document.querySelector(".goals-more-link"); more?.click(); more?.focus(); });
@@ -629,26 +657,82 @@ function card(r) {
   );
 }
 
-// The directory's part of the results (the Ask answer and its cards).
+// While results show, the hero's text and service checkboxes minimize, and its toggle (#heroToggle) brings them back.
+// Each new search minimizes them again.
+function setHeroMin(min) {
+  const toggle = $("heroToggle");
+  toggle.hidden = false;
+  document.querySelector(".goals-hero").classList.toggle("goals-hero-min", min);
+  toggle.textContent = min ? "Show filters" : "Hide filters";
+  toggle.setAttribute("aria-expanded", String(!min));
+}
+function initHeroToggle() {
+  $("heroToggle").addEventListener("click", () => setHeroMin(!document.querySelector(".goals-hero").classList.contains("goals-hero-min")));
+}
+
+// The directory's part of the results (the Ask answer and its cards). With no
+// cards, it moves below the other services' found results, into #emptyResults.
 function renderResults(data) {
   $("results").hidden = false;
+  if ($("heroToggle").hidden) setHeroMin(true);
   renderSafety(data.safety);
   $("answer").textContent = data.answer || "";
   const recs = data.records || [];
-  $("records").replaceChildren(...recs.map(card));
-  const flagged = recs.filter((r) => r.flags.length).length;
-  $("flagSummary").textContent = recs.length
-    ? `${recs.length} results${data.total_available ? ` of ${nf.format(data.total_available)}` : ""}. ${flagged} carry quality flags; hover a flag for what it means. Confirm details with the provider.`
-    : "No matching services. Try a nearby ZIP or broader words.";
+  if (!recs.length) $("emptyResults").prepend($("directoryResults"));
+  const flagged = recs.filter((r) => r.flags.length);
+  const text = `${recs.length} results${data.total_available ? ` of ${nf.format(data.total_available)}` : ""}. ${flagged.length} carry quality flags; hover a flag for what it means. Confirm details with the provider.`;
+  // "quality flags" narrows the cards to the flagged ones, and "Show all" brings the rest back.
+  const show = (only) => {
+    $("records").replaceChildren(...(only ? flagged : recs).map(card));
+    if (!recs.length) $("flagSummary").textContent = "No matching services. Try a nearby ZIP or broader words.";
+    else $("flagSummary").replaceChildren(...flagNote(text, only, flagged.length, recs.length, show));
+  };
+  show(false);
   renderCitations($("resultCites"), data.citations);
+  talkAboutResults(catalog?.byId[DIRECTORY]?.title || "Directory", recs);
+}
+
+// While results show, the Talk Circle asks about them, with the results on screen as Claude's context. Each search
+// starts a new set (beginResults), and each service's results join it as they arrive.
+const RESULTS_QUESTION = "What would you like to know about these results?";
+let talkResults = null;
+function talkAboutResults(title, records) {
+  if (!talkResults || !records?.length) return;
+  talkResults.sections.set(title, records);
+  window.TalkCircle?.setQuestions([RESULTS_QUESTION], resultsContext());
+}
+function resultsContext() {
+  const { text, zip } = talkResults;
+  const line = (r) => "- " + [r.name, r.category_label || r.category, [r.address?.locality, r.address?.region].filter(Boolean).join(", "),
+    r.distance_miles != null ? `${r.distance_miles} mi` : null, r.detail, r.flags.length ? `quality flags: ${r.flags.join(", ")}` : null].filter(Boolean).join(" · ");
+  const sections = [...talkResults.sections].map(([title, recs]) => `${title}:\n${recs.map(line).join("\n")}`);
+  return `I searched the Project Goals page${text ? ` for "${text}"` : ""}${zip ? ` near ${zip}` : ""}. These are the results:\n\n${sections.join("\n\n")}\n\n`
+    + "You're talking with me through the page's conversation circle, which asks the question that follows. Answer from these results in a few short spoken sentences, and say so when something isn't in them.";
+}
+// A results note with "quality flags" as a link that shows only the flagged results
+// (go(true)). While only those show, it says so with a link back to all (go(false)).
+function flagNote(text, only, flagged, all, go) {
+  const link = (label, to) => {
+    const a = node("a", { href: "#", class: "goals-flaglink", text: label });
+    a.addEventListener("click", (e) => { e.preventDefault(); go(to); });
+    return a;
+  };
+  if (only) return [`Showing the ${nf.format(flagged)} with quality flags. `, link(`Show all ${nf.format(all)}`, false)];
+  const i = text.indexOf("quality flags");
+  if (!flagged || i < 0) return [text];
+  return [text.slice(0, i), link("quality flags", true), text.slice(i + "quality flags".length)];
 }
 
 // Clears the results for a new search: "Working…" where the directory's answer
 // goes when it's checked, and a section per other checked service.
 function beginResults(text, zip) {
+  talkResults = { text, zip, sections: new Map() };
   for (const b of document.querySelectorAll("#askForm button")) b.disabled = true;
   $("results").hidden = false;
+  setHeroMin(true);
   renderSafety(null);
+  $("serviceResults").before($("directoryResults")); // Back above the services, from #emptyResults
+  $("emptyResults").replaceChildren();
   $("answer").textContent = picked.has(DIRECTORY) ? "Working…" : "";
   $("records").replaceChildren();
   $("flagSummary").textContent = "";
@@ -700,8 +784,11 @@ async function listServices() {
 
 // One section per checked service other than the directory, each filled from
 // search_nearby as it answers (OpenStreetMap ones can take half a minute).
+// A service that finds nothing moves to #emptyResults, after the found results.
 // Always live data: the Toy Data setting applies to the directory's list.
-const SERVICE_LIMIT = 6;
+// Each asks for up to 50 (search_nearby's most) and shows 20 at a time, with
+// paging and the Condensed/Expanded toggle at the right of its title.
+const SERVICE_LIMIT = 50, PAGE_SIZE = 20;
 async function serviceSearches(text, zip) {
   const ids = [...picked].filter((id) => id !== DIRECTORY && catalog?.byId[id]?.state === "live");
   const box = $("serviceResults");
@@ -711,7 +798,9 @@ async function serviceSearches(text, zip) {
     const note = node("p", { class: "goals-svc-note", text: "Searching…" });
     const cards = node("div", { class: "goals-cards" });
     const cite = node("p", { class: "goals-cite" });
-    const sec = node("section", { class: "goals-svc", "data-service": id }, node("h3", { text: s.title }), note, cards, cite);
+    const tools = node("div", { class: "goals-svc-tools" });
+    const head = node("div", { class: "goals-svc-head" }, node("h3", { text: s.title }), tools);
+    const sec = node("section", { class: "goals-svc", "data-service": id }, head, note, cards, cite);
     box.append(sec);
     const q = new URLSearchParams({ service: id, limit: String(SERVICE_LIMIT) });
     if (text) q.set("text", text);
@@ -721,14 +810,66 @@ async function serviceSearches(text, zip) {
       saveCity(d.place?.postal_code, d.place?.locality);
       if (d.safety) renderSafety(d.safety);
       const more = d.total_available > d.records.length ? ` ${nf.format(d.total_available)} in all.` : "";
-      note.textContent = d.records.length ? `${d.narration}${more}` : `Nothing found${d.place?.postal_code ? ` near ${d.place.postal_code}` : ""}. A record's absence isn't proof a service is missing.`;
-      cards.replaceChildren(...d.records.map(card));
+      if (!d.records.length) {
+        note.textContent = `Nothing found${d.place?.postal_code ? ` near ${d.place.postal_code}` : ""}. A record's absence isn't proof a service is missing.`;
+        $("emptyResults").append(sec);
+        return;
+      }
+      // "quality flags" in the note narrows the cards to the flagged ones, which show their flags even condensed.
+      const flagged = d.records.filter((r) => r.flags.length);
+      let only = false;
+      const show = (page) => {
+        const list = only ? flagged : d.records;
+        cards.replaceChildren(...list.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(card));
+        tools.replaceChildren(...[pager(page, list.length, show), viewButton()].filter(Boolean)); // No pager for one page
+        note.replaceChildren(...flagNote(`${d.narration}${more}`, only, flagged.length, d.records.length, (to) => { only = to; show(0); }));
+        sec.classList.toggle("goals-svc-flagged", only);
+      };
+      show(0);
       renderCitations(cite, d.citations);
+      talkAboutResults(s.title, d.records);
     } catch (err) {
       note.textContent = err.message;
       sec.classList.add("goals-svc-err");
     }
   }));
+}
+// Previous, "1–20 of 48" and next, for a section with more than a page of results.
+function pager(page, count, go) {
+  const last = Math.ceil(count / PAGE_SIZE) - 1;
+  if (last < 1) return null;
+  const step = (label, to, text) => {
+    const b = node("button", { type: "button", "aria-label": label, title: label, text });
+    if (to < 0 || to > last) b.disabled = true; else b.addEventListener("click", () => go(to));
+    return b;
+  };
+  const from = page * PAGE_SIZE + 1, to = Math.min(count, (page + 1) * PAGE_SIZE);
+  return node("div", { class: "goals-pager" },
+    step("Previous page", page - 1, "‹"),
+    node("span", { text: `${from}–${to} of ${nf.format(count)}` }),
+    step("Next page", page + 1, "›"));
+}
+// Condensed (the default) shows each card's name, category, distance, address and
+// links; Expanded adds its details, quality flags and Report a problem. One setting,
+// kept in this browser, for every section's toggle.
+const EXPANDED_KEY = "goals.results_expanded";
+function labelView(b, on) {
+  b.textContent = on ? "Expanded" : "Condensed";
+  b.title = on ? "Showing all info. Click for less" : "Showing less info. Click for more";
+  b.setAttribute("aria-pressed", String(on));
+}
+function syncView() {
+  const on = storedJson(EXPANDED_KEY, false);
+  $("results").classList.toggle("goals-expanded", on);
+  for (const b of document.querySelectorAll(".goals-view")) labelView(b, on);
+}
+function viewButton() {
+  const b = node("button", { type: "button", class: "goals-view" });
+  b.addEventListener("click", () => { storeJson(EXPANDED_KEY, !storedJson(EXPANDED_KEY, false)); syncView(); });
+  const on = storedJson(EXPANDED_KEY, false);
+  $("results").classList.toggle("goals-expanded", on);
+  labelView(b, on);
+  return b;
 }
 
 // Sample search: the IRS-derived records in data/toy/records-<ST>-sample.json.
@@ -773,43 +914,12 @@ const tabName = (t) => {
   t = TAB_ALIASES[t] || t;
   return t && document.querySelector(`.goals-tabs [data-tab="${t}"]`) ? t : "goals";
 };
-// With no tab= in the hash, the goals panel shows but no tab is highlighted. None is while
-// the Earth map filters show in #earthFilterCatch (initFilterCatch), and the selected one is
-// highlighted again once they close.
-let markedTab = "";
+// With no tab= in the hash, the goals panel shows but no tab is highlighted.
 function markButtons(selected) {
-  markedTab = selected;
-  const caught = $("goalsPage").classList.contains("goals-filters-caught");
-  for (const b of document.querySelectorAll(".goals-tabs button[data-tab]")) b.setAttribute("aria-selected", String(!caught && b.dataset.tab === selected));
+  for (const b of document.querySelectorAll(".goals-tabs button[data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === selected));
   markMore();
 }
 
-// #earthFilterCatch, after the tabs, holds localsite's Earth map filters panel
-// (#beanPanel), which earth-filters.js moves into it whenever it places the panel.
-// While the panel shows there, the column is the filters': no tab is highlighted and the
-// tabs' content hides (goals-filters-caught, goals.css). A tab closes the panel.
-// The panel opens with the map (as from geoview=earth in the URL), but here it waits until it's
-// asked for, with the tune circle (localsite.js, which marks <html> earthControlsOpen) or by being
-// closed and opened again, so the tabs, their content and the voice widget stay over the map.
-function initFilterCatch() {
-  const filterCatch = node("div", { id: "earthFilterCatch", hidden: "" });
-  document.querySelector(".goals-tabs").after(filterCatch);
-  let asked = false;
-  const sync = () => {
-    const panel = $("beanPanel");
-    if (document.documentElement.classList.contains("earthControlsOpen") || panel?.classList.contains("ef-closed")) asked = true;
-    const shown = asked && !!panel && panel.parentElement === filterCatch && !panel.classList.contains("ef-closed") && panel.style.display !== "none";
-    filterCatch.hidden = !shown;
-    if (shown !== $("goalsPage").classList.contains("goals-filters-caught")) {
-      $("goalsPage").classList.toggle("goals-filters-caught", shown);
-      markButtons(markedTab);
-    }
-  };
-  new MutationObserver(sync).observe(filterCatch, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
-  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-  window.mainEarthFilters?.applyMapPanelPlace?.(); // A panel placed before the catch was here
-  sync();
-}
 // The voice widget's typing box and replies, and the Earth map's controls in its lower left (the
 // filters panel the tune circle opens and the date's picker, which mark <html> earthControlsOpen
 // and earthDateOpen, localsite.js) take turns: the widget's text opening closes the map's
@@ -841,14 +951,6 @@ function initControlTurns() {
       wasText = now;
     }).observe(ui.shadowRoot, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "style", "hidden"] });
   });
-}
-// The tune circle (localsite.js) closes the panel when it opened it, which also clears its
-// .earthControlsOpen. Otherwise the panel closes on its own.
-function closeEarthFilters() {
-  if ($("earthFilterCatch")?.hidden !== false) return;
-  const toggle = $("earthControlsToggle");
-  if (toggle?.getAttribute("aria-expanded") === "true") toggle.click();
-  else window.mainEarthFilters?.setMapPanelOpen?.(false);
 }
 function markTab(name, selected = name) {
   markButtons(selected);
@@ -932,26 +1034,35 @@ function setSideShut(tab, shut, focus) {
   placeSides();
   focus.focus();
 }
-// The tabs stay at the top of the page. A back arrow at the far right of their bar minimizes them (setMapOverlayHidden()),
-// to an icon in the upper left that brings them back (initTabsIcon), as localsite's mini nav pill does too.
-function initMinimize() {
-  if (typeof window.setMapOverlayHidden !== "function") return;
-  const tri = document.createElementNS(SVG_NS, "svg"); // Drawn rather than ▲, which Safari's font sets off center
-  tri.setAttribute("viewBox", "0 0 15 8");
-  tri.innerHTML = '<path d="M7.5 0L15 8H0z"/>';
-  const back = node("button", { type: "button", id: "goalsMinimize", class: "goals-main-min", title: "Minimize", "aria-label": "Minimize" },
-    node("span", { "aria-hidden": "true" }, tri)); // Turned to point left (goals.css)
-  back.addEventListener("click", () => window.setMapOverlayHidden(true));
-  document.querySelector(".goals-tabs").append(node("div", { class: "goals-main-ctrls" }, back));
-}
-// While the tabs are minimized, a round icon in the upper left brings them back, to the right of the talk circle's
-// icon (engine/js/talk-circle.js .talk-circle-dock) when that's in the upper left too (goals.css).
+// The tabs stay at the top of the page. A round icon minimizes them (setMapOverlayHidden(), as localsite's mini nav
+// pill does too) and brings them back. While they're open it's first in their bar, and while they're minimized (when
+// the bar is hidden with them) it moves out to the upper left of the page (goals.css), right of the talk circle's icon
+// (engine/js/talk-circle.js .talk-circle-dock) when that's in the upper left too. In the bar it's a back arrow (a
+// triangle pointing left), and in the upper left the tabs icon.
+const TABS_ICON = '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 6.5h13M6 2.5v4M10.5 2.5v4" fill="none" stroke="currentColor" stroke-width="1.4"/>';
+const BACK_ICON = '<path d="M9.7 2 1.7 8l8 6z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>';
 function initTabsIcon() {
-  if (typeof window.setMapOverlayHidden !== "function") return;
-  const btn = node("button", { type: "button", id: "goalsTabsIcon", class: "goals-tabs-icon", title: "Show the tabs", "aria-label": "Show the tabs" },
-    svgIcon('<rect x="1.5" y="4.5" width="13" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 6V3.5A1.5 1.5 0 0 1 3 2h3.2l1.3 2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>'));
-  btn.addEventListener("click", () => window.setMapOverlayHidden(false));
-  $("goalsPage").append(btn);
+  const bar = document.querySelector(".goals-tabs");
+  if (typeof window.setMapOverlayHidden !== "function" || !bar) return;
+  const btn = node("button", { type: "button", id: "goalsTabsIcon", class: "goals-tabs-icon" }, svgIcon(TABS_ICON));
+  const sync = () => {
+    const hidden = overlayHidden(), text = hidden ? "Show the tabs" : "Hide the tabs", home = hidden ? $("goalsPage") : bar;
+    btn.title = text;
+    btn.setAttribute("aria-label", text);
+    btn.setAttribute("aria-expanded", String(!hidden));
+    const icon = hidden ? "tabs" : "back";
+    if (btn.dataset.icon !== icon) {
+      btn.dataset.icon = icon;
+      btn.querySelector("svg").innerHTML = hidden ? TABS_ICON : BACK_ICON;
+    }
+    if (btn.parentNode === home) return;
+    const focused = document.activeElement === btn;
+    if (hidden) home.append(btn); else home.prepend(btn);
+    if (focused) btn.focus();
+  };
+  btn.addEventListener("click", () => window.setMapOverlayHidden(!overlayHidden()));
+  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  sync();
 }
 // When the tabs don't all fit, the last ones hide and "More" shows after the rest. It opens
 // every tab as a list covering the window below the header (where #goalsPage starts, or the
@@ -1001,7 +1112,9 @@ function initMoreTabs() {
   document.addEventListener("pointerdown", (e) => { if (!menu.hidden && ![menu, more].some((el) => el.contains(e.target))) close(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) { close(); opener.focus(); } });
   window.addEventListener("scroll", () => { if (!menu.hidden) close(); }, { passive: true });
-  new ResizeObserver(fit).observe(list);
+  const resized = new ResizeObserver(fit);
+  resized.observe(list);
+  if ($("goalsMain")) resized.observe($("goalsMain")); // Room for more tabs while #left-panel is only as wide as they are (goals.css)
   document.fonts?.ready.then(fit);
 }
 // --- Talk circle ----------------------------------------------------------------
@@ -1052,7 +1165,9 @@ function placeTalkCircle() {
 function alignAside() {
   const aside = $("goalsAside");
   if (aside.hidden) return;
-  const panel = document.querySelector(`.goals-panel[data-panel="${$("goalsMain").dataset.tab}"]`);
+  // Over the photos, the top of #left-panel's box, which holds the tabs and the panel. Otherwise the panel's top, below the tabs.
+  const panel = document.documentElement.classList.contains("goals-view-hero") ? $("left-panel")
+    : document.querySelector(`.goals-panel[data-panel="${$("goalsMain").dataset.tab}"]`);
   const top = `${Math.max(0, Math.round(panel.getBoundingClientRect().top - $("goalsMain").getBoundingClientRect().top))}px`;
   if (aside.style.getPropertyValue("--aside-top") !== top) aside.style.setProperty("--aside-top", top);
 }
@@ -1437,22 +1552,23 @@ function initPlan() {
 
 // The tabs (.goals-row, a .mapoverlay) start open at the top, and are minimized to the icon in the upper left by their
 // back arrow and while the Earth map is in use (localsite.js setMapOverlayHidden()).
+// A window under SMALL_H tall or SMALL_W wide starts with them minimized.
 const overlayHidden = () => document.documentElement.classList.contains("mapoverlayHidden");
+const SMALL_H = 750, SMALL_W = 570;
 async function start() {
-  if (typeof window.setMapOverlayHidden === "function") window.setMapOverlayHidden(overlayHidden());
+  const small = window.innerHeight < SMALL_H || window.innerWidth < SMALL_W;
+  if (typeof window.setMapOverlayHidden === "function") window.setMapOverlayHidden(overlayHidden() || small);
   else document.documentElement.classList.remove("mapoverlayHidden"); // Without localsite (standalone), no pill
   DEFAULTS.title = $("goalsTitle").textContent;
   DEFAULTS.eyebrow = $("goalsEyebrow").textContent;
   DEFAULTS.lede = $("goalsLede").textContent;
   setDataMode(hashParams().data, false);
   markTab(tabName(hashParams().tab)); // before the awaits below, so a #tab= link never flashes the hero
-  initMinimize();
   initTabsIcon();
   initMoreTabs();
   initSideToggles();
   placeSides(); // Again, for closed side columns
   initTalkCircle();
-  initFilterCatch();
   initControlTurns();
   for (const sel of document.querySelectorAll("select[data-source]")) {
     sel.addEventListener("change", () => {
@@ -1507,17 +1623,18 @@ async function start() {
   initObjectives();
   for (const b of document.querySelectorAll(".goals-tabs button[data-tab]")) b.addEventListener("click", () => {
     const selected = b.getAttribute("aria-selected") === "true";
-    closeEarthFilters();
-    document.querySelector(".voice-chat-keys-close")?.click(); // The voice widget's keys panel, after #earthFilterCatch (engine/js/voice-chat.js)
+    document.querySelector(".voice-chat-keys-close")?.click(); // The voice widget's keys panel, after #left-panel (engine/js/voice-chat.js)
     showTab(b.dataset.tab, selected ? "" : b.dataset.tab); // The selected tab, clicked again, closes its panel
   });
   $("askForm").addEventListener("submit", ask);
+  initHeroToggle();
   $("askZip").value = savedZip();
   $("askZip").addEventListener("input", () => saveZip($("askZip").value.trim()));
   $("searchBtn").addEventListener("click", listServices);
-  // An example checks just its services, then asks. One with no ZIP of its own
+  // An example checks just its services (not saved in this browser), then asks. One with no ZIP of its own
   // uses the ZIP in the box, if any, else its fallback ZIP, and a label given as
-  // a function shows that ZIP, or the city a search placed it in.
+  // a function shows that ZIP, or the city a search placed it in. Veteran
+  // services (the directory) is checked only on the Next Mission event (#event=next).
   const examples = [
     [(zip) => `Tech jobs ${nearZip(zip || "30308")}`, "Python developer jobs", "", ["hn-hiring", "jobicy-remote"], "30308"],
     ["Colleges near Tech Square", "Colleges and training programs", "30332", ["college-scorecard"]],
@@ -1525,14 +1642,14 @@ async function start() {
     ["Coders to build with", "Python coders and makerspaces to collaborate with", "30308", ["github-developers", "osm-makerspaces"]],
     [(zip) => (zip ? `Job training ${nearZip(zip)}` : "Job training"), "Job training that uses my logistics experience", "", [DIRECTORY, "veteran-job-centers"]],
     ["Housing help", "I need help with housing", "30260", [DIRECTORY, "hud-housing-counselors"]],
-    ["Get my DD-214", "How do I get a copy of my DD-214?", "", [DIRECTORY]],
   ];
+  const exampleIds = (ids) => ids.filter((id) => (id !== DIRECTORY || hashParams().event === "next") && catalog.byId[id]?.state === "live");
   const boxZip = () => (/^\d{5}$/.test($("askZip").value.trim()) ? $("askZip").value.trim() : "");
   $("exampleChips").replaceChildren(...examples.map(([label, text, zip, ids, fallback]) => {
     const b = node("button", { type: "button", text: typeof label === "function" ? label(boxZip()) : label });
     if (typeof label === "function") chipLabels.push(() => { b.textContent = label(boxZip()); });
     b.addEventListener("click", () => {
-      if (catalog) setPicks(ids.filter((id) => catalog.byId[id]?.state === "live"));
+      if (catalog) setPicks(exampleIds(ids), { save: false });
       $("askText").value = text;
       if (zip || (fallback && !boxZip())) $("askZip").value = zip || fallback;
       ask();

@@ -88,6 +88,20 @@ body.standalone { margin: 0; background: #f9f9f7; }
 .goals-topinfo strong { color: var(--ink); }
 
 .goals-hero { --pad-top: 40px; --pad-x: 0px; padding: var(--pad-top) var(--pad-x) 24px; }
+/* Once results show, the hero's text and service checkboxes minimize (goals.js setHeroMin), and a toggle in their
+   place shows them again. It's as tall as the Live Data dropdown beside it, in the upper right. */
+.goals-hero-min > :is(.goals-eyebrow, h1, .goals-lede, .goals-picks) { display: none; }
+.goals-hero-toggle {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin: 0 0 8px; padding: 0 2px;
+  font: inherit; font-size: 14px; color: var(--accent-ink); background: none; border: 0; cursor: pointer;
+}
+.goals-hero-toggle[hidden] { display: none; }
+.goals-hero-toggle::before {
+  content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg); transition: transform 0.2s ease;
+}
+.goals-hero-min > .goals-hero-toggle::before { transform: rotate(-45deg); }
+.goals-hero-toggle:hover { text-decoration: underline; }
 .goals-eyebrow { margin: 0; color: var(--muted); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
 .goals-hero h1 { margin: 4px 0 8px; font-size: clamp(36px, 6vw, 56px); line-height: 1.05; letter-spacing: -0.02em; }
 .goals-lede { margin: 0 0 20px; max-width: 62ch; color: var(--ink-2); font-size: 18px; }
@@ -159,7 +173,7 @@ body.standalone { margin: 0; background: #f9f9f7; }
   color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px;
 }
 .goals-more-link[aria-expanded="true"] { font-weight: 600; }
-/* The Planned toggle, at the far right of More services' line. */
+/* The Details and Planned toggles, at the far right of More services' line. */
 .goals-picks-planned { margin-left: auto; }
 .goals-picks-more {
   margin-top: 12px; padding: 12px 14px; max-height: 60vh; overflow: auto;
@@ -179,18 +193,19 @@ body.standalone { margin: 0; background: #f9f9f7; }
 .goals-catalog-count { margin: 8px 0 10px; font-size: 13px; color: var(--muted); }
 /* Columns rather than a grid, so short categories stack under long ones. */
 .goals-catalog-grid { columns: 220px; column-gap: 24px; }
-.goals-catalog-full { columns: 300px; }
+.goals-catalog-full, .goals-catalog-details { columns: 300px; }
 .goals-catgroup { break-inside: avoid; padding-bottom: 14px; }
 .goals-catgroup h4 { margin: 0 0 4px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .goals-catgroup ul { list-style: none; margin: 0; padding: 0; }
 .goals-catgroup li { margin: 4px 0; font-size: 14px; }
-/* On the Data tab, a service's summary and publisher hang under its name: the item is indented
-   by the box and its gap (16px + 6px), and the box is pulled back into that indent. */
-.goals-catalog-full .goals-catgroup li { margin: 0 0 8px; padding-left: 22px; }
-.goals-catalog-full .goals-pick { display: flex; margin-left: -22px; color: var(--ink); font-weight: 550; }
+/* On the Data tab, and in More services while Details is on, a service's summary and publisher hang
+   under its name: the item is indented by the box and its gap (16px + 6px), and the box is pulled
+   back into that indent. */
+:is(.goals-catalog-full, .goals-catalog-details) .goals-catgroup li { margin: 0 0 8px; padding-left: 22px; }
+:is(.goals-catalog-full, .goals-catalog-details) .goals-pick { display: flex; margin-left: -22px; color: var(--ink); font-weight: 550; }
 .goals-svc-sum, .goals-svc-pub { font-size: 13px; color: var(--ink-2); }
-.goals-catalog-full .goals-svc-sum { display: block; }
-.goals-catalog-full .goals-svc-pub { display: block; white-space: normal; }
+:is(.goals-catalog-full, .goals-catalog-details) .goals-svc-sum { display: block; }
+:is(.goals-catalog-full, .goals-catalog-details) .goals-svc-pub { display: block; white-space: normal; }
 .goals-sources-head { margin: 28px 0 4px; font-size: 18px; }
 
 .goals-results { margin: 8px 0 32px; }
@@ -225,6 +240,30 @@ body.standalone { margin: 0; background: #f9f9f7; }
 .goals-svc-results { display: grid; gap: 24px; margin-top: 24px; }
 .goals-svc-results:empty { display: none; }
 .goals-svc h3 { margin: 0 0 2px; font-size: 19px; }
+/* With no directory answer or cards above, the first section's title starts at the panel's top. */
+.goals-cite:empty, .goals-flagsum:empty { display: none; }
+#directoryResults:not(:has(.goals-card, .goals-answer:not(:empty), .goals-flagsum:not(:empty))) + .goals-svc-results { margin-top: 0; }
+/* The title, then paging and the Condensed/Expanded toggle at its right. */
+.goals-svc-head { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin-bottom: 2px; }
+.goals-svc-head h3 { margin: 0; flex: 1 1 auto; }
+.goals-svc-tools { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); }
+.goals-svc-tools:empty { display: none; }
+.goals-pager { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.goals-pager button, .goals-view {
+  font: inherit; cursor: pointer; color: var(--ink-2); background: transparent;
+  border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; line-height: 1.4;
+}
+.goals-pager button { padding: 2px 8px; }
+.goals-pager button:hover:not(:disabled), .goals-view:hover { background: var(--accent-wash); color: var(--ink); }
+.goals-pager button:disabled { opacity: .4; cursor: default; }
+/* Condensed (the default, until .goals-expanded): smaller cards without details, flags or Report a problem. */
+.goals-results:not(.goals-expanded) .goals-svc .goals-cards { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.goals-results:not(.goals-expanded) .goals-svc .goals-card { padding: 10px 12px; gap: 3px; }
+.goals-results:not(.goals-expanded) .goals-svc .goals-card h3 { font-size: 15px; }
+.goals-results:not(.goals-expanded) .goals-svc .goals-card :is(.goals-detail, .goals-actions) { display: none; }
+/* Flags stay hidden when condensed, except while "quality flags" narrows a section to the flagged results. */
+.goals-results:not(.goals-expanded) .goals-svc:not(.goals-svc-flagged) .goals-card .goals-flags { display: none; }
+.goals-flaglink { color: var(--accent-ink); }
 .goals-svc-note { margin: 0 0 10px; font-size: 14px; color: var(--ink-2); }
 .goals-svc-err .goals-svc-note { border-left: 3px solid var(--warn); padding-left: 10px; }
 .goals-svc .goals-cite { margin: 8px 0 0; }
@@ -243,8 +282,8 @@ body.standalone { margin: 0; background: #f9f9f7; }
   display: flex; gap: 4px; border-bottom: 1px solid var(--grid);
   margin: 16px 0 0;
 }
-/* The left column: the tabs, cut off under the arrow when they don't fit. It
-   reaches 1px down over the bar's bottom line, for the selected tab's underline. */
+/* The tabs, cut off before "More" when they don't fit. They reach 1px down over the bar's
+   bottom line, for the selected tab's underline. */
 .goals-tabs-list { display: flex; gap: 4px; flex: 1 1 auto; min-width: 0; overflow: hidden; margin-bottom: -1px; }
 .goals-tabs button {
   font: inherit; font-size: 15px; white-space: nowrap; cursor: pointer; color: var(--ink-2);
@@ -286,16 +325,10 @@ body.standalone { margin: 0; background: #f9f9f7; }
 @container (max-width: 799px) { .goals-tab-extra { display: none; } }
 @container (max-width: 599px) { .goals-tabs button { padding-left: 7px; padding-right: 7px; } }
 @container (max-width: 499px) { .goals-tab-extra-sm { display: none; } }
-/* The back arrow at the far right of the tabs bar, turned to point left, minimizes the tabs (goals.js initMinimize). */
-.goals-tabs { position: relative; }
-.goals-main-ctrls { flex: none; display: flex; align-items: center; justify-content: center; }
-.goals-tabs .goals-main-min { flex: none; padding: 0 13px; line-height: 1; color: var(--ink-2); border-bottom-color: transparent; opacity: 0.4; transition: opacity 0.15s; }
-.goals-tabs .goals-main-min:hover, .goals-tabs .goals-main-min:focus-visible { color: var(--ink); opacity: 1; }
-.goals-main-min > span { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 12px; vertical-align: middle; transform: rotate(-90deg); }
-.goals-main-min svg { display: block; width: 15px; height: 8px; fill: currentColor; }
-/* While the tabs are minimized (mapoverlayHidden), a round icon in the upper left brings them back (goals.js initTabsIcon),
-   to the right of the talk circle's icon when that's in the upper left too (engine/css/talk-circle.css .talk-circle-dock,
-   52px wide and 12px in), centered on it. */
+/* A round icon minimizes the tabs (mapoverlayHidden) and brings them back (goals.js initTabsIcon). While they're open,
+   it's the first item in their bar, before the tabs, above the bar's line. While they're minimized, it waits in the
+   upper left, to the right of the talk circle's icon when that's in the upper left too (engine/css/talk-circle.css
+   .talk-circle-dock, 52px wide and 12px in), centered on it. It steps aside while a panel covers the page (localsite base.css). */
 .goals-tabs-icon {
   position: fixed; z-index: 5; top: calc(var(--header-h, var(--headerbar-offset, 0px)) + 18px); left: 16px; display: grid; place-items: center;
   width: 40px; height: 40px; padding: 0; cursor: pointer; color: #f4f6fb; border-radius: 50%;
@@ -305,8 +338,17 @@ body.standalone { margin: 0; background: #f9f9f7; }
 .goals-tabs-icon:hover { background: rgba(10, 12, 20, 0.72); }
 .goals-tabs-icon:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .goals-tabs-icon svg { width: 20px; height: 20px; }
-html:not(.mapoverlayHidden) .goals-tabs-icon { display: none; }
+.goals-tabs > .goals-tabs-icon { position: static; flex: none; align-self: center; width: 30px; height: 30px; margin: 0 4px 0 0; transition: none; }
+.goals-tabs > .goals-tabs-icon svg { width: 16px; height: 16px; translate: -4px 0; }
+/* In light mode the triangle turns white over the hover's dark circle. */
+:root:not([data-theme="dark"]) body:not(.dark) .goals-tabs > .goals-tabs-icon:hover { color: #fff; }
+html:is(.beanPanelOpen, .pagetabsOpen) .goals-tabs-icon { display: none; }
 body:has(.talk-circle-dock[data-pos="upper-left"]:not([hidden])) .goals-tabs-icon { left: 76px; }
+/* With the talk circle's icon in the upper left, the tabs bar starts 8px right of it (--tabs-icon-clear): the margin is
+   what the page's left padding leaves (here max-width 1120px, centered, with 16px padding; over the photos, below, 4vw). */
+#goalsPage { --tabs-icon-clear: 0px; }
+body:has(.talk-circle-dock[data-pos="upper-left"]:not([hidden])) #goalsPage { --tabs-icon-clear: 72px; }
+.goals-tabs { margin-left: max(0px, var(--tabs-icon-clear) - max(16px, (100vw - 1120px) / 2 + 16px)); transition: margin-left 0.3s ease; }
 /* Goals is the first tab (no tab= in the hash): the hero, ask results and
    top info line show only there. */
 #goalsMain:not([data-tab="goals"]) > .goals-hero,
@@ -397,22 +439,13 @@ html.fullscreenPushed #goalsPage { margin-top: calc(-1 * var(--fullscreen-pushed
 /* The play button's look is in localsite/css/base.css, with its icon font, so
    it's left out without localsite (standalone). */
 body.standalone #earthPlayPauseButton { display: none; }
-/* The Earth map filters (#beanPanel) in #earthFilterCatch, after the tabs (goals.js). While they show
-   there, the tabs' content hides, with no tab highlighted. The catch has no box of its own around the filters'. */
-.goals-filters-caught #goalsMain > .goals-hero,
-.goals-filters-caught #goalsMain > .goals-results,
-.goals-filters-caught #goalsMain .goals-panel,
-.goals-filters-caught #goalsAside,
-.goals-filters-caught #goalsBottom { display: none; }
-/* The voice widget's keys panel (.voice-chat-keys, engine/js/voice-chat.js) goes after #earthFilterCatch while it's
-   open, and the tabs' content steps aside for it too. */
+/* The voice widget's keys panel (.voice-chat-keys, engine/js/voice-chat.js) goes after #left-panel (its data-keys-after)
+   while it's open, and the tabs' content steps aside for it. */
 #goalsMain:has(> .voice-chat-keys) > .goals-hero,
 #goalsMain:has(> .voice-chat-keys) > .goals-results,
 #goalsMain:has(> .voice-chat-keys) .goals-panel,
 .goals:has(.voice-chat-keys) #goalsAside,
 .goals:has(.voice-chat-keys) #goalsBottom { display: none; }
-html.goals-view-hero #goalsMain > #earthFilterCatch { padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-#earthFilterCatch > #beanPanel { margin-top: 0; padding: 0 !important; } /* Over the inline padding for under the map */
 /* The page's empty space lets clicks through to #fullscreen beneath (the map),
    while its columns and their contents take them. */
 .goals, .goals-row, #goalsMain { pointer-events: none; }
@@ -756,26 +789,34 @@ html.goals-view-hero #goalsPage > #goalsBottom.bottom-clear { margin-bottom: var
 /* The column is no taller than the window below the page's top padding (--goals-pad-top), so a long panel scrolls
    inside its box, under the tabs, as in #infoTabs. */
 html.goals-view-hero #goalsMain.bottom-clear { --goals-pad-top: 24px; box-sizing: border-box; max-height: calc(var(--fullscreen-height) - var(--goals-pad-top)); }
-html.goals-view-hero #goalsMain.bottom-clear > :not(.goals-tabs) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-html.goals-view-hero #goalsMain.bottom-clear > .goals-tabs { flex: none; }
+html.goals-view-hero #goalsMain.bottom-clear > :not(#left-panel) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* In #left-panel the open panel scrolls, under the tabs. With no panel open (the Goals tab), it's only as tall as the tabs. */
+html.goals-view-hero #goalsMain.bottom-clear > #left-panel { display: flex; flex-direction: column; min-height: 0; }
+html.goals-view-hero #goalsMain.bottom-clear > #left-panel:not(:has(> .goals-panel:not([hidden]))) { flex: none; }
+html.goals-view-hero #goalsMain.bottom-clear > #left-panel > .goals-tabs { flex: none; }
+html.goals-view-hero #goalsMain.bottom-clear > #left-panel > .goals-panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* With nothing open under the tabs (no panel in #left-panel and nothing showing after it in #goalsMain), #left-panel is
+   only as wide as the tabs, up to the column's width. Its tabs show their full titles meanwhile, since their bar is no
+   longer the container the short titles go by, and the tabs that don't fit go to "More" (goals.js initMoreTabs). */
+@media (min-width: 901px) {
+  html.goals-view-hero #goalsMain > #left-panel:not(:has(> .goals-panel:not([hidden]))):not(:has(~ :not([hidden]))),
+  html.goals-view-hero.goals-no-tab #goalsMain > #left-panel:not(:has(~ :not([hidden], .goals-topinfo, .goals-hero, .goals-results))) { align-self: flex-start; max-width: 100%; box-sizing: border-box; }
+  html.goals-view-hero #goalsMain > #left-panel:not(:has(> .goals-panel:not([hidden]))):not(:has(~ :not([hidden]))) > .goals-tabs,
+  html.goals-view-hero.goals-no-tab #goalsMain > #left-panel:not(:has(~ :not([hidden], .goals-topinfo, .goals-hero, .goals-results))) > .goals-tabs { container-type: normal; }
+}
 @media (max-width: 900px) {
   html.goals-view-hero #goalsMain.bottom-clear { --goals-pad-top: 16px; }
 }
-html.goals-view-hero #goalsMain > .goals-hero { --pad-top: 32px; --pad-x: 28px; padding: var(--pad-top) var(--pad-x); }
+html.goals-view-hero #goalsMain > .goals-hero { --pad-top: 20px; --pad-x: 28px; padding: var(--pad-top) var(--pad-x) 32px; }
 /* With no tab= in the hash (goals-no-tab, index.html), only the tabs show, until one is clicked. */
-html.goals-no-tab #goalsMain > :is(.goals-topinfo, .goals-hero, .goals-results, .goals-panel),
+html.goals-no-tab #goalsMain :is(.goals-topinfo, .goals-hero, .goals-results, .goals-panel),
 html.goals-no-tab :is(#goalsAside, #goalsBottom) { display: none; }
-/* Over the photos, the tabs are light words straight on them, with no box and less height. */
-html.goals-view-hero #goalsMain > .goals-tabs {
-  background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
-  padding: 0 4px; margin-bottom: 8px; border-bottom-color: rgba(255, 255, 255, 0.28);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
-}
-html.goals-view-hero #goalsMain > .goals-tabs button { padding-top: 6px; padding-bottom: 6px; color: rgba(255, 255, 255, 0.85); }
-html.goals-view-hero #goalsMain > .goals-tabs button[aria-selected="true"],
-html.goals-view-hero #goalsMain > .goals-tabs button:hover { color: #fff; }
-html.goals-view-hero #goalsMain > .goals-tabs button[aria-selected="true"] { border-bottom-color: #fff; }
-html.goals-view-hero #goalsMain > .goals-tabs .goals-main-min { opacity: 0.75; }
+/* Over the photos, the tabs and the open panel share #left-panel's box (the box rule above), the tabs at its top with
+   less height. The tabs clear the talk circle's icon at the upper left less the box's 20px padding. */
+html.goals-view-hero #left-panel > .goals-tabs { margin: 0; padding: 0 4px; }
+html.goals-view-hero #left-panel > .goals-tabs button { padding-top: 6px; padding-bottom: 6px; }
+html.goals-view-hero #left-panel > .goals-tabs { margin-left: max(0px, var(--tabs-icon-clear) - max(16px, 4vw) - 20px); }
+html.goals-view-hero #left-panel > .goals-panel { padding: 16px 0 0; }
 @media (min-width: 901px) {
   html.goals-view-hero #goalsMain { flex: 0 0 min(780px, 50vw); }
   /* The Goals, Data and Plan tabs have no aside: their column is as wide as two
@@ -785,6 +826,12 @@ html.goals-view-hero #goalsMain > .goals-tabs .goals-main-min { opacity: 0.75; }
 }
 @media (max-width: 900px) {
   html.goals-view-hero .goals { padding: 16px 16px 64px; }
+  /* The column reaches the page's right padding (16px), where localsite's round 32px icons stack down the upper right
+     of #fullscreen, 20px in (base.css #filterFieldToggleHolder). The tabs bar ends 8px left of them. */
+  html.goals-view-hero body:has(#fullscreen > #filterFieldToggleHolder) #left-panel > .goals-tabs { margin-right: 24px; } /* 44px less the box's padding */
+  /* With the talk circle's icon in the upper right too, 52px wide left of them and 12px apart, the bar ends 8px left of it. */
+  html.goals-view-hero body:has(#fullscreen > #filterFieldToggleHolder):has(#fullscreen > .talk-circle-dock[data-pos="upper-right"]:not([hidden])) #left-panel > .goals-tabs { margin-right: 88px; }
+  html.goals-view-hero #left-panel > .goals-tabs { margin-left: max(0px, var(--tabs-icon-clear) - 36px); }
   html.goals-view-hero #goalsMain { min-height: calc(var(--fullscreen-height) - 80px); }
   .goals-bg::after { background: var(--hero-wash-narrow); }
 }

@@ -216,12 +216,11 @@ const OSM_FIELDS = {
   source_url: { template: "https://www.openstreetmap.org/{type}/{id}" },
 };
 
-function recordFlags(r, fields, coordCounts) {
+function recordFlags(r, fields) {
   const flags = [];
   if (fields.postal_code && (!r.address.postal_code || PLACEHOLDER_ZIP.test(String(r.address.postal_code)))) flags.push("placeholder_postal_code");
   if (r.address.street && r.address.locality && r.address.street.trim().toLowerCase() === r.address.locality.trim().toLowerCase()) flags.push("address_is_locality");
   if ((fields.phone || fields.url) && !r.phone && !r.url) flags.push("no_contact");
-  if (r.geo && coordCounts.get(`${r.geo.lat},${r.geo.lng}`) > 1) flags.push("shared_coordinates");
   if (r.completeness_score != null && r.completeness_score < 2) flags.push("thin_record");
   return flags;
 }
@@ -263,8 +262,6 @@ export function normalizeRecords(service, items = [], { at = new Date().toISOStr
     };
   }).filter((r) => r.name);
 
-  const coordCounts = new Map();
-  for (const r of rows) if (r.geo) coordCounts.set(`${r.geo.lat},${r.geo.lng}`, (coordCounts.get(`${r.geo.lat},${r.geo.lng}`) || 0) + 1);
   return rows.map((r) => {
     const entityType = typeof entity === "string" ? entity : entity[r.type] || entity["*"] || "organization";
     const claim = (property, value, extra = {}) =>
@@ -291,7 +288,7 @@ export function normalizeRecords(service, items = [], { at = new Date().toISOStr
       notes: r.notes || undefined,
       origin: "source_extracted",
       review_state: "candidate",
-      flags: recordFlags(r, fields, coordCounts),
+      flags: recordFlags(r, fields),
       claims: [
         claim("name", r.name),
         hasAddress ? claim("address", r.address) : null,
