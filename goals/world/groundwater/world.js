@@ -3,6 +3,7 @@
    placed in it, the camera, the frame, sound, and window.GroundwaterWorld for the talk circle's page actions.
    For checking: GroundwaterWorld.sheet() puts all nine viewpoints in one picture, and bench() returns GPU times. */
 import * as W from "./shaders.js";
+import { flyThru, loadHotspots } from "../flythru.js";
 
 const $ = (id) => document.getElementById(id);
 const root = $("gw-world"), fullscreen = $("fullscreen"), canvas = $("gw-canvas");
@@ -39,6 +40,7 @@ const keys = new Uint8Array(8); // w s a d up down fast
 const cam = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, idle: 0, sx: 0, sy: 0 };
 const water = { feet: 13, to: 13, rise: 4, flow: 1, spring: 1, pump: 1.5, art: 6 };
 let cutTo = 0, cutNow = 0, fade = 0, fadeTo = 1, going = null, current = "", years = false, yearT = 0, touring = false, tourT = 0, wheel = 0, time = 0, head = 0, rainOn = 1;
+let lens = 1, flyFrom = false, closeCut = 0; // the view's width, eased | a flight starts at the viewpoint it's going to | seconds until a flight closes the cutaway
 let audio = null, gpu = null, resolveReady, rejectReady;
 const ready = new Promise((a, b) => { resolveReady = a; rejectReady = b; });
 ready.catch(() => {});
@@ -198,6 +200,11 @@ async function start() {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) for (const [a, b] of [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]) { v[k++] = q(i + a); v[k++] = q(j + b) - 20; }
     return v;
   })();
+  const shapes = []; // what the flight keeps off
+  for (let i = 0; i < pines.length; i += 8) shapes.push([pines[i], pines[i + 1], pines[i + 2], pines[i + 3], pines[i + 3] * .24, .1]);
+  for (let i = 0; i < oaks.length; i += 8) shapes.push([oaks[i], oaks[i + 1], oaks[i + 2], oaks[i + 3], oaks[i + 3] * .3, oaks[i + 3] * .42]);
+  for (let i = 0; i < drips.length; i += 8) if (drips[i + 3] > 1) { const up = drips[i + 5] > 0, r = drips[i + 4]; shapes.push([drips[i], up ? drips[i + 1] : drips[i + 1] - drips[i + 3], drips[i + 2], drips[i + 3], up ? r : .05, up ? .05 : r]); }
+  obstacles = near(shapes, [[-29, 0, -2.4, 12.2, 1.6, 2.2], [-57, 0, -1.2, 10, .6, 2]]);
   const VB = BU.VERTEX, f32 = (a) => new Float32Array(a);
   const pineM = treeMesh(1), oakM = treeMesh(0), machM = machines();
   const geo = { pos: buffer(mesh.pos, VB), idx: buffer(mesh.idx, BU.INDEX), n: mesh.idx.length, ring: buffer(ring, VB), ringN: ring.length / 2, drips: buffer(f32(drips), VB), dripN: drips.length / 8, pine: buffer(pineM, VB), pineV: pineM.length / 9, pines: buffer(f32(pines), VB), pineN: pines.length / 8, oak: buffer(oakM, VB), oakV: oakM.length / 9, oaks: buffer(f32(oaks), VB), oakN: oaks.length / 8, mach: buffer(machM, VB), machV: machM.length / 10 };
@@ -324,7 +331,7 @@ const tableAt = (x, z) => { const dx = x + 29; return GROUND - water.feet / FT +
 function uniforms() {
   const g = gpu, u = g.uf, cp = cos(cam.pitch + cam.sy), sp = sin(cam.pitch + cam.sy), yw = cam.yaw + cam.sx, cy = cos(yw), sy = sin(yw);
   const fx = sy * cp, fy = sp, fz = -cy * cp, rx = cy, rz = sy, ux = -sy * sp, uy = cp, uz = cy * sp; // right has no y
-  const asp = g.w / g.h, th = tan(min(.5, 1.05 / max(asp, .6) * .62)) * (asp < 1 ? 1.25 : 1) * (VIEWS[current]?.fov || 1), tw = th * asp, n = .08, ex = cam.x, ey = cam.y, ez = cam.z;
+  const asp = g.w / g.h, th = tan(min(.5, 1.05 / max(asp, .6) * .62)) * (asp < 1 ? 1.25 : 1) * lens / (g.fixed ? 1 : flight.zoom), tw = th * asp, n = .08, ex = cam.x, ey = cam.y, ez = cam.z;
   const dr = -(rx * ex + rz * ez), du = -(ux * ex + uy * ey + uz * ez), df = -(fx * ex + fy * ey + fz * ez);
   u[0] = rx / tw; u[1] = ux / th; u[2] = 0; u[3] = fx; u[4] = 0; u[5] = uy / th; u[6] = 0; u[7] = fy; u[8] = rz / tw; u[9] = uz / th; u[10] = 0; u[11] = fz; u[12] = dr / tw; u[13] = du / th; u[14] = n; u[15] = df;
   u[16] = ex; u[17] = ey; u[18] = ez; u[19] = time; u[20] = rx; u[21] = 0; u[22] = rz; u[23] = tw; u[24] = ux; u[25] = uy; u[26] = uz; u[27] = th; u[28] = fx; u[29] = fy; u[30] = fz; u[31] = n;
@@ -387,7 +394,8 @@ function step(dt) {
   water.pump = 1.5 * smooth(44, 34, water.feet); water.art = 7.5 * smooth(44, 8, water.feet); wheel -= dt * (.15 + water.pump * .75);
   const c0 = cutNow; cutNow = clamp(cutNow + Math.sign(cutTo - cutNow) * min(abs(cutTo - cutNow), dt / 1.6), 0, 1); if (c0 !== cutNow && cutTo) cam.idle = 0;
   fade += (fadeTo - fade) * (1 - exp(-dt * 9));
-  if (going && fade < .06) { place(going); going = null; fadeTo = 1; }
+  if (going && fade < .06) { place(going); going = null; fadeTo = 1; if (flyFrom) { flyFrom = false; takeOff(); } }
+  lens += ((VIEWS[current]?.fov || (flight.on ? 1.22 : 1)) - lens) * (1 - exp(-dt * .8));
   if (touring) { tourT += dt; if (tourT > 10) { tourT = 0; const n = NAMES[(NAMES.indexOf(current) + 1) % NAMES.length]; go(n); } }
   // the camera
   const cp = cos(cam.pitch), fx = sin(cam.yaw) * cp, fy = sin(cam.pitch), fz = -cos(cam.yaw) * cp, rx = cos(cam.yaw), rz = sin(cam.yaw);
@@ -395,6 +403,10 @@ function step(dt) {
   const moving = f || r || v; cam.idle = moving || dragging ? 0 : cam.idle + dt;
   cam.vx += ((fx * f + rx * r) * sp - cam.vx) * k; cam.vy += ((fy * f + v) * sp - cam.vy) * k; cam.vz += ((fz * f + rz * r) * sp - cam.vz) * k;
   cam.x += cam.vx * dt; cam.y += cam.vy * dt; cam.z += cam.vz * dt;
+  if (!g.fixed) {
+    flight.step(dt);
+    if (flight.on) { cam.idle = 0; if (closeCut > 0 && (closeCut -= dt) <= 0) { if (cam.y > g.column(cam.x, min(cam.z, 56), 0) + 3.5) setCut(0); else closeCut = .5; } }
+  }
   const sway = calm ? 0 : smooth(1.5, 6, cam.idle); cam.sx = sin(time * .13) * .045 * sway; cam.sy = sin(time * .17 + 1) * .018 * sway;
   collide();
   const l = darkness(); head += (l - head) * (1 - exp(-dt * 2));
@@ -420,44 +432,102 @@ function darkness() { // 1 well inside a cave, for the headlamp
 }
 function place(name) {
   const v = VIEWS[name], dx = v.at[0] - v.eye[0], dy = v.at[1] - v.eye[1], dz = v.at[2] - v.eye[2];
-  cam.x = v.eye[0]; cam.y = v.eye[1]; cam.z = v.eye[2]; cam.yaw = Math.atan2(dx, -dz); cam.pitch = Math.atan2(dy, hypot(dx, dz)); cam.vx = cam.vy = cam.vz = 0; cam.idle = 2;
+  cam.x = v.eye[0]; cam.y = v.eye[1]; cam.z = v.eye[2]; cam.yaw = Math.atan2(dx, -dz); cam.pitch = Math.atan2(dy, hypot(dx, dz)); cam.vx = cam.vy = cam.vz = 0; cam.idle = 2; lens = v.fov || 1;
   if (name === "cross-section" && gpu) { const a = gpu.w / gpu.h; cam.z = clamp(132 * (1.78 / a) ** .6, 110, 150); }
   setCut(v.cut); if (!v.cut) cutNow = 0; // no slow closing over the new view
   head = darkness();
 }
 let capT;
-function go(name) {
-  current = name; going = name; fadeTo = 0;
+function go(name, fly = false) {
+  flight.stop(); flyFrom = fly; current = name; going = name; fadeTo = 0; closeCut = 0;
   for (const b of $("gw-views").children) b.setAttribute("aria-pressed", String(b.dataset.view === name));
-  const c = $("gw-caption"), t = VIEWS[name].shows; c.textContent = t[0].toUpperCase() + t.slice(1); c.classList.add("on"); clearTimeout(capT); capT = setTimeout(() => c.classList.remove("on"), 5000);
+  caption(VIEWS[name].shows);
 }
+function caption(t) { const c = $("gw-caption"); c.textContent = t[0].toUpperCase() + t.slice(1); c.classList.add("on"); clearTimeout(capT); capT = setTimeout(() => c.classList.remove("on"), 5000); }
 const setCut = (on) => { cutTo = on ? 1 : 0; $("gw-cut").setAttribute("aria-pressed", String(!!on)); };
 const seasonTo = (t) => { water.to = 13 + 34 * (.5 - .5 * cos(2 * PI * t)); };
 const showFeet = () => { $("gw-feet").textContent = Math.round(water.to) + " ft down"; $("gw-depth").value = 55 - water.to; };
 const setYears = (on) => { years = on; $("gw-years").setAttribute("aria-pressed", String(on)); };
 const setTour = (on) => { touring = on; tourT = 0; $("gw-tour").setAttribute("aria-pressed", String(on)); };
 
+// ---- The fly-through (../flythru.js): from a viewpoint at random, a little off it
+// What it flies to and through is in hotspots.yaml.
+let obstacles = null; // trees, stalactites and the windmill by 8 m cells
+function near(...lists) {
+  const n = 36, cells = Array.from({ length: n * n }, () => []);
+  for (const o of lists.flat()) { const i = clamp(floor((o[0] + 144) / 8), 0, n - 1), k = clamp(floor((o[2] + 144) / 8), 0, n - 1); cells[i + n * k].push(...o); }
+  return { n, cells: cells.map((c) => new Float32Array(c)) };
+}
+function around(x, y, z) { // meters to what's nearest, for the flight
+  const g = gpu, cutZ = cutNow > .02 ? 62 * (1 - cutNow) : 1e4;
+  let d = min(116 - abs(x), z + 100, 142 - z, 66 - y, y + 41);
+  if (z > cutZ + .5) d = min(d, max(z - cutZ, g.sdf(x, y, cutZ)));
+  else if (z > 57) d = min(d, y - g.column(x, 56, 0) - 3);
+  else d = min(d, g.sdf(x, y, z));
+  if (d < 0) return d;
+  const n = obstacles.n, i = clamp(floor((x + 144) / 8), 1, n - 2), k = clamp(floor((z + 144) / 8), 1, n - 2);
+  for (let q = k - 1; q <= k + 1; q++) for (let p = i - 1; p <= i + 1; p++) {
+    const c = obstacles.cells[p + n * q]; // x, bottom, z, height, radius at the bottom, and at the top
+    for (let o = 0; o < c.length; o += 6) {
+      if (c[o + 2] > cutZ) continue;
+      const h = clamp((y - c[o + 1]) / c[o + 3], 0, 1), dy = y - c[o + 1] - h * c[o + 3], ax = hypot(x - c[o], z - c[o + 2]), r = ax - c[o + 4] - (c[o + 5] - c[o + 4]) * h, e = dy ? hypot(max(r, 0), dy) : r;
+      if (e < d) d = e;
+    }
+  }
+  return d;
+}
+const flight = flyThru({ fullscreen, cam, field: around, sample: way, escape: () => flyAnew(), changed: (on) => { if (!on) return; setTour(false); cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; current = ""; for (const b of $("gw-views").children) b.setAttribute("aria-pressed", "false"); }, sees: (h) => { if (h.says) caption(h.says); } });
+// A point moved toward the middle of its passage, if it's in one: the cave's walls are roughened
+function center(p) {
+  for (let i = 0; i < 24; i++) {
+    const d = around(...p); if (d > 3.5) break;
+    const e = .7, x = around(p[0] + e, p[1], p[2]) - around(p[0] - e, p[1], p[2]), y = around(p[0], p[1] + e, p[2]) - around(p[0], p[1] - e, p[2]), z = around(p[0], p[1], p[2] + e) - around(p[0], p[1], p[2] - e), l = hypot(x, y, z) || 1;
+    const q = [p[0] + x / l * .35, p[1] + y / l * .35, p[2] + z / l * .35]; if (around(...q) <= d + .01) break;
+    p[0] = q[0]; p[1] = q[1]; p[2] = q[2];
+  }
+  return p;
+}
+const WAYS = []; // points already taken, so they spread out
+function way(i) { // a point at random in the open, most of them in the caves
+  for (let n = 0; n < 60; n++) {
+    const r = Math.random, cave = i < 220, p = cave ? [22 + r() * 104, -30 + r() * 50, -24 + r() * 46] : [r() * 220 - 110, 0, r() * 190 - 90];
+    if (!cave) p[1] = gpu.column(p[0], p[2], 0) + 7 + r() * 16; else if (p[1] > gpu.column(p[0], p[2], 0) - 2) continue;
+    if (around(...p) < .6) continue;
+    center(p);
+    if (around(...p) < 1.15 || WAYS.some((o) => hypot(o[0] - p[0], o[1] - p[1], o[2] - p[2]) < (cave ? 3.5 : 9))) continue;
+    WAYS.push(p); return p;
+  }
+  return null;
+}
+const FROM = ["cross-section", "cross-section", "spring", "well", "waterfall", "bats", "rainbow", "sinkhole"];
+function flyAnew() { go(FROM[floor(Math.random() * FROM.length)], true); }
+function takeOff() {
+  const x = cam.x, y = cam.y, z = cam.z, r = (k) => (Math.random() - .5) * k;
+  for (let i = 0; i < 12; i++) { cam.x = x + r(9); cam.y = y + r(3); cam.z = z + r(9); if (around(cam.x, cam.y, cam.z) > 2) break; cam.x = x; cam.y = y; cam.z = z; }
+  cam.yaw += r(1); closeCut = cutTo ? 7 + Math.random() * 6 : 0; flight.start();
+}
+
 // ---- Panel, keys, mouse and touch
 let dragging = false, dragged = 0, px = 0, py = 0, touchId = null;
 function controls() {
   for (const [i, n] of NAMES.entries()) { const b = document.createElement("button"); b.type = "button"; b.dataset.view = n; b.textContent = n[0].toUpperCase() + n.slice(1); b.title = `${VIEWS[n].shows} (${i + 1})`; b.addEventListener("click", () => { setTour(false); go(n); }); $("gw-views").append(b); }
   $("gw-depth").addEventListener("input", (e) => { setYears(false); water.to = 55 - e.target.value; showFeet(); });
-  $("gw-cut").addEventListener("click", () => setCut(!cutTo));
+  $("gw-cut").addEventListener("click", () => { closeCut = 0; setCut(!cutTo); });
   $("gw-years").addEventListener("click", () => { yearT = Math.acos(clamp(1 - (water.to - 13) / 17, -1, 1)) / (2 * PI); setYears(!years); });
   $("gw-tour").addEventListener("click", () => { setTour(!touring); if (touring) go(NAMES[(NAMES.indexOf(current) + 1) % NAMES.length]); });
   const map = { KeyW: 0, ArrowUp: 0, KeyS: 1, ArrowDown: 1, KeyA: 2, ArrowLeft: 2, KeyD: 3, ArrowRight: 3, KeyE: 4, KeyQ: 5, ShiftLeft: 6, ShiftRight: 6 };
   addEventListener("keydown", (e) => {
     if (keysElsewhere(e)) return;
     const k = map[e.code];
-    if (k != null) { if (e.code.startsWith("Arrow")) { if (e.target.id === "gw-depth" || document.activeElement !== document.body) return; e.preventDefault(); } keys[k] = 1; if (k < 6) setTour(false); return; }
+    if (k != null) { if (e.code.startsWith("Arrow")) { if (e.target.id === "gw-depth" || document.activeElement !== document.body) return; e.preventDefault(); } keys[k] = 1; if (k < 6) { setTour(false); flight.stop(); } return; }
     if (e.repeat) return;
     const d = e.code.startsWith("Digit") ? +e.code[5] : 0;
-    if (d >= 1 && d <= NAMES.length) { setTour(false); go(NAMES[d - 1]); } else if (e.code === "KeyC") setCut(!cutTo); else if (e.code === "KeyT") $("gw-tour").click(); else if (e.code === "KeyM") api.mute(!api.muted); else if (e.code === "KeyH") $("gw-stats").hidden = !$("gw-stats").hidden;
+    if (d >= 1 && d <= NAMES.length) { setTour(false); go(NAMES[d - 1]); } else if (e.code === "KeyC") setCut(!cutTo); else if (e.code === "KeyT") $("gw-tour").click(); else if (e.code === "KeyF") { api.fly(!flight.on); if (!document.querySelector(".talk-circle-swipe")) flight.openPanel(); } else if (e.code === "KeyM") api.mute(!api.muted); else if (e.code === "KeyH") $("gw-stats").hidden = !$("gw-stats").hidden;
   });
   addEventListener("keyup", (e) => { const k = map[e.code]; if (k != null) keys[k] = 0; });
   addEventListener("blur", () => keys.fill(0));
-  const turn = (dx, dy, s) => { cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; cam.idle = 0; cam.yaw += dx * s; cam.pitch = clamp(cam.pitch - dy * s, -1.45, 1.45); };
-  canvas.addEventListener("pointerdown", (e) => { if (e.button) return; dragging = true; dragged = 0; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); if (e.pointerType !== "mouse" && touchId == null) { touchId = e.pointerId; keys[0] = 1; setTour(false); } });
+  const turn = (dx, dy, s) => { cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; cam.idle = 0; flight.hold(); cam.yaw += dx * s; cam.pitch = clamp(cam.pitch - dy * s, -1.45, 1.45); };
+  canvas.addEventListener("pointerdown", (e) => { if (e.button) return; dragging = true; dragged = 0; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); if (e.pointerType !== "mouse" && touchId == null) { touchId = e.pointerId; keys[0] = 1; setTour(false); flight.stop(); } });
   canvas.addEventListener("pointermove", (e) => { if (document.pointerLockElement === canvas) { turn(e.movementX, e.movementY, .0022); return; } if (!dragging) return; const dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY; dragged += abs(dx) + abs(dy); turn(dx, dy, touchId != null ? .005 : -.0032); });
   const end = (e) => { if (e.pointerId === touchId) { touchId = null; keys[0] = 0; } else if (dragging && dragged < 5 && e.type === "pointerup" && e.pointerType === "mouse" && !document.pointerLockElement) { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { } } dragging = false; };
   canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
@@ -487,7 +557,11 @@ const api = window.GroundwaterWorld = {
   setWaterTable(feet) { feet = Number(feet); if (!Number.isFinite(feet)) return false; setYears(false); water.to = clamp(feet, 3, 52); showFeet(); return true; },
   /** A point in the cycle of wet (0) and dry (0.5) years, or true to let it run. */
   season(t) { if (typeof t === "boolean") { setYears(t); return; } setYears(false); seasonTo(Number(t) || 0); showFeet(); },
-  cutaway(on) { setCut(on); },
+  cutaway(on) { closeCut = 0; setCut(on); },
+  /** The fly-through: on from where the camera is, or off. */
+  fly(on) { if (on) flight.start(); else flight.stop(); },
+  get flying() { return flight.on; },
+  flight, field: (x, y, z) => around(x, y, z),
   tour(on) { setTour(!!on); },
   rain(on) { rainOn = on ? 1 : 0; },
   mute(on) { if (!on && !audio) audio = makeAudio(); if (audio) audio.on = !on; },
@@ -524,6 +598,15 @@ function registerTools() {
 function fail(err) { root.className = "e"; $("gw-status").textContent = err.message; rejectReady(err); console.error("groundwater", err); }
 
 controls();
-start().then(() => {
-  place(current = "cross-section"); go(current); cutNow = 0; fade = 0; root.className = "g"; last = performance.now(); requestAnimationFrame(frame); registerTools(); resolveReady(api);
+// The way through a hotspot runs down the middle of its passages
+const hotspots = loadHotspots(new URL("hotspots.yaml", import.meta.url)).catch((e) => { console.warn("groundwater", e.message); return []; });
+async function plan() {
+  const list = await hotspots;
+  for (const h of list) if (h.path && h.center !== false) h.path.forEach(center);
+  const lost = flight.map(list);
+  if (lost.length) console.warn("groundwater: no way to fly to " + lost.join(", "));
+}
+start().then(plan).then(() => {
+  if (calm) { place(current = "cross-section"); go(current); } else flyAnew(); // it doesn't fly by itself where less motion is asked for
+  cutNow = 0; fade = 0; root.className = "g"; last = performance.now(); requestAnimationFrame(frame); registerTools(); resolveReady(api);
 }).catch(fail);

@@ -1,0 +1,142 @@
+# Where the fly-through goes in this world (../flythru.js, read by world.js). The list is the world's own: each has its own
+# places. Coordinates are meters: [east, up, south], so a smaller third number is farther north. The lowland is about 1.5 up
+# and the plateau about 35. In the page, GroundwaterWorld.camera gives where the camera is (its first three numbers).
+#
+#   name      what it's called, also for GroundwaterWorld.flight.visit("Waterfall")
+#   kind      to: fly to it, with the camera pointed at it while passing. through: fly along its path.
+#   at        to: the point the camera is pointed at
+#   pass      to: which side to fly by on: over, under, north, south, east or west, or two of them ("over west"), or around
+#             to circle it (as it does with none). A side is flown along, so "east" passes it northward or southward on its east.
+#   distance  to: meters from it to pass at (14)
+#   height    to: meters above at to pass at (0)
+#   range     to: meters away at which the camera turns to it (60)
+#   path      through: the points to fly by, in order. They're moved to the middle of a passage unless center is false.
+#   ways      through: one, to fly the path only in this order (both)
+#   look      through: a point to look at on the way, when it isn't just ahead
+#   tilt      how far down the camera may tilt to look at it, in degrees (32), so the view keeps more than the ground below
+#   speed     times the usual speed there (1)
+#   weight    how likely it's picked, beside the others (1). It's likelier the less it's been visited.
+#   says      a caption when the camera turns to it, or it's flown into
+#
+# When something blocks the way, it makes a random choice. A hotspot it has no way to is named in the console.
+
+hotspots:
+  # ---- Flown to, with the camera on them
+  - name: Waterfall
+    kind: to
+    at: [25, 15, -25.5]
+    pass: west
+    distance: 34
+    range: 85
+    speed: 0.8
+    weight: 1.5
+    says: the river going over the cliff, thinner when the water table is low
+  - name: Waterfall from above
+    kind: to
+    at: [26, 20, -25.5]
+    pass: over west
+    distance: 30
+    range: 60
+  - name: Bats
+    kind: to
+    at: [22, 16, -3]
+    pass: west
+    distance: 30
+    height: 2
+    range: 65
+    speed: 0.8
+    says: bats streaming out of the cave mouth
+  - name: Rainbow
+    kind: to
+    at: [6, 26, -16]
+    pass: west
+    distance: 62
+    height: -12
+    range: 110
+    weight: 1.5
+    says: a rainbow in the rain over the plateau, opposite the sun
+  - name: Rain on the plateau
+    kind: to
+    at: [78, 36, -50]
+    pass: over south
+    distance: 26
+    range: 70
+    says: rain soaking into the plateau, on its way to the water table
+  - name: Windmill well
+    kind: to
+    at: [-29, 8, -2.4]
+    pass: around
+    distance: 21
+    height: 2
+    range: 45
+    says: a windmill pumping water up from the aquifer
+  - name: Artesian well
+    kind: to
+    at: [-57, 4, -1.2]
+    pass: south
+    distance: 12
+    height: 3
+    range: 40
+    speed: 0.8
+    says: an artesian well, where the water rises on its own
+  - name: Lake
+    kind: to
+    at: [-84, -2, -14]
+    pass: over
+    distance: 11
+    range: 60
+    says: the spring-fed lake, at the level of the water table
+  - name: Spring
+    kind: to
+    at: [30, 1.5, 16.5]
+    pass: west
+    distance: 18
+    height: 4
+    range: 45
+    speed: 0.7
+    says: the spring, where an underground river comes out of the cliff
+  - name: Sinkhole from above
+    kind: to
+    at: [74, 26, -6]
+    pass: over
+    distance: 18
+    range: 50
+    tilt: 70
+    speed: 0.8
+    says: the sinkhole, where the cavern's roof fell in
+
+  # ---- Flown through
+  - name: Bat cave
+    kind: through
+    path: [[8, 11, -4], [18, 11, -3], [25, 11, -3], [31, 10, -3], [36, 9.5, -3], [41, 9, -2], [46, 8, -1], [52, 7, -3], [60, 5, -5], [68, 7, -6]]
+    speed: 0.9
+    weight: 1.5
+    says: into the cave the bats come out of
+  - name: Underground river
+    kind: through
+    path: [[14, 3.5, 14], [22, 2.5, 15.5], [29, 1, 17], [36, 0.5, 14], [45, 0, 10], [51, 0, 6], [57, 1, 3], [64, 3, -2]]
+    speed: 0.8
+    says: the underground river that feeds the spring
+  - name: Sinkhole
+    kind: through
+    path: [[70, 44, 8], [74, 40, -5], [74, 30, -6], [74, 18, -6], [70, 9, -6]]
+    look: [76, 10, -7]
+    tilt: 70
+    speed: 0.8
+    weight: 1.2
+    says: the sinkhole and its thin waterfall
+  - name: Flooded cavern
+    kind: through
+    path: [[78, 2, -6], [82, -4, -6], [86, -10, -5], [88, -12, -2.5], [89, -13, -2.5], [90.5, -13.5, -2.5], [91.5, -14.5, -2.5], [92, -16, -2.5], [93, -17, -2.5], [93.5, -18.5, -2.5], [94, -18.5, -4], [95.5, -18.5, -4.5], [97.5, -18.5, -4.5], [99.5, -18.5, -4.5], [104, -19, -5], [110, -20, -6], [114, -20, -2]]
+    weight: 0.7
+    says: a flooded cavern below the water table, with blind cave fish
+  - name: Under the lake
+    kind: through
+    path: [[-66, 4, -4], [-72, -4, -8], [-80, -6, -13], [-90, -6, -14], [-98, -4, -16], [-104, 4, -18]]
+    speed: 0.8
+    says: the lake from below its surface
+  - name: Along the stream
+    kind: through
+    path: [[16, 3, -19], [4, 3, -8], [-12, 3, 2], [-23, 4, -6]]
+    center: false
+    says: the stream below the waterfall

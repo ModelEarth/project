@@ -82,7 +82,7 @@ SCENE
 - World: bounded, but the boundaries can't be visible from the starting area.
 
 VIEWPOINTS (named, for view(name) and keys 1–9)
-1 "cross-section": the cutaway, all layers and the water table in view (the start)
+1 "cross-section": the cutaway, all layers and the water table in view
 2 "spring": where the underground river comes out
 3 "cavern": the flooded cavern
 4 "sinkhole": looking up through the sinkhole, with its thin waterfall
@@ -94,9 +94,18 @@ VIEWPOINTS (named, for view(name) and keys 1–9)
 
 CONTROLS
 WASD move, drag or mouse look (pointer lock after a click), Q/E down/up, Shift to accelerate, 1–9 viewpoints, C cutaway
-on/off, T tour, M sound, H stats. Touch: hold to move forward, slide to steer.
+on/off, T tour, F fly-through, M sound, H stats. Touch: hold to move forward, slide to steer.
 A small panel shows how far below ground the water table is, in feet, with a slider, and buttons for the viewpoints,
 cutaway, seasons and tour. The camera drifts gently when it's left alone, except with prefers-reduced-motion.
+
+FLY-THROUGH
+It starts with a fly-through (../flythru.js) from a viewpoint at random, except with prefers-reduced-motion. Where it goes is
+this world's hotspots.yaml: places it flies to with the camera on them, and places it flies through, each with guidance (which
+side to pass on, how far, how fast). The order and the ways between differ each time, and it makes a random choice at an
+obstacle. The camera keeps much in view: it faces along a close surface and not at it. #flyThru (Direction, Speed and Zoom,
+applied on hover, and an X) sits over the voice widget's row and hides during a conversation with the voice agent.
+To check it, run flight.step() in a loop for minutes of flight and report collisions, hotspots reached, and how often the
+camera is head-on to a surface under 8 m away. map() names hotspots it can't reach.
 
 LATER (keep the design open to it, don't build it yet)
 - Driving the water table from real well readings (for example USGS groundwater levels for a chosen county), mapping
