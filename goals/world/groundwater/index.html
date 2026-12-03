@@ -3,21 +3,51 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="content-type" content="text/html; charset=UTF-8">
-<title>Data Commons - Groundwater</title>
+<title>Groundwater - Project Goals</title>
 <link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<script type="text/javascript" src="https://model.earth/localsite/js/localsite.js?showheader=true"></script>
+<link type="text/css" rel="stylesheet" href="/localsite/css/base.css" id="/localsite/css/base.css" />
+<!-- defaultlook=dark: dark mode unless the visitor has picked Light (localsite.js setSitelook) -->
+<script type="text/javascript" src="/localsite/js/localsite.js?showheader=true&defaultlook=dark"></script>
+
+<!-- The groundwater world in #fullscreen, made from prompt-groundwater.md. Its shaders are in shaders.js. -->
+<link rel="stylesheet" href="world.css">
+<script type="module" src="world.js"></script>
 
 <script>
 loadMarkdown("index.md", "readmeDiv", "_parent");
 </script>
-
-<style>
-</style>
 </head>
 
 <body>
+
+<!-- #fullscreen (localsite/css/base.css): the window's height below the header. data-talk adds the talk circle over the
+     world (localsite.js initFullscreenTalk). data-words-stay keeps the world in view behind the voice widget's large words. -->
+<div id="fullscreen" data-talk="talk-circle.yaml" data-talk-icon="lower-right">
+  <div id="gw-world" class="l" data-words-stay>
+    <canvas id="gw-canvas" role="img" aria-label="A cutaway of the ground with the water table, caves, a waterfall, rain and a rainbow, to fly through"></canvas>
+    <p id="gw-caption" role="status"></p>
+    <pre id="gw-stats" hidden></pre>
+    <div id="gw-load">
+      <div id="gw-track"><i id="gw-bar"></i></div>
+      <p id="gw-status" role="status">Starting…</p>
+    </div>
+    <div id="gw-panel">
+      <label>Water table <output id="gw-feet"></output><input id="gw-depth" type="range" min="3" max="52" step="0.5" title="Feet below the lowland's surface"></label>
+      <div id="gw-views" role="group" aria-label="Viewpoints"></div>
+      <div id="gw-switches" role="group" aria-label="Show">
+        <button type="button" id="gw-cut" aria-pressed="false" title="Cut the ground away (C)">Cutaway</button>
+        <button type="button" id="gw-years" aria-pressed="false" title="Wet and dry years">Seasons</button>
+        <button type="button" id="gw-tour" aria-pressed="false" title="Visit each viewpoint (T)">Tour</button>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="gw-help">
+  <span class="gw-keys">Drag to look around, or click for mouse look (Esc to leave it). W A S D move, Q E down and up, Shift faster, 1–9 viewpoints, C cutaway, T tour, M sound, H stats.</span>
+  <span class="gw-touch">Hold to move forward and slide to steer.</span>
+</p>
 
 <div class="content contentpadding">
   <div id="readmeDiv"></div>

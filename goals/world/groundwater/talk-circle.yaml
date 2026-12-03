@@ -1,0 +1,28 @@
+# The talk circle on this page (index.html, data-talk on #fullscreen, added by localsite.js initFullscreenTalk), over the
+# groundwater world (world.js), where localsite.js agentsLocal() allows Claude's replies. It shows these brief questions one
+# at a time in large type. A tap has the voice widget ask the shown question aloud and listen, and Claude replies as the
+# context below asks. Its page actions are groundwater_view, groundwater_level, groundwater_cutaway and groundwater_sound.
+
+context: >-
+  I'm talking with you through the conversation circle on the Groundwater
+  page, Goal 0 of Project Goals (aquifers refilled as fast as they're drawn
+  down). Behind it is an imagined 3D world of layered ground, caves, a
+  spring, a waterfall, wells, rain and a rainbow that I can fly through. It
+  asks brief questions about wells, rain and the water under our feet, and
+  it's asking me the question that follows. When I answer, reply in two or
+  three short sentences, linking what I said to groundwater and how people
+  care for it. Where a place in the world fits, show it with the
+  groundwater_view action, and raise or lower the water table with
+  groundwater_level when that makes the point. Then ask one easy follow-up
+  question about what I said.
+
+questions:
+  - text: "Where does your tap water come from?"
+  - text: "Have you ever been inside a cave?"
+  - text: "Would you like to see the water table fall?"
+  - text: "Where does the rain go where you live?"
+  - text: "Do you know anyone with a well?"
+  - text: "Would you like to follow the bats?"
+  - text: "What happens to a river in a dry year?"
+  - text: "Have you drunk from a spring?"
+  - text: "How could your area soak up more rain?"

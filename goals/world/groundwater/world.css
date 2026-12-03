@@ -1,0 +1,56 @@
+/* The groundwater world (world.js) in #fullscreen. All of it is scoped to #gw-world, so localsite's header, footer and
+   talk circle aren't restyled. State classes on #gw-world: .l loading, .g running, .p mouse look, .e couldn't start. */
+#fullscreen { position: relative; overflow: hidden; background: #10181d; }
+/* On touch screens the world takes swipes, so a strip below it stays in view to scroll the page by. */
+@media (pointer: coarse) {
+  html #fullscreen { height: calc(var(--fullscreen-height) - var(--earth-sliders-height, 0px) - var(--earth-browser-bars, 0px) - 64px); }
+}
+/* z-index 0: its own stacking context, under the voice widget's words (1) and the talk circle (101) */
+#gw-world {
+  position: absolute; inset: 0; z-index: 0; overflow: hidden; color: #eefaff; background: radial-gradient(#3a5563, #10181d 75%);
+  font: 600 15px/1.4 system-ui, sans-serif; -webkit-user-select: none; user-select: none;
+}
+#fullscreen.earthShown > #gw-world { visibility: hidden; }
+#gw-world canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; transition: opacity 1.6s; }
+#gw-world.l canvas, #gw-world.e canvas { opacity: 0; }
+#gw-world p { margin: 0; }
+#gw-load {
+  position: absolute; inset: 0; display: grid; place-content: end center; justify-items: center; padding: 0 16px 72px; box-sizing: border-box;
+  text-align: center; pointer-events: none; transition: opacity .6s, visibility .6s;
+}
+#gw-world.g #gw-load { opacity: 0; visibility: hidden; }
+#gw-track { width: min(360px, 80vw); height: 8px; margin-bottom: 10px; overflow: hidden; border-radius: 8px; background: #0b1418; box-shadow: 0 0 0 2px #7fd6ff70; }
+#gw-bar { display: block; height: 100%; background: linear-gradient(90deg, #2a86c0, #9fe8ff); transform: scaleX(0); transform-origin: 0; transition: transform .25s; }
+#gw-world.e #gw-track { visibility: hidden; }
+#gw-caption {
+  position: absolute; bottom: 72px; left: 50%; width: max-content; max-width: 90%; box-sizing: border-box; transform: translateX(-50%); padding: 6px 14px; border-radius: 18px; text-align: center;
+  background: #0a1519b0; opacity: 0; transition: opacity .6s; pointer-events: none;
+}
+#gw-caption.on { opacity: 1; }
+#gw-stats { position: absolute; top: 80px; right: 16px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: 12px/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre; text-align: right; text-shadow: 0 1px 4px #000; pointer-events: none; }
+/* The panel: the water table's depth, the viewpoints and switches */
+#gw-panel {
+  position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px;
+  box-sizing: border-box; width: max-content; max-width: calc(100% - 140px); padding: 8px 14px; border-radius: 16px; background: #0a1519a8; backdrop-filter: blur(6px); font-size: 14px; transition: opacity .4s;
+}
+#gw-world:not(.g) #gw-panel { opacity: 0; pointer-events: none; }
+#gw-world.p #gw-panel { opacity: .35; }
+#gw-panel label { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+#gw-panel output { display: inline-block; min-width: 3.4em; color: #8fe6ff; font-variant-numeric: tabular-nums; }
+#gw-panel input[type=range] { width: 150px; margin: 0; accent-color: #4cc9f0; cursor: pointer; }
+#gw-views, #gw-switches { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+#gw-world button {
+  margin: 0; padding: 3px 10px; border: 1px solid #ffffff30; border-radius: 12px; background: #ffffff12; color: inherit; font: inherit; font-size: 13px; line-height: 1.5; cursor: pointer;
+}
+#gw-world button:hover { background: #ffffff2c; }
+#gw-world button[aria-pressed=true] { border-color: #8fe6ff; background: #1f7fb6; }
+#gw-world :focus-visible { outline: 2px solid #8fe6ff; outline-offset: 2px; }
+@media (max-width: 700px) {
+  #gw-panel { max-width: calc(100% - 24px); padding: 6px 10px; gap: 4px 10px; }
+  #gw-views { display: none; }
+}
+/* Below the world: how to move */
+.gw-help { margin: 0; padding: 12px 20px; font-size: 14px; line-height: 1.5; opacity: .85; }
+.gw-touch { display: none; }
+@media (pointer: coarse) { .gw-keys { display: none; } .gw-touch { display: inline; } }
+#gw-sheet { position: fixed; inset: 0; z-index: 99999; width: 100vw; height: 100vh; object-fit: contain; background: #000; }
