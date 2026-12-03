@@ -455,13 +455,35 @@ a.goals-world-tile:focus-visible .goals-world-art { outline: 2px solid #fff; out
     radial-gradient(circle at 50% 66%, #ffe3a1 0 17%, rgba(255, 210, 120, 0.5) 18%, transparent 36%),
     linear-gradient(180deg, color-mix(in srgb, var(--goal-color) 45%, #3b2a5a), #e2725b 68%, #f7b36a);
 }
-/* Letterpress: the icon pressed into cream paper in the goal's color, darkened like ink. */
+/* Letterpress: the icon pressed into cream paper in the goal's color, darkened like ink: paper grain (fractal noise),
+   a frame line pressed in around the edge (::before), a halftone of the goal's color fading in from the lower right
+   corner (::after), and a second, lighter ink printed slightly off register behind the icon. */
 .goals-world[data-style="letterpress"] .goals-world-art {
+  position: relative; isolation: isolate;
   color: color-mix(in srgb, var(--goal-color) 80%, #1a1a1a);
-  background: radial-gradient(120% 90% at 30% 20%, #fbf6ea, #ece3cf);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.34 0 0 0 0 0.22 0 0 0 0.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 30% 20%, #fbf6ea, #e9dec5);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), inset 0 -10px 18px rgba(120, 90, 40, 0.08);
 }
-.goals-world[data-style="letterpress"] .goals-world-art svg { filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.3)); }
+.goals-world[data-style="letterpress"] .goals-world-art::before,
+.goals-world[data-style="letterpress"] .goals-world-art::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
+.goals-world[data-style="letterpress"] .goals-world-art::before {
+  inset: 7px; border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--goal-color) 45%, transparent);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 1px 0 rgba(0, 0, 0, 0.1);
+}
+.goals-world[data-style="letterpress"] .goals-world-art::after {
+  inset: 0; border-radius: inherit;
+  background: radial-gradient(circle, color-mix(in srgb, var(--goal-color) 55%, transparent) 1.1px, transparent 1.7px) 0 0 / 6px 6px;
+  -webkit-mask-image: radial-gradient(85% 85% at 100% 100%, #000, transparent 70%);
+  mask-image: radial-gradient(85% 85% at 100% 100%, #000, transparent 70%);
+  opacity: 0.55;
+}
+.goals-world[data-style="letterpress"] .goals-world-art svg {
+  filter: drop-shadow(3px 2px 0 color-mix(in srgb, var(--goal-color) 35%, transparent))
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.3));
+}
 .goals-world-name { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
 .goals-panel { padding: 24px 0; }
 /* The plan (PLAN.md, loaded into #planDiv) gets the panels' padding alone, not
