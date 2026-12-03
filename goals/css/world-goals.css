@@ -1,0 +1,235 @@
+/* Shared by the Project Goals page (goals.css) and other pages: the tabs' look (.goals-tabs), and the world goals with their
+   controls (.goals-world, js/world-goals.js). Colors are the page's own where it has them (--ink, --accent...), or come
+   from its text color. */
+
+/* Tabs: a line under them, and a highlight on it for the selected one */
+.goals-tabs {
+  display: flex; gap: 4px; border-bottom: 1px solid var(--grid, color-mix(in srgb, currentColor 22%, transparent));
+  margin: 16px 0 0;
+}
+/* The tabs, cut off before "More" when they don't fit. They reach 1px down over the bar's
+   bottom line, for the selected tab's underline. */
+.goals-tabs-list { display: flex; gap: 4px; flex: 1 1 auto; min-width: 0; overflow: hidden; margin-bottom: -1px; }
+.goals-tabs button {
+  font: inherit; font-size: 15px; white-space: nowrap; cursor: pointer; color: var(--ink-2, inherit);
+  background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 12px; margin-bottom: -1px;
+}
+.goals-tabs-list button { flex: none; margin-bottom: 0; }
+.goals-tabs button[aria-selected="true"] { color: var(--ink, inherit); border-bottom-color: var(--accent, #3987e5); font-weight: 600; }
+.goals-tabs button[data-tab]:hover { color: var(--tab-hover, inherit); }
+
+/* World goals */
+.goals-world {
+  --w-ink: var(--ink, currentColor); --w-ink-2: var(--ink-2, color-mix(in srgb, currentColor 78%, transparent)); --w-border: var(--border, color-mix(in srgb, currentColor 24%, transparent));
+  --w-accent: var(--accent, #3987e5); --w-accent-wash: var(--accent-wash, rgba(57, 135, 229, 0.16));
+  min-width: 0; /* So its line of squares scrolls in it */
+}
+.goals-world[hidden] { display: none; }
+.goals-world, .goals-world * { box-sizing: border-box; }
+.goals-world .goals-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.goals-world .goals-view {
+  font: inherit; cursor: pointer; color: var(--w-ink-2); background: transparent; white-space: nowrap;
+  border: 1px solid var(--w-border); border-radius: 999px; padding: 2px 10px; line-height: 1.4;
+}
+.goals-world .goals-view:not(.goals-world-go):hover { background: var(--w-accent-wash); color: var(--w-ink); }
+.goals-world-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 30px; margin-bottom: 8px; font-size: 13px; }
+/* The style menu, as short as the pill buttons beside it (.goals-view): no native box, its own small arrow. */
+.goals-world .goals-world-style :is(select, input) {
+  -webkit-appearance: none; appearance: none; font: inherit; cursor: pointer; color: var(--w-ink-2);
+  border: 1px solid var(--w-border);
+}
+.goals-world .goals-world-style select {
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center / 9px 6px;
+  border-radius: 999px; padding: 2px 24px 2px 10px; line-height: 1.4; height: auto;
+  min-height: 0; /* Over base.css select { min-height: 32px } */
+}
+.goals-world .goals-world-style select option { color: #111; background: #fff; }
+.goals-world .goals-world-style select:is(:hover, :focus-visible) { background-color: var(--w-accent-wash); }
+/* The style menu is always highlighted, as the pressed buttons beside it are: a 1px accent edge. Focused (it stays
+   focused after a pick), it takes the hover's wash instead of the page's 2px focus ring, which looked thick beside them. */
+.goals-world .goals-world-style select, .goals-world-head .goals-view[aria-pressed="true"] { color: var(--w-ink); border-color: var(--w-accent); }
+.goals-world .goals-world-style select:focus-visible { outline: none; }
+/* "Visualize", while any goals are checked: a dark blue, drawn in the chosen style as the squares are (below). */
+.goals-world a.goals-world-go {
+  --goal-color: #17458f; --go-ink: #fff; --go-edge: var(--goal-color);
+  color: var(--go-ink); background: var(--goal-color); border-color: var(--go-edge); text-decoration: none; font-weight: 600;
+  transition: filter 0.15s ease, box-shadow 0.15s ease;
+}
+.goals-world a.goals-world-go:hover { filter: brightness(1.15); }
+.goals-world a.goals-world-go:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.goals-world[data-style="bladerunner"] a.goals-world-go {
+  --go-ink: color-mix(in srgb, #2f6fd6 50%, #fff); --go-edge: color-mix(in srgb, #2f6fd6 80%, #fff);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 50% 115%, var(--goal-color), transparent 75%),
+    linear-gradient(160deg, #0d1220, #06070c);
+  box-shadow: inset 0 0 10px rgba(23, 69, 143, 0.6), 0 0 10px rgba(47, 111, 214, 0.45); text-shadow: 0 0 8px #2f6fd6;
+}
+.goals-world[data-style="utopia"] a.goals-world-go {
+  --go-ink: #17458f; --go-edge: rgba(255, 255, 255, 0.6);
+  background: radial-gradient(90% 80% at 25% 0, rgba(255, 255, 255, 0.75), transparent 70%), linear-gradient(180deg, #e4eef8, #b9cde3 60%, #9db6d3);
+}
+.goals-world[data-style="wilderness"] a.goals-world-go {
+  --go-ink: #efe3c2; --go-edge: rgba(239, 227, 194, 0.4);
+  background:
+    repeating-radial-gradient(circle at 30% 215%, rgba(239, 227, 194, 0.12) 0 1px, transparent 1px 8px),
+    linear-gradient(170deg, color-mix(in srgb, var(--goal-color) 45%, #34402a), #1a2215);
+}
+.goals-world[data-style="blueprint"] a.goals-world-go {
+  --go-edge: rgba(255, 255, 255, 0.6); border-radius: 0;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1px) 0 0 / 8px 8px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.13) 1px, transparent 1px) 0 0 / 8px 8px,
+    var(--goal-color);
+}
+.goals-world[data-style="goldenhour"] a.goals-world-go {
+  --go-edge: #ffe3a1; text-shadow: 0 1px 2px rgba(42, 21, 48, 0.8);
+  background: radial-gradient(60% 90% at 50% 120%, rgba(255, 210, 120, 0.75), transparent 75%), linear-gradient(180deg, var(--goal-color), #3b2a5a 55%, #b9536a);
+}
+.goals-world[data-style="letterpress"] a.goals-world-go {
+  --go-ink: color-mix(in srgb, var(--goal-color) 85%, #1a1a1a); --go-edge: color-mix(in srgb, var(--goal-color) 55%, transparent);
+  background: radial-gradient(120% 90% at 30% 20%, #fbf6ea, #e9dec5); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 0 0 2px #f3ead5, inset 0 0 0 3px color-mix(in srgb, var(--goal-color) 30%, transparent);
+}
+.goals-world-go[hidden] { display: none; }
+/* The numbers before the names show with "Numbers" (goals-world-numbers). */
+.goals-world:not(.goals-world-numbers) .goals-world-num { display: none; }
+/* One line of 135px squares, each in its goal's color (--goal-color) with its number and name below on one
+   line (a longer name widens its slot), scrolling sideways like a filmstrip, snapping to a square. */
+.goals-world-tiles {
+  display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity; scrollbar-width: thin; padding: 4px 0 6px; /* Room for the hover lift */
+}
+/* Rows: as many columns as fit. The Project Goals page has six (goals.css). */
+.goals-world-tiles[hidden], .goals-world-tile[hidden] { display: none; }
+.goals-world-rows .goals-world-tiles:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(146px, 100%), 1fr)); row-gap: 14px; }
+/* Only the checked ones (no display= in the hash): as many to a line as fit. */
+.goals-world-picked .goals-world-tiles { flex-wrap: wrap; row-gap: 14px; }
+.goals-world-tile:not([hidden]) { display: block; }
+.goals-world-tile { position: relative; margin: 0; flex: none; min-width: 135px; scroll-snap-align: start; }
+.goals-world-link { display: block; }
+.goals-world a.goals-world-link { color: inherit; text-decoration: none; } /* Over the page's link color */
+/* Linked to the goal's folder in world/ (world-goals.js): the square lifts a little under the pointer. */
+.goals-world-link .goals-world-art { transition: translate 0.15s ease, box-shadow 0.15s ease; }
+.goals-world-check { transition: translate 0.15s ease; }
+.goals-world-link:is(:hover, :focus-visible) + .goals-world-check { translate: 0 -3px; }
+.goals-world-link:is(:hover, :focus-visible) .goals-world-art { translate: 0 -3px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
+.goals-world-link:focus-visible { outline: none; }
+.goals-world-link:focus-visible .goals-world-art { outline: 2px solid #fff; outline-offset: 2px; }
+.goals-world-art {
+  width: 135px; aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; color: #fff;
+  background: var(--goal-color);
+}
+.goals-world-art svg { width: 72%; height: auto; color: inherit; } /* Over the icons' own white (color="#fff") */
+/* The styles (the style menu's data-style). Primaries: the goal's color, with a white icon (above).
+   Blade Runner (the default): a dark square with scan lines and a low haze in the goal's color, edged and lit in neon,
+   its icon glowing a lighter tint of the color. */
+.goals-world[data-style="bladerunner"] .goals-world-art {
+  --neon: color-mix(in srgb, var(--goal-color) 55%, #fff);
+  color: var(--neon);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 70% at 50% 115%, color-mix(in srgb, var(--goal-color) 50%, transparent), transparent 70%),
+    linear-gradient(160deg, #0d1220, #06070c);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--neon) 70%, transparent),
+    inset 0 0 22px color-mix(in srgb, var(--goal-color) 35%, transparent),
+    0 0 14px color-mix(in srgb, var(--goal-color) 30%, transparent);
+}
+.goals-world[data-style="bladerunner"] .goals-world-art svg { filter: drop-shadow(0 0 3px var(--neon)) drop-shadow(0 0 10px var(--goal-color)); }
+.goals-world[data-style="bladerunner"] .goals-world-link:is(:hover, :focus-visible) .goals-world-art {
+  box-shadow: inset 0 0 0 1px var(--neon), inset 0 0 28px color-mix(in srgb, var(--goal-color) 45%, transparent),
+    0 0 24px color-mix(in srgb, var(--goal-color) 55%, transparent);
+}
+/* Utopia: misty blues, a pale sky fading down into fog, the icon a soft blue tinted by the goal's color. */
+.goals-world[data-style="utopia"] .goals-world-art {
+  color: color-mix(in srgb, var(--goal-color) 28%, #34557f);
+  background:
+    linear-gradient(180deg, transparent 55%, rgba(255, 255, 255, 0.6)),
+    radial-gradient(90% 60% at 25% 10%, rgba(255, 255, 255, 0.75), transparent 70%),
+    linear-gradient(180deg, #e4eef8, #b9cde3 60%, #9db6d3);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+.goals-world[data-style="utopia"] .goals-world-art svg { filter: drop-shadow(0 2px 6px rgba(255, 255, 255, 0.9)); }
+/* Wilderness: a forest-dark square under the faint contour lines of a topographic map, the icon in parchment. */
+.goals-world[data-style="wilderness"] .goals-world-art {
+  color: #efe3c2;
+  background:
+    repeating-radial-gradient(circle at 30% 115%, rgba(239, 227, 194, 0.09) 0 1px, transparent 1px 11px),
+    linear-gradient(170deg, color-mix(in srgb, var(--goal-color) 22%, #34402a), #1a2215);
+  box-shadow: inset 0 0 0 1px rgba(239, 227, 194, 0.22);
+}
+.goals-world[data-style="wilderness"] .goals-world-art svg { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45)); }
+/* Blueprint: white outlines on a gridded blue, tinted by the goal's color. Each shape gets an outline and a faint
+   fill, so the details its masks cut (the icon's own shapes, not the masks' in defs) still show. */
+.goals-world[data-style="blueprint"] .goals-world-art {
+  color: #fff;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1px) 0 0 / 13.5px 13.5px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.13) 1px, transparent 1px) 0 0 / 13.5px 13.5px,
+    color-mix(in srgb, var(--goal-color) 22%, #1b4a86);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+.goals-world[data-style="blueprint"] .goals-world-art svg > :not(defs),
+.goals-world[data-style="blueprint"] .goals-world-art svg > g > * { fill-opacity: 0.2; stroke: currentColor; stroke-width: 5; }
+/* Golden Hour: the icon in silhouette against a low sun, under a sky going from the goal's color to sunset. */
+.goals-world[data-style="goldenhour"] .goals-world-art {
+  color: #2a1530;
+  background:
+    radial-gradient(circle at 50% 66%, #ffe3a1 0 17%, rgba(255, 210, 120, 0.5) 18%, transparent 36%),
+    linear-gradient(180deg, color-mix(in srgb, var(--goal-color) 45%, #3b2a5a), #e2725b 68%, #f7b36a);
+}
+/* Letterpress: the icon pressed into cream paper in the goal's color, darkened like ink: paper grain (fractal noise),
+   a frame line pressed in around the edge (::before), a halftone of the goal's color fading in from the lower right
+   corner (::after), and a second, lighter ink printed slightly off register behind the icon. */
+.goals-world[data-style="letterpress"] .goals-world-art {
+  position: relative; isolation: isolate;
+  color: color-mix(in srgb, var(--goal-color) 80%, #1a1a1a);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.34 0 0 0 0 0.22 0 0 0 0.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at 30% 20%, #fbf6ea, #e9dec5);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), inset 0 -10px 18px rgba(120, 90, 40, 0.08);
+}
+.goals-world[data-style="letterpress"] .goals-world-art::before,
+.goals-world[data-style="letterpress"] .goals-world-art::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
+.goals-world[data-style="letterpress"] .goals-world-art::before {
+  inset: 7px; border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--goal-color) 45%, transparent);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8), inset 0 1px 0 rgba(0, 0, 0, 0.1);
+}
+.goals-world[data-style="letterpress"] .goals-world-art::after {
+  inset: 0; border-radius: inherit;
+  background: radial-gradient(circle, color-mix(in srgb, var(--goal-color) 55%, transparent) 1.1px, transparent 1.7px) 0 0 / 6px 6px;
+  -webkit-mask-image: radial-gradient(85% 85% at 100% 100%, #000, transparent 70%);
+  mask-image: radial-gradient(85% 85% at 100% 100%, #000, transparent 70%);
+  opacity: 0.55;
+}
+.goals-world[data-style="letterpress"] .goals-world-art svg {
+  filter: drop-shadow(3px 2px 0 color-mix(in srgb, var(--goal-color) 35%, transparent))
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.3));
+}
+/* A goal's checkbox, in its square's upper left corner, drawn in the chosen style: an edge (--check) around a see-through
+   fill (--check-back), filled in with the edge's color when checked, around a check mark (--check-mark). [type] outranks
+   localsite's map-display.css, as .goals-pick's does. */
+.goals-world-check { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 36px; height: 36px; margin: 0; cursor: pointer; }
+.goals-world-check input[type="checkbox"] {
+  position: relative; width: 18px; height: 18px; margin: 0; padding: 0; transform: none; border: 1.5px solid var(--check); border-radius: 5px;
+  background: var(--check-back); transition: background-color 0.15s ease;
+}
+.goals-world-check:hover input[type="checkbox"]:not(:checked) { background: color-mix(in srgb, var(--check) 35%, var(--check-back)); }
+.goals-world-check input[type="checkbox"]:checked { background: var(--check); }
+.goals-world-check input[type="checkbox"]:checked::after {
+  content: ""; position: absolute; left: 50%; top: 45%; width: 4px; height: 8px; border: solid var(--check-mark); border-width: 0 2px 2px 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.goals-world .goals-world-check input[type="checkbox"]:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.goals-world-check { --check: #fff; --check-back: rgba(0, 0, 0, 0.18); --check-mark: var(--goal-color); }
+.goals-world[data-style="bladerunner"] .goals-world-check { --check: color-mix(in srgb, var(--goal-color) 55%, #fff); --check-back: rgba(6, 7, 12, 0.7); --check-mark: #06070c; }
+.goals-world[data-style="bladerunner"] .goals-world-check input { box-shadow: 0 0 8px color-mix(in srgb, var(--goal-color) 65%, transparent); }
+.goals-world[data-style="utopia"] .goals-world-check { --check: color-mix(in srgb, var(--goal-color) 28%, #34557f); --check-back: rgba(255, 255, 255, 0.55); --check-mark: #fff; }
+.goals-world[data-style="wilderness"] .goals-world-check { --check: #efe3c2; --check-back: rgba(26, 34, 21, 0.6); --check-mark: #1a2215; }
+.goals-world[data-style="blueprint"] .goals-world-check { --check: #fff; --check-back: rgba(255, 255, 255, 0.12); --check-mark: #1b4a86; }
+.goals-world[data-style="blueprint"] .goals-world-check input[type="checkbox"] { border-radius: 0; }
+.goals-world[data-style="goldenhour"] .goals-world-check { --check: #ffe3a1; --check-back: rgba(42, 21, 48, 0.4); --check-mark: #2a1530; }
+.goals-world[data-style="letterpress"] .goals-world-check { --check: color-mix(in srgb, var(--goal-color) 80%, #1a1a1a); --check-back: #fbf6ea; --check-mark: #fbf6ea; }
+.goals-world[data-style="letterpress"] .goals-world-check input { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 1px 1px rgba(0, 0, 0, 0.18); }
+.goals-world-name { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap; }

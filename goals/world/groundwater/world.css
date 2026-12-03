@@ -28,8 +28,8 @@
 }
 #gw-caption.on { opacity: 1; }
 #gw-stats { position: absolute; top: 80px; right: 16px; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: 12px/1.6 ui-monospace, Menlo, Consolas, monospace; white-space: pre; text-align: right; text-shadow: 0 1px 4px #000; pointer-events: none; }
-#gw-world:not(.g) :is(#gw-views, #gw-open) { opacity: 0; pointer-events: none; }
-#gw-world.p :is(#gw-views, #gw-open) { opacity: .35; }
+#gw-world:not(.g) #gw-views { opacity: 0; pointer-events: none; }
+#gw-world.p #gw-views { opacity: .35; }
 #gw-views label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; font-size: 12px; white-space: nowrap; }
 #gw-views output { margin-right: 26px; color: #8fe6ff; font-variant-numeric: tabular-nums; }
 #gw-views input[type=range] { flex: 0 0 100%; width: 100%; min-width: 0; margin: 2px 0 4px; accent-color: #4cc9f0; cursor: pointer; }
@@ -51,23 +51,20 @@
 #gw-world #gw-more { border-color: transparent; background: none; color: #8fe6ff; }
 #gw-more::after { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 0 3px 8px; border: solid; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 #gw-more[aria-expanded=true]::after { margin-bottom: -1px; transform: rotate(-135deg); }
-html:is(.beanPanelOpen, .pagetabsOpen) :is(#gw-views, #gw-open), #fullscreen:has(> #worldPanel:not([hidden], .moved)) :is(#gw-views:not(.moved), #gw-open) { visibility: hidden; }
+html:is(.beanPanelOpen, .pagetabsOpen) #gw-views, #fullscreen:has(> #worldPanel:not([hidden], .moved)) #gw-views:not(.moved) { visibility: hidden; }
 #gw-world button {
   margin: 0; padding: 3px 10px; border: 1px solid #ffffff30; border-radius: 12px; background: #ffffff12; color: inherit; font: inherit; font-size: 13px; line-height: 1.5; cursor: pointer;
 }
 #gw-world button:hover { background: #ffffff2c; }
 #gw-world button[aria-pressed=true] { border-color: #8fe6ff; background: #1f7fb6; }
-#gw-views[hidden], #gw-open[hidden] { display: none; }
+/* #gw-open joins the icons in the upper left once they're there (world.js furnish), and shows while the panel is closed */
+#gw-views[hidden], #gw-open[hidden], #gw-world > #gw-open { display: none; }
 #gw-world #gw-close { position: absolute; top: 5px; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; opacity: .75; }
 #gw-world #gw-close:hover { opacity: 1; background: #ffffff24; }
 #gw-close svg { width: 11px; height: 11px; }
-#gw-world #gw-open { position: absolute; left: 76px; top: 68px; width: 40px; height: 40px; padding: 0; border-color: #ffffff4d; border-radius: 50%; background: #0a0c1480; backdrop-filter: blur(10px); }
-#gw-world #gw-open:not([hidden]) { display: grid; place-items: center; }
-#gw-world #gw-open:hover { background: #0a0c14b8; }
-#gw-open svg { width: 20px; height: 20px; }
 #gw-world :focus-visible { outline: 2px solid #8fe6ff; outline-offset: 2px; }
 @media (max-width: 720px) {
-  #gw-views, #gw-world #gw-open { top: 62px; }
+  #gw-views { top: 62px; }
   #gw-viewlist, #gw-more { display: none; }
   #gw-views > #gw-switches { margin: 0; padding: 0; border: 0; }
 }

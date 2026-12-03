@@ -17,6 +17,13 @@
      changed   called when the flight starts or stops
      sees      called with a hotspot when the camera turns to it, or it's flown into
      leap      called with a point and where to look from it, to put the camera there at once (jump)
+     rest      called with true to stop everything that moves in the world, and false to go on. Hovering over (or tapping)
+               the play button offers it. The flight's own start ends it. Without it, it isn't offered
+     sound     { name, on, play(on), level }: adds a button for the world's music or sound, with its level (0 to 1) on a slider
+               while it's hovered over (or once it's tapped). The level is kept in this browser. Call showSound() when it
+               changes otherwise
+   Call click(once) for a click on the world, with what a single one does (mouse look). It's done a moment later, in case it's
+   a double-click, which stops everything, and the next goes on as it was, flying or not.
    map(hotspots) comes first: it joins the hotspots and the points at random where it's clear between them, and returns the
    names of hotspots it has no way to. loadHotspots(url) reads the list. add(hotspot) and remove(name) change it later (what
    assets.js places), and recheck() takes out the ways something new is on, or brings them back. A hotspot with moves: true
@@ -30,6 +37,7 @@ const wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI));
 const CRUISE = 6.5, FAR = 46, WAYS = 36, SEE = 32; // meters per second, how far ways are looked along, ways tried, how far in view is open enough
 const USUAL = { kind: "to", distance: 14, height: 0, range: 60, speed: 1, weight: 1, tilt: 32 };
 const SPEED = [-1, 3], ZOOM = [.7, 4];
+const NOTE = "M9 17.5a2.7 2.7 0 1 1-1.6-2.5V5.2l11-2.2v12.4a2.7 2.7 0 1 1-1.6-2.5V7.3L9 8.9z", SPEAKER = "M4 9.2h3.4L12 5v14l-4.6-4.2H4zM14.2 8.4a5 5 0 0 1 0 7.2l-1-1.1a3.5 3.5 0 0 0 0-5zM16.6 5.8a8.6 8.6 0 0 1 0 12.4l-1.1-1.1a7 7 0 0 0 0-10.2z";
 // The directions the view is tried in, off the one it wants: turned, and tilted
 const TURNS = [0, .4, -.4, .8, -.8, 1.25, -1.25, 1.75, -1.75], TILTS = [0, .3, -.3];
 const SIDES = { north: [0, 0, -1], south: [0, 0, 1], east: [1, 0, 0], west: [-1, 0, 0], over: [0, 1, 0], under: [0, -1, 0] };
@@ -48,8 +56,8 @@ export function center(field, p) {
   return p;
 }
 
-export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees, leap }) {
-  let on = false, speed = 1, zoom = 1, zoomNow = 1, steerX = 0, steerY = 0, v = 0, turnRate = 0, tiltRate = 0, seeTurn = 0, seeTilt = 0;
+export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees, leap, rest, sound }) {
+  let still = false, flew = false, again = false, clicked = 0, on = false, speed = 1, zoom = 1, zoomNow = 1, steerX = 0, steerY = 0, v = 0, turnRate = 0, tiltRate = 0, seeTurn = 0, seeTilt = 0;
   let ty = 0, tp = 0, toYaw = 0, toPitch = 0, seeYaw = 0, seePitch = 0; // the way it flies, is turning to fly, and is turning to look
   let look = 0, see = 0, wander = 0, held = 0, ahead = FAR, room = 12, place = -1, must = 0, since = 0, ox = 0, oy = 0, oz = 0, stuck = 0, hot = -1, inHot = false, told = -1;
   const score = new Float32Array(WAYS), wayYaw = new Float32Array(WAYS), wayPitch = new Float32Array(WAYS);
@@ -205,8 +213,8 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
   }
   const keep = () => { toYaw = ty; toPitch = tp; drop(); };
   const back = () => speed < 0;
-  function start() { if (on) return; on = true; ty = back() ? cam.yaw + PI : cam.yaw; tp = back() ? -cam.pitch : cam.pitch; keep(); seeYaw = cam.yaw; seePitch = cam.pitch; v = turnRate = tiltRate = seeTurn = seeTilt = stuck = since = look = see = 0; wander = 1; if (!speed) setSpeed(1); ox = cam.x; oy = cam.y; oz = cam.z; show(); changed?.(true); }
-  function stop() { if (!on) return; on = false; show(); changed?.(false); }
+  function start() { if (on) return; setStill(false); again = false; on = true; ty = back() ? cam.yaw + PI : cam.yaw; tp = back() ? -cam.pitch : cam.pitch; keep(); seeYaw = cam.yaw; seePitch = cam.pitch; v = turnRate = tiltRate = seeTurn = seeTilt = stuck = since = look = see = 0; wander = 1; if (!speed) setSpeed(1); ox = cam.x; oy = cam.y; oz = cam.z; show(); changed?.(true); }
+  function stop() { again = false; if (!on) return; on = false; show(); changed?.(false); }
 
   // ---- Where the camera looks
   const ray = (yaw, pitch) => { // how far there's open view
@@ -311,7 +319,12 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
       <svg viewBox="-42 -42 84 84" aria-hidden="true"><circle r="41"/>${arrow("up", 0)}${arrow("right", 90)}${arrow("down", 180)}${arrow("left", 270)}</svg><i></i>
     </div>
     <div class="fly-tracks">${track("fly-speed", "Speed")}${track("fly-zoom", "Zoom")}</div>
-    <button type="button" id="fly-toggle"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
+    <div class="fly-buttons">
+      <div class="fly-with"><button type="button" id="fly-toggle"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>${rest ? `
+        <div class="fly-pop" hidden><button type="button" id="fly-still"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span></span></button></div>` : ""}</div>${sound ? `
+      <div class="fly-with"><button type="button" id="fly-sound" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${sound.name === "music" ? NOTE : SPEAKER}"/></svg></button>
+        <div class="fly-pop" hidden><input type="range" id="fly-level" min="0" max="100" step="1" aria-label="${sound.name[0].toUpperCase() + sound.name.slice(1)} level"><output for="fly-level"></output></div></div>` : ""}
+    </div>
     <button type="button" id="fly-close" title="Close the controls" aria-label="Close the controls"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></button>`;
   const $ = (s) => panel.querySelector(s), pad = $("#fly-pad"), knob = $("#fly-pad > i"), toggle = $("#fly-toggle"), arrows = panel.querySelectorAll("[data-d]");
   function show() {
@@ -320,6 +333,36 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
     toggle.querySelector("path").setAttribute("d", on ? "M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" : "M8 5v14l11-7z");
   }
   toggle.addEventListener("click", () => (on ? stop() : start()));
+  // Beside the play button: everything in the world stops, not only the flight, and goes on again
+  const stillB = $("#fly-still");
+  function setStill(to) { if (!rest || still === to) return; still = to; flew = false; if (to) { unsteer(); if (on) stop(); } rest(to); showStill(); }
+  function showStill() {
+    if (!stillB) return;
+    stillB.lastChild.textContent = still ? "Resume motion" : "Stop all motion"; stillB.setAttribute("aria-pressed", String(still)); panel.classList.toggle("still", still);
+    stillB.querySelector("path").setAttribute("d", still ? "M8 5v14l11-7z" : "M6.5 6.5h11v11h-11z");
+  }
+  // A double-click stops everything, and the next goes on as it was. A click after a zoom (below) flies on.
+  function twice() { const f = still ? flew : on; setStill(!still); if (still) flew = f; else if (f) start(); }
+  function click(once) {
+    if (clicked) { clearTimeout(clicked); clicked = 0; if (rest) twice(); return; }
+    clicked = setTimeout(() => { clicked = 0; if (again && !still) start(); once(); }, 260);
+  }
+  stillB?.addEventListener("click", () => setStill(!still));
+  if (stillB) beside(toggle.parentElement);
+  // The music's button, and its level
+  const soundB = $("#fly-sound"), levelI = $("#fly-level"), LEVEL = "world-sound-level";
+  function showSound() {
+    if (!soundB) return;
+    const t = `${sound.on ? "Stop" : "Play"} the ${sound.name} (M)`, p = Math.round(sound.level * 100);
+    soundB.title = t; soundB.setAttribute("aria-label", t); soundB.setAttribute("aria-pressed", String(sound.on)); levelI.value = p; levelI.style.setProperty("--at", p / 100); levelI.nextSibling.textContent = p + "%";
+  }
+  if (soundB) {
+    try { const l = localStorage.getItem(LEVEL); if (l !== null && l >= 0 && l <= 1) sound.level = Number(l); } catch { }
+    const pop = beside(soundB.parentElement);
+    // By touch, the first tap while it plays shows the level, and the next stops it
+    soundB.addEventListener("click", () => { if (pop.touch && sound.on && !pop.wasOpen) return; sound.play(!sound.on); showSound(); });
+    levelI.addEventListener("input", () => { const l = levelI.value / 100; sound.level = l; try { localStorage.setItem(LEVEL, l); } catch { } if (l && !sound.on) sound.play(true); showSound(); });
+  }
   // The X closes the panel (the flight goes on), and the middle of the talk circle's swipe icon opens it again, even over
   // what's left of a conversation, until the next one
   const openPanel = () => { panel.classList.remove("closed"); panel.classList.add("asked"); };
@@ -338,7 +381,7 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
     if (!on) start();
   }
   function unsteer() { if (!steering) return; steering = false; steerX = steerY = 0; knob.style.transform = ""; pad.classList.remove("on"); for (const a of arrows) a.classList.remove("on"); keep(); wander = 3; }
-  const padAt = (e) => { const r = pad.getBoundingClientRect(); steer((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1); };
+  const padAt = (e) => { if (still && e.type !== "pointerdown") return; const r = pad.getBoundingClientRect(); steer((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1); };
   hover(pad, padAt, unsteer);
   const held4 = new Set();
   const byKeys = () => { const x = held4.has("ArrowRight") - held4.has("ArrowLeft"), y = held4.has("ArrowDown") - held4.has("ArrowUp"); if (x || y) steer(x, y); else unsteer(); };
@@ -358,17 +401,26 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
   function setSpeed(x) {
     x = abs(x) < .12 ? 0 : round(x);
     if ((x < 0) !== (speed < 0)) { v = 0; ty += PI; tp = -tp; keep(); wander = 4; } // it backs away from what it was facing
-    speed = x; drawSpeed(); if (x && !on && ready) start();
+    speed = x; drawSpeed(); if (x && !on && ready && !still) start(); // passing over it doesn't end a stop
   }
   function setZoom(x) { zoom = abs(x - 1) < .07 ? 1 : round(x); drawZoom(); }
+  // In mouse look (a click on the world, until another), two fingers on a trackpad, or the wheel, zoom instead of scrolling
+  // the page, as a pinch does, and the flight waits for that click. The glide left over from that when it's clicked out of doesn't scroll the page either.
+  let zoomed = 0;
+  addEventListener("wheel", (e) => {
+    const locked = document.pointerLockElement, now = performance.now();
+    if (locked ? !fullscreen.contains(locked) : now - zoomed > 120) return;
+    zoomed = now; e.preventDefault();
+    if (locked) { zoom = clamp(zoom * exp(clamp(e.deltaY * (e.deltaMode ? 16 : 1), -60, 60) * (e.ctrlKey ? -.012 : .003)), ...ZOOM); drawZoom(); if (on) { stop(); again = true; } }
+  }, { passive: false, capture: true });
   const drawSpeed = slider("#fly-speed", SPEED, (x) => (x - SPEED[0]) / (SPEED[1] - SPEED[0]), (p) => SPEED[0] + p * (SPEED[1] - SPEED[0]), (x) => (x ? (x < 0 ? "Back " : "") + abs(x).toFixed(1) + "×" : "Stopped"), (x) => setSpeed(x), () => speed, 0, (x, d) => x + d * .2);
   const drawZoom = slider("#fly-zoom", ZOOM, (x) => Math.log(x / ZOOM[0]) / Math.log(ZOOM[1] / ZOOM[0]), (p) => ZOOM[0] * (ZOOM[1] / ZOOM[0]) ** p, (x) => x.toFixed(1) + "×", setZoom, () => zoom, 1, (x, d) => x + d * .2);
   const find = (name) => spots.find((h) => h.name.toLowerCase() === String(name).toLowerCase());
-  let ready = false; drawSpeed(); drawZoom(); show(); ready = true;
+  let ready = false; drawSpeed(); drawZoom(); show(); showStill(); showSound(); ready = true;
 
   place_(fullscreen, panel);
   return {
-    map, add, remove, recheck, start, stop, step, setSpeed, setZoom, panel, openPanel,
+    map, add, remove, recheck, start, stop, step, setSpeed, setZoom, panel, openPanel, zoomTo(x) { zoom = zoomNow = x; drawZoom(); }, setStill, showSound, click,
     /** Puts the camera at a hotspot at once, looking at it. The flight goes on from there. */
     jump(name) {
       const h = find(name); if (!h || !leap) return false;
@@ -381,8 +433,24 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
     visit(name) { const h = find(name); if (!h) return false; start(); leg(spots.indexOf(h)); return hot === spots.indexOf(h); },
     /** The person is turning the view: the flight goes on the way they look. */
     hold() { if (on) { held = 1.2; ty = back() ? cam.yaw + PI : cam.yaw; tp = back() ? -cam.pitch : cam.pitch; keep(); wander = max(wander, 2.5); turnRate = tiltRate = seeTurn = seeTilt = 0; seeYaw = cam.yaw; seePitch = cam.pitch; } },
-    get on() { return on; }, get zoom() { return zoomNow; }, get speed() { return speed; }, get velocity() { return v; }, get hotspot() { return hot < 0 ? null : spots[hot]; }, get inside() { return inHot; }, get spots() { return spots; }, get travel() { return [ty, tp]; }, nodes, links,
+    get on() { return on; }, get still() { return still; }, get zoom() { return zoomNow; }, get speed() { return speed; }, get velocity() { return v; }, get hotspot() { return hot < 0 ? null : spots[hot]; }, get inside() { return inHot; }, get spots() { return spots; }, get travel() { return [ty, tp]; }, nodes, links,
   };
+}
+
+// Shows a button's .fly-pop, beside it, while either is hovered over or has the keyboard's focus, or once it's tapped until
+// a touch elsewhere. Returns { touch, wasOpen }, for the button's last press.
+function beside(box) {
+  const pop = box.querySelector(".fly-pop"), state = { touch: false, wasOpen: false }; let t = 0;
+  const show = () => { clearTimeout(t); pop.hidden = false; }, hide = () => { pop.hidden = true; };
+  const later = () => { clearTimeout(t); t = setTimeout(() => (pop.matches(":active") ? later() : box.matches(":focus-within:has(:focus-visible)") || hide()), 280); };
+  box.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") show(); });
+  box.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") later(); });
+  box.addEventListener("pointerdown", (e) => { state.touch = e.pointerType === "touch"; state.wasOpen = !pop.hidden; if (state.touch) show(); }, true);
+  box.addEventListener("focusin", (e) => { if (e.target.matches(":focus-visible")) show(); });
+  box.addEventListener("focusout", (e) => { if (!box.contains(e.relatedTarget)) later(); });
+  box.addEventListener("keydown", (e) => { state.touch = false; if (e.key === "Escape" && !pop.hidden) { hide(); e.stopPropagation(); } });
+  document.addEventListener("pointerdown", (e) => { if (!pop.hidden && !e.composedPath().includes(box)) hide(); }, true);
+  return state;
 }
 
 // Calls move(e) while the pointer is over an element (a moment after it comes in, so passing over changes nothing) or a

@@ -7,6 +7,7 @@
 
 import { hbar, dotWhisker, scatter, spearman } from "./charts.js";
 import { parseYamlLite } from "./yaml-lite.js";
+import { hashDisplay } from "./world-goals.js"; // And fills the world goals, index.html [data-goals-world]
 
 // The goals Worker answers at /api/goals, mounted in a webroot (CloudRoot) or
 // on its own. ?api= points the page at another deployment.
@@ -75,7 +76,7 @@ function node(tag, attrs = {}, ...children) {
 
 // --- Hash, event and data mode ---------------------------------------------------
 
-// #event=next&tab=local&data=live&view=center&county=13063. A bare #county (older links)
+// #event=next&tab=local&data=live&view=center&county=13063&display=grid. A bare #county (older links)
 // is a tab. With localsite loaded, its getHash, goHashQuiet and hashChangeEvent
 // are used (localsite/AGENTS.md), so manual edits to the URL are picked up too.
 const hasLocalsiteHash = () => typeof getHash === "function";
@@ -666,6 +667,22 @@ function setHeroMin(min) {
   toggle.textContent = min ? "Show filters" : "Hide filters";
   toggle.setAttribute("aria-expanded", String(!min));
 }
+// The world goals' close X (#goalsWorldClose) hides them, and "Show Goals" beside the Live Data menu brings them back.
+// Kept in this browser.
+const WORLD_CLOSED_KEY = "goals.world_closed";
+function setWorldClosed(closed, focus) {
+  document.querySelector(".goals-hero").classList.toggle("goals-world-closed", closed);
+  $("goalsWorldShow").hidden = !closed;
+  $("goalsWorldClose").setAttribute("aria-expanded", String(!closed));
+  $("goalsWorldShow").setAttribute("aria-expanded", String(!closed));
+  storeJson(WORLD_CLOSED_KEY, closed);
+  if (focus) (closed ? $("goalsWorldShow") : $("goalsWorldClose")).focus();
+}
+function initWorldClose() {
+  $("goalsWorldClose").addEventListener("click", () => setWorldClosed(true, true));
+  $("goalsWorldShow").addEventListener("click", () => setWorldClosed(false, true));
+  setWorldClosed(!!storedJson(WORLD_CLOSED_KEY, false));
+}
 function initHeroToggle() {
   $("heroToggle").addEventListener("click", () => setHeroMin(!document.querySelector(".goals-hero").classList.contains("goals-hero-min")));
 }
@@ -1184,83 +1201,6 @@ const OBJECTIVES = [
   { title: "Pipeline Automation", text: "Agentic processes add a layer of safety and accuracy when automating form processes and connecting to enriching activities, with analytics open for interdisciplinary research.", action: "Community Analytics", tab: "analytics" },
   { title: "Harmonized AI Data", text: "Open schemas harmonize industry databases and community services: automated site-to-site interactions over MCP, social media and hands-on field incentives in building, design and logistics.", action: "Agent Orchestration", tab: "agents" },
 ];
-// World goals (index.html #goalsWorld): from world.csv, a square for each goal with an icon, the icon
-// (world/img/icons/<name>.svg) inlined so the square's style can color it (currentColor). Each square links to the
-// goal's folder, world/<name>/. "short" is a shorter name to show under a square, where world.csv's is too long for one
-// line.
-const WORLD_ART = {
-  0: { name: "groundwater", color: "#1f7fb6" },
-  1: { name: "jobs", color: "#d9443a" },
-  2: { name: "food", color: "#4f9e2d" },
-  3: { name: "health", color: "#19a08a" },
-  4: { name: "education", color: "#9b3fb5" },
-  5: { name: "opportunities", color: "#f08a24" },
-  6: { name: "water", color: "#26b8dc" },
-  7: { name: "energy", color: "#f2b51b" },
-  8: { name: "economy", color: "#a3234f" },
-  9: { name: "innovation", color: "#4c55c9" },
-  10: { name: "open", color: "#e3308a" },
-  11: { name: "biodiversity", color: "#b08a2e", short: "Biodiverse Dev" },
-  12: { name: "conservation", color: "#2e7d3a" },
-  13: { name: "air", color: "#7c8fa6" },
-  14: { name: "aquatic", color: "#0b6f8c" },
-  15: { name: "wildlife", color: "#8aa31e" },
-  16: { name: "peace", color: "#1f4e85" },
-  17: { name: "partners", color: "#4a4f5c" },
-  18: { name: "balanced", color: "#c0652d" },
-  19: { name: "transit", color: "#e85d75" },
-  20: { name: "internet", color: "#6f42c1" },
-  21: { name: "space", color: "#c56aa8" },
-};
-// The controls above the squares, each kept in this browser: the style (the menu's first, Blade Runner, by default;
-// goals.css draws each), rows rather than one line, and the numbers before the names (off by default).
-const WORLD_STYLE_KEY = "goals.world_style", WORLD_ROWS_KEY = "goals.world_rows", WORLD_NUMBERS_KEY = "goals.world_numbers";
-function initWorldControls() {
-  const world = $("goalsWorld");
-  const toggle = (button, key, cls, label) => {
-    const set = (on) => {
-      world.classList.toggle(cls, on);
-      button.setAttribute("aria-pressed", String(on));
-      if (label) button.textContent = label(on);
-    };
-    set(storedJson(key, false));
-    button.addEventListener("click", () => {
-      const on = !storedJson(key, false);
-      storeJson(key, on);
-      set(on);
-    });
-  };
-  toggle($("goalsWorldRows"), WORLD_ROWS_KEY, "goals-world-rows", (on) => (on ? "Grid" : "Row"));
-  toggle($("goalsWorldNumbers"), WORLD_NUMBERS_KEY, "goals-world-numbers");
-  const style = $("goalsWorldStyle");
-  const styles = [...style.options].map((o) => o.value);
-  const setStyle = (value) => {
-    const v = styles.includes(value) ? value : styles[0];
-    style.value = v;
-    world.dataset.style = v;
-  };
-  setStyle(storedJson(WORLD_STYLE_KEY, styles[0]));
-  style.addEventListener("change", () => {
-    storeJson(WORLD_STYLE_KEY, style.value);
-    setStyle(style.value);
-  });
-}
-async function initWorldGoals() {
-  if (!$("goalsWorldTiles")) return;
-  initWorldControls();
-  const goals = await local("world.csv").catch(() => []);
-  const tiles = await Promise.all(goals.filter((g) => WORLD_ART[g.Number]).map(async (g) => {
-    const art = WORLD_ART[g.Number];
-    const svg = await fetch(`world/img/icons/${art.name}.svg`).then((r) => (r.ok ? r.text() : "")).catch(() => "");
-    const square = node("div", { class: "goals-world-art", role: "img", "aria-label": g.Goal });
-    square.style.setProperty("--goal-color", art.color);
-    square.innerHTML = svg; // This site's own file
-    const name = node("span", { class: "goals-world-name" }, node("span", { class: "goals-world-num", text: `${g.Number}. ` }), art.short || g.Goal);
-    return node("a", { class: "goals-world-tile", href: `world/${art.name}/` }, square, name);
-  }));
-  $("goalsWorldTiles").replaceChildren(...tiles);
-}
-
 function initObjectives() {
   $("objectives").replaceChildren(...OBJECTIVES.map((o, i) => {
     const b = node("button", { type: "button", text: `${o.action} →` });
@@ -1629,11 +1569,11 @@ function initPlan() {
 
 // The tabs (.goals-row, a .mapoverlay) start open at the top, and are minimized to the icon in the upper left by their
 // back arrow and while the Earth map is in use (localsite.js setMapOverlayHidden()).
-// A window under SMALL_H tall or SMALL_W wide starts with them minimized.
+// A window under SMALL_H tall or SMALL_W wide starts with them minimized, except by a link to the goals (display= in the hash).
 const overlayHidden = () => document.documentElement.classList.contains("mapoverlayHidden");
 const SMALL_H = 750, SMALL_W = 570;
 async function start() {
-  const small = window.innerHeight < SMALL_H || window.innerWidth < SMALL_W;
+  const small = !hashDisplay() && (window.innerHeight < SMALL_H || window.innerWidth < SMALL_W);
   if (typeof window.setMapOverlayHidden === "function") window.setMapOverlayHidden(overlayHidden() || small);
   else document.documentElement.classList.remove("mapoverlayHidden"); // Without localsite (standalone), no pill
   DEFAULTS.title = $("goalsTitle").textContent;
@@ -1698,7 +1638,6 @@ async function start() {
   document.addEventListener("keydown", heroButton, true);
   document.addEventListener("keydown", heroArrowKeys);
   initObjectives();
-  initWorldGoals();
   for (const b of document.querySelectorAll(".goals-tabs button[data-tab]")) b.addEventListener("click", () => {
     const selected = b.getAttribute("aria-selected") === "true";
     document.querySelector(".voice-chat-keys-close")?.click(); // The voice widget's keys panel, after #left-panel (engine/js/voice-chat.js)
@@ -1706,6 +1645,7 @@ async function start() {
   });
   $("askForm").addEventListener("submit", ask);
   initHeroToggle();
+  initWorldClose();
   $("askZip").value = savedZip();
   $("askZip").addEventListener("input", () => saveZip($("askZip").value.trim()));
   $("searchBtn").addEventListener("click", listServices);

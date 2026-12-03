@@ -292,7 +292,7 @@ export const GROUND_GEO = GEO;
 // The cutaway's face: layers, pores and the glowing water table
 export const CAP = /* wgsl */`
 struct V { @builtin(position) c:vec4f, @location(0) p:vec3f }
-@vertex fn vs(@builtin(vertex_index) i:u32)->V { let q=vec2f(f32(i&1u),f32(i>>1u)); var o:V; o.p=vec3f(mix(-420.,420.,q.x),mix(-130.,70.,q.y),u.cut.x); o.c=proj(o.p); return o; }
+@vertex fn vs(@builtin(vertex_index) i:u32)->V { let q=vec2f(f32(i&1u),f32(i>>1u)); var o:V; o.p=vec3f(mix(-420.,420.,q.x),mix(-800.,70.,q.y),u.cut.x); o.c=proj(o.p); return o; }
 fn ce(p:vec2f,s:f32)->vec3f { // Worley: nearest, edge, id
   let i=floor(p); let f=fract(p); var a=9.; var b=9.; var id=0.;
   for(var y=-1;y<=1;y++){ for(var x=-1;x<=1;x++){ let g=vec2f(f32(x),f32(y)); let c=vec3i(vec3f(i+g,s)); let o=vec2f(hi(c),hi(c+vec3i(0,0,77))); let d=length(g+o-f);
@@ -461,7 +461,7 @@ struct O { @location(0) s:vec4f, @location(1) t:vec4f }
       if(!fr){ rn+=rr*l.b*ss(.02,.2,l.r)*dt*dot(T,vec3f(.333))*step(p.y,120.); }
     }
   }
-  if(tm>300.){ let p=u.eye.xyz+rd*300.; rn+=rf(p.xz)*160.*ss(.5,.0,rd.y); }
+  if(tm>300.&&u.eye.z+rd.z*tm<u.cut.x-.5){ let p=u.eye.xyz+rd*300.; rn+=rf(p.xz)*min(tm-300.,160.)*ss(.5,.0,rd.y); }
   var o:O; o.s=vec4f(S,rn); o.t=vec4f(T,1.); return o;
 }`;
 export const COMPOSITE = /* wgsl */`

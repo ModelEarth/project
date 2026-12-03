@@ -27,6 +27,17 @@ html:is(.beanPanelOpen, .pagetabsOpen) :is(#worldIcons, #worldPanel), #fullscree
 #worldPanel[hidden] { display: none; }
 #worldPanel[data-section=commands] { width: min(400px, calc(100% - 32px)); }
 #worldPanel > header { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 10px 10px 6px 18px; }
+/* The first icon's panel has its tabs in the header, in place of a title (../css/world-goals.css): their line runs under the X */
+#worldPanel:not([data-section=commands]) .goals-tabs { display: none; }
+#worldPanel { --ink: #eef4fb; --ink-2: #b4c4d1; --border: #ffffff38; --grid: #ffffff2e; --accent: #4cc9f0; --accent-wash: #4cc9f024; --tab-hover: #fff; }
+#worldPanel[data-section=commands] > header { position: relative; padding: 4px 18px 0; }
+#worldPanel[data-section=commands] h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#worldPanel[data-section=commands] .goals-tabs { flex: 1; min-width: 0; margin: 0; padding-right: 30px; }
+#worldPanel .goals-tabs button { padding: 9px 12px; color: var(--ink-2); font-size: 14px; }
+#worldPanel .goals-tabs button[aria-selected=true] { color: var(--ink); font-weight: 600; }
+#worldPanel[data-section=commands] #worldPanel-close { position: absolute; top: 8px; right: 10px; }
+#worldPanel[data-section=commands] .wp-side { padding-top: 10px; }
+#worldPanel[data-tab=goals] { width: min(660px, calc(100% - 32px)); }
 #worldPanel h2 { margin: 0; padding: 0; border: 0; color: inherit; font: 650 15px/1.4 inherit; font-size: 15px; font-weight: 650; }
 #worldPanel h3 { margin: 12px 0 4px; padding: 0; border: 0; color: #8fb9cf; font-size: 12px; font-weight: 600; line-height: 1.4; }
 #worldPanel p { margin: 0; }
@@ -117,7 +128,7 @@ html:is(.beanPanelOpen, .pagetabsOpen) :is(#worldIcons, #worldPanel), #fullscree
 
 @media (max-width: 720px) {
   #worldPanel { top: 64px; left: 8px; width: calc(100% - 16px); }
-  #worldPanel[data-section=commands] { width: calc(100% - 16px); }
+  #worldPanel:is([data-section=commands], [data-tab=goals]) { width: calc(100% - 16px); }
   .wp-body { flex-direction: column; overflow-y: auto; }
   #worldPanel[data-section=hotspots] .wp-plan { order: -1; }
   .wp-side, #worldPanel[data-section=assets] .wp-side { flex: 0 0 auto; overflow: visible; padding: 8px 14px 12px; }

@@ -19,6 +19,7 @@
 <!-- The talk circle, shared with other voice widget pages. The fixed #fullscreen layout (.fullscreen-fixed) is in base.css. -->
 <link type="text/css" rel="stylesheet" href="/engine/css/talk-circle.css" />
 <script type="text/javascript" src="/engine/js/talk-circle.js"></script>
+<link type="text/css" rel="stylesheet" href="css/world-goals.css" />
 <link type="text/css" rel="stylesheet" href="css/goals.css" />
 <script>
 // view=hero (default) or view=center, set before first paint to avoid a flash.
@@ -218,21 +219,23 @@ document.addEventListener("DOMContentLoaded", function () {
     <!-- Once results show below, the eyebrow, title, lede and service checkboxes minimize (.goals-hero-min), and this
          toggle, in their place, shows and hides them again (goals.js setHeroMin). -->
     <button type="button" class="goals-hero-toggle" id="heroToggle" aria-controls="goalsEyebrow goalsTitle goalsLede servicePicks" hidden></button>
-    <!-- Live Data (the default) or Toy Data (data=toy in the hash), one setting shared by each panel that has both. -->
-    <label class="goals-source"><span class="goals-sr">Data source</span><select data-source><option value="live">Live Data</option><option value="sample">Toy Data</option></select></label>
+    <!-- Closes the world goals below (#goalsWorld), in the hero's upper right. "Show Goals", beside the Live Data menu
+         under them, brings them back. Kept in this browser (goals.js initWorldClose). -->
+    <button type="button" class="goals-circle-btn goals-world-close" id="goalsWorldClose" title="Close the goals" aria-label="Close the goals" aria-controls="goalsWorld"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     <!-- World goals (world.csv), at the top of the hero, in one line that scrolls sideways like a filmstrip:
          a square for each goal with an icon (world/img/icons/<name>.svg, named for its folder in world/) and its
-         name below it. Above them, a style menu (Blade Runner, Primaries and others), "Row" or "Grid" for one
-         line or rows, and "Numbers" for the numbers before the names. Shown on localhost only for now (.local, localsite.js),
-         hidden elsewhere by its display:none. Filled by goals.js initWorldGoals. -->
-    <section class="goals-world local" id="goalsWorld" aria-label="World goals" style="display:none">
-      <div class="goals-world-head">
-        <label class="goals-world-style"><span class="goals-sr">Style</span><select id="goalsWorldStyle"><option value="bladerunner">Blade Runner</option><option value="primaries">Primaries</option><option value="utopia">Utopia</option><option value="wilderness">Wilderness</option><option value="blueprint">Blueprint</option><option value="goldenhour">Golden Hour</option><option value="letterpress">Letterpress</option></select></label>
-        <button type="button" class="goals-view" id="goalsWorldRows" aria-pressed="false">Row</button>
-        <button type="button" class="goals-view" id="goalsWorldNumbers" aria-pressed="false">Numbers</button>
-      </div>
-      <div class="goals-world-tiles" id="goalsWorldTiles"></div>
-    </section>
+         name below it, with a checkbox in its upper left corner. display=grid in the hash shows them all in rows, and
+         display=row in one line. Otherwise only the checked ones show (kept in this browser), none at first. Above
+         them, always, a style menu (Blade Runner, Primaries and others; "Choose your goals..." while none are checked), "All Goals", "Grid" or "Row" for the hash's
+         display, and "Numbers" for the numbers before the names, and "Visualize" while any are checked, which goes to a checked
+         goal's 3D world. Filled by js/world-goals.js, which can show them on any page. -->
+    <section class="goals-world" id="goalsWorld" aria-label="World goals" data-goals-world></section>
+    <!-- Below the goals, at the right of the title: "Show Goals" while they're closed, and Live Data (the default) or
+         Toy Data (data=toy in the hash), one setting shared by each panel that has both. -->
+    <div class="goals-hero-bar">
+      <button type="button" class="goals-world-show" id="goalsWorldShow" aria-controls="goalsWorld" hidden>Show Goals</button>
+      <label class="goals-source"><span class="goals-sr">Data source</span><select data-source><option value="live">Live Data</option><option value="sample">Toy Data</option></select></label>
+    </div>
     <p class="goals-eyebrow" id="goalsEyebrow">Integrated App Development</p>
     <h1 id="goalsTitle">Project Goals</h1>
     <p class="goals-lede" id="goalsLede">Set your goals. Ask in your own words.</p>

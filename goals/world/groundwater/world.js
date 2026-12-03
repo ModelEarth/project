@@ -18,7 +18,7 @@ const coarse = matchMedia("(pointer:coarse)").matches, calm = matchMedia("(prefe
 
 // Where the camera stands, where it looks, and whether the ground is cut away
 const VIEWS = {
-  "cross-section": { eye: [24, 5, 132], at: [24, 0, 0], cut: 1, fov: 1.24, shows: "the ground cut open, with every layer and the glowing water table" },
+  "cross-section": { eye: [0, 0, 163], at: [0, 0, 0], cut: 1, fov: 1.24, shows: "the ground cut open, with every layer and the glowing water table" },
   spring: { eye: [16, 4, 23], at: [31, .6, 16.5], cut: 0, shows: "the spring, where an underground river comes out of the cliff" },
   cavern: { eye: [98.5, -19, -6], at: [114, -20.5, -5], cut: 0, shows: "a flooded cavern below the water table, with blind cave fish" },
   sinkhole: { eye: [60, 3.2, 1], at: [74.5, 14, -6.5], cut: 0, shows: "the main cavern, with light and a thin waterfall coming down its sinkhole" },
@@ -44,9 +44,10 @@ const keys = new Uint8Array(8); // w s a d up down fast
 const cam = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, idle: 0, sx: 0, sy: 0 };
 const water = { feet: 13, to: 13, rise: 4, flow: 1, spring: 1, pump: 1.5, art: 6 };
 let cutTo = 0, cutNow = 0, fade = 0, fadeTo = 1, going = null, current = "", years = false, yearT = 0, touring = false, tourT = 0, wheel = 0, time = 0, head = 0, rainOn = 1;
+let backTo = 0; // how far back the cross-section put the camera, until it comes closer: it, and a flight from there, can be that far
 let lens = 1, flyFrom = false, closeCut = 0; // the view's width, eased | a flight starts at the viewpoint it's going to | seconds until a flight closes the cutaway
 let cabinN = 0; const cabinU = new Float32Array(4 * A.MOST).fill(-999); // the cabins: x, y, z and the way each faces
-let audio = null, gpu = null, resolveReady, rejectReady;
+let audio = null, loud = 1, gpu = null, resolveReady, rejectReady;
 const ready = new Promise((a, b) => { resolveReady = a; rejectReady = b; });
 ready.catch(() => {});
 const status = (text, k) => { $("gw-status").textContent = text; if (k != null) $("gw-bar").style.transform = `scaleX(${k})`; };
@@ -334,10 +335,11 @@ function targets(w, h) {
 
 // ---- The frame
 const tableAt = (x, z) => { const dx = x + 29; return GROUND - water.feet / FT + water.rise * smooth(10, 60, x) - water.pump * log(1 + 900 / (dx * dx + z * z + .8)) * (1 - smooth(6, 26, x)); };
+const lensAt = (asp) => tan(min(.5, 1.05 / max(asp, .6) * .62)) * (asp < 1 ? 1.25 : 1); // half the view's height, a meter away
 function uniforms() {
   const g = gpu, u = g.uf, cp = cos(cam.pitch + cam.sy), sp = sin(cam.pitch + cam.sy), yw = cam.yaw + cam.sx, cy = cos(yw), sy = sin(yw);
   const fx = sy * cp, fy = sp, fz = -cy * cp, rx = cy, rz = sy, ux = -sy * sp, uy = cp, uz = cy * sp; // right has no y
-  const asp = g.w / g.h, th = tan(min(.5, 1.05 / max(asp, .6) * .62)) * (asp < 1 ? 1.25 : 1) * lens / (g.fixed ? 1 : flight.zoom), tw = th * asp, n = .08, ex = cam.x, ey = cam.y, ez = cam.z;
+  const asp = g.w / g.h, th = lensAt(asp) * lens / (g.fixed ? 1 : flight.zoom), tw = th * asp, n = .08, ex = cam.x, ey = cam.y, ez = cam.z;
   const dr = -(rx * ex + rz * ez), du = -(ux * ex + uy * ey + uz * ez), df = -(fx * ex + fy * ey + fz * ez);
   u[0] = rx / tw; u[1] = ux / th; u[2] = 0; u[3] = fx; u[4] = 0; u[5] = uy / th; u[6] = 0; u[7] = fy; u[8] = rz / tw; u[9] = uz / th; u[10] = 0; u[11] = fz; u[12] = dr / tw; u[13] = du / th; u[14] = n; u[15] = df;
   u[16] = ex; u[17] = ey; u[18] = ez; u[19] = time; u[20] = rx; u[21] = 0; u[22] = rz; u[23] = tw; u[24] = ux; u[25] = uy; u[26] = uz; u[27] = th; u[28] = fx; u[29] = fy; u[30] = fz; u[31] = n;
@@ -385,34 +387,46 @@ function frame(now) {
   requestAnimationFrame(frame);
   const g = gpu, dt = min(.05, (now - last) / 1000); last = now;
   if (paused || document.hidden || !g || !g.rt || g.fixed) { calmFrames = 0; return; }
-  step(dt); draw();
+  step(dt);
+  if (flight.still) { calmFrames = 0; if (stir()) draw(); return; }
+  draw();
   // lower the resolution when frames take too long, and raise it again when there's room
   slowDt = slowDt * .95 + dt * 50;
   if (++calmFrames > 150) { const ms = g.ms || slowDt; let s = g.scale; if (ms > 13.5 || (!g.ms && slowDt > 24)) s = max(.5, s - .12); else if (ms < 6.5 && s < 1 && !g.low) s = min(1, s + .08); if (s !== g.scale) { g.scale = s; resize(); } calmFrames = 0; }
   if (!$("gw-stats").hidden && now - shown > 500) { shown = now; $("gw-stats").textContent = `${g.w} × ${g.h}\nGPU ${g.ms.toFixed(1)} ms | frame ${slowDt.toFixed(1)} ms\n${(g.tris / 1000) | 0}k ground triangles\n${cam.x.toFixed(1)} ${cam.y.toFixed(1)} ${cam.z.toFixed(1)}`; }
 }
+// While everything's stopped, whether to draw: when the view or the water changed, and now and then for anything else
+const seen = new Float64Array(13); let quiet = 0, tick = 0;
+function differs(i, v) { if (abs(seen[i] - v) < 1e-4) return; seen[i] = v; quiet = 4; }
+function stir() {
+  differs(0, cam.x); differs(1, cam.y); differs(2, cam.z); differs(3, cam.yaw + cam.sx); differs(4, cam.pitch + cam.sy); differs(5, water.feet); differs(6, cutNow); differs(7, fade); differs(8, flight.zoom); differs(9, head); differs(10, gpu.w); differs(11, gpu.h); differs(12, lens);
+  if (quiet > 0) { quiet--; return true; }
+  return !(tick = (tick + 1) % 15);
+}
 function step(dt) {
-  const g = gpu; time += dt;
+  const g = gpu, w = flight.still ? 0 : dt; time += w; // w: for what moves by itself, which can be stopped
   // water: the slider or seasons move it, and everything that depends on it follows
-  if (years) { yearT = (yearT + dt / 40) % 1; seasonTo(yearT); showFeet(); }
+  if (years && w) { yearT = (yearT + w / 40) % 1; seasonTo(yearT); showFeet(); }
   water.feet += (water.to - water.feet) * (1 - exp(-dt * 1.6));
   const base = GROUND - water.feet / FT, spr = base + water.rise * smooth(10, 60, 33);
   water.rise = 4 * smooth(50, 12, water.feet) + .6; water.spring = smooth(-3.6, -1.2, spr); water.flow = .12 + .88 * smooth(48, 14, water.feet);
-  water.pump = 1.5 * smooth(44, 34, water.feet); water.art = 7.5 * smooth(44, 8, water.feet); wheel -= dt * (.15 + water.pump * .75);
+  water.pump = 1.5 * smooth(44, 34, water.feet); water.art = 7.5 * smooth(44, 8, water.feet); wheel -= w * (.15 + water.pump * .75);
   const c0 = cutNow; cutNow = clamp(cutNow + Math.sign(cutTo - cutNow) * min(abs(cutTo - cutNow), dt / 1.6), 0, 1); if (c0 !== cutNow && cutTo) cam.idle = 0;
   fade += (fadeTo - fade) * (1 - exp(-dt * 9));
   if (leapTo && fade < .06) land();
-  if (going && fade < .06) { place(going); going = null; fadeTo = 1; if (flyFrom) { flyFrom = false; takeOff(); } }
-  lens += ((VIEWS[current]?.fov || (flight.on ? 1.22 : 1)) - lens) * (1 - exp(-dt * .8));
-  if (touring) { tourT += dt; if (tourT > 10) { tourT = 0; const n = NAMES[(NAMES.indexOf(current) + 1) % NAMES.length]; go(n); } }
+  const at = going && fade < .06;
+  if (at) { place(going); if (going === "cross-section") flight.zoomTo(1); going = null; fadeTo = 1; if (flyFrom) { flyFrom = false; takeOff(); } }
+  const wide = VIEWS[current]?.fov || (flight.on ? 1.22 : 1); if (!flight.still) lens += (wide - lens) * (1 - exp(-dt * .8)); else if (at) lens = wide;
+  if (touring && w) { tourT += dt; if (tourT > 10) { tourT = 0; const n = NAMES[(NAMES.indexOf(current) + 1) % NAMES.length]; go(n); } }
   // the camera
   const cp = cos(cam.pitch), fx = sin(cam.yaw) * cp, fy = sin(cam.pitch), fz = -cos(cam.yaw) * cp, rx = cos(cam.yaw), rz = sin(cam.yaw);
   const f = keys[0] - keys[1], r = keys[3] - keys[2], v = keys[4] - keys[5], sp = keys[6] ? 34 : 12, k = 1 - exp(-dt * 5);
-  const moving = f || r || v; cam.idle = moving || dragging ? 0 : cam.idle + dt;
+  const moving = f || r || v; cam.idle = moving || dragging ? 0 : cam.idle + w;
   cam.vx += ((fx * f + rx * r) * sp - cam.vx) * k; cam.vy += ((fy * f + v) * sp - cam.vy) * k; cam.vz += ((fz * f + rz * r) * sp - cam.vz) * k;
   cam.x += cam.vx * dt; cam.y += cam.vy * dt; cam.z += cam.vz * dt;
   if (!g.fixed) {
     flight.step(dt);
+    if (cutNow > .02 && faceAt() > 0) keepOn((1 - exp(-dt * 12)) * smooth(.02, .6, cutNow));
     if (flight.on) { cam.idle = 0; if (closeCut > 0 && (closeCut -= dt) <= 0) { if (cam.y > g.column(cam.x, min(cam.z, 56), 0) + 3.5) setCut(0); else closeCut = .5; } }
   }
   const sway = calm ? 0 : smooth(1.5, 6, cam.idle); cam.sx = sin(time * .13) * .045 * sway; cam.sy = sin(time * .17 + 1) * .018 * sway;
@@ -421,7 +435,7 @@ function step(dt) {
   if (audio) audio.follow(dt);
 }
 function collide() {
-  const g = gpu; cam.x = clamp(cam.x, -124, 124); cam.z = clamp(cam.z, -108, 150); cam.y = clamp(cam.y, -44, 75);
+  const g = gpu; cam.x = clamp(cam.x, -124, 124); cam.z = clamp(cam.z, -108, max(150, backTo)); backTo = min(backTo, cam.z); cam.y = clamp(cam.y, -44, 75);
   for (let i = 0; i < 6; i++) { // out of a cabin's walls
     const d = cabinAt(cam.x, cam.y, cam.z); if (d > .5) break;
     const e = .2, nx = cabinAt(cam.x + e, cam.y, cam.z) - cabinAt(cam.x - e, cam.y, cam.z), ny = cabinAt(cam.x, cam.y + e, cam.z) - cabinAt(cam.x, cam.y - e, cam.z), nz = cabinAt(cam.x, cam.y, cam.z + e) - cabinAt(cam.x, cam.y, cam.z - e), l = hypot(nx, ny, nz) || 1;
@@ -437,6 +451,27 @@ function collide() {
     cam.x += nx / l * m; cam.y += ny / l * m; cam.z += nz / l * m;
   }
 }
+// With the cutaway open, the world ends at its face: the view stays on that, or from behind it, on the land (nothing allocated)
+const SIDE = 408, wrapped = (a) => a - 2 * PI * Math.round(a / (2 * PI));
+const faceAt = () => cam.z - 62 * (1 - cutNow * cutNow * (3 - 2 * cutNow)); // meters in front of the face
+function within(a, p) {
+  const asp = gpu.w / gpu.h, th = lensAt(asp) * lens / flight.zoom, tw = th * asp * 1.08, far = faceAt();
+  if (far > 0 && p < 0 && cam.y + far * Math.tan(max(p - Math.atan(th), -1.5)) < min(-128, cam.y - far * th * 1.1)) return false; // down to the bedrock
+  const ca = cos(a), sa = sin(a), cp = cos(p), sp = sin(p), across = -clamp(sp / max(cp, .01), -th, th); // the horizon, in the view
+  for (let i = 0; i < 4; i++) { // the view's lower corners, and the horizon's ends
+    const s = i & 1 ? tw : -tw, v = i & 2 ? across : -th * 1.05, dx = sa * cp + s * ca - v * sa * sp, dy = sp + v * cp, dz = -ca * cp + s * sa + v * ca * sp;
+    if (dz > -.02) return false;
+    if (far > 0) { const t = far / -dz; if (abs(cam.x + dx * t) > SIDE || cam.y + dy * t < -790) return false; }
+  }
+  return true;
+}
+function keepOn(k) { // turns the view back on, by k of the way
+  const a = wrapped(cam.yaw), p = cam.pitch; if (within(a, p)) return;
+  let t = 1, y = 1;
+  if (!within(0, p)) { t = 0; for (let i = 0, d = .5; i < 10; i++, d /= 2) if (within(0, p * (t + d))) t += d; }
+  if (!within(a, p * t)) { y = 0; for (let i = 0, d = .5; i < 10; i++, d /= 2) if (within(a * (y + d), p * t)) y += d; }
+  cam.yaw -= a * (1 - y) * k; cam.pitch -= p * (1 - t) * k;
+}
 function darkness() { // 1 well inside a cave, for the headlamp
   const g = gpu; if (cam.z > 55 || (cutNow > .02 && cam.z > 62 * (1 - cutNow))) return 0;
   const top = g.column(cam.x, cam.z, 0); if (cam.y > top - 1.5) return 0;
@@ -446,7 +481,7 @@ function darkness() { // 1 well inside a cave, for the headlamp
 function place(name) {
   const v = VIEWS[name], dx = v.at[0] - v.eye[0], dy = v.at[1] - v.eye[1], dz = v.at[2] - v.eye[2];
   cam.x = v.eye[0]; cam.y = v.eye[1]; cam.z = v.eye[2]; cam.yaw = Math.atan2(dx, -dz); cam.pitch = Math.atan2(dy, hypot(dx, dz)); cam.vx = cam.vy = cam.vz = 0; cam.idle = 2; lens = v.fov || 1;
-  if (name === "cross-section" && gpu) { const a = gpu.w / gpu.h; cam.z = clamp(132 * (1.78 / a) ** .6, 110, 150); }
+  if (name === "cross-section" && gpu) { const a = gpu.w / gpu.h, th = lensAt(a) * lens; cam.z = backTo = max(140 / (th * a), 52 / th); } // all of it, end to end and top to bottom
   setCut(v.cut); if (!v.cut) cutNow = 0; // no slow closing over the new view
   head = darkness();
 }
@@ -490,7 +525,7 @@ function cabinAt(x, y, z) { // meters to the nearest cabin's box
 }
 function around(x, y, z) { // meters to what's nearest, for the flight
   const g = gpu, cutZ = cutNow > .02 ? 62 * (1 - cutNow) : 1e4;
-  let d = min(116 - abs(x), z + 100, 142 - z, 66 - y, y + 41);
+  let d = min(116 - abs(x), z + 100, max(142, backTo + 8) - z, 66 - y, y + 41);
   if (z > cutZ + .5) d = min(d, max(z - cutZ, g.sdf(x, y, cutZ)));
   else if (z > 57) d = min(d, y - g.column(x, 56, 0) - 3);
   else d = min(d, g.sdf(x, y, z));
@@ -507,7 +542,8 @@ function around(x, y, z) { // meters to what's nearest, for the flight
   }
   return d;
 }
-const flight = flyThru({ fullscreen, cam, field: around, sample: way, escape: () => flyAnew(), changed: (on) => { if (!on) return; setTour(false); cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; current = ""; for (const b of $("gw-viewlist").children) b.setAttribute("aria-pressed", "false"); }, sees: (h) => { if (h.says) caption(h.says); }, leap });
+const flight = flyThru({ fullscreen, cam, field: around, sample: way, escape: () => flyAnew(), changed: (on) => { if (!on) return; setTour(false); cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; current = ""; for (const b of $("gw-viewlist").children) b.setAttribute("aria-pressed", "false"); }, sees: (h) => { if (h.says) caption(h.says); }, leap, rest: () => { quiet = 4; },
+  sound: { name: "sound", get on() { return !!audio?.on; }, play(on) { api.mute(!on); }, get level() { return loud; }, set level(l) { loud = l; if (audio) audio.level(); } } });
 const center = (p) => toMiddle(around, p); // the cave's walls are roughened
 const WAYS = []; // points already taken, so they spread out
 function way(i) { // a point at random in the open, most of them in the caves
@@ -535,7 +571,10 @@ function controls() {
   for (const [i, n] of NAMES.entries()) { const b = document.createElement("button"); b.type = "button"; b.dataset.view = n; b.textContent = n[0].toUpperCase() + n.slice(1); b.title = `${VIEWS[n].shows} (${i + 1})`; b.addEventListener("click", () => { setTour(false); go(n); }); $("gw-viewlist").append(b); }
   const views = movable($("gw-views"), { least: () => [170, 150] }); // dragged, and resized from its sides and corners
   const showViews = (on) => { $("gw-views").hidden = !on; $("gw-open").hidden = on; if (on) views.fit(); $(on ? "gw-close" : "gw-open").focus({ preventScroll: true }); }; // closed, a water icon opens it again
-  $("gw-close").addEventListener("click", () => showViews(false)); $("gw-open").addEventListener("click", () => showViews(true));
+  $("gw-close").addEventListener("click", () => showViews(false)); $("gw-open").addEventListener("click", () => {
+    if (!document.querySelector("#worldPanel.moved, #gw-views.moved")) api.panels?.hide(); // it'd be under that panel
+    showViews(true);
+  });
   $("gw-more").addEventListener("click", (e) => { const all = $("gw-views").classList.toggle("all"); e.currentTarget.setAttribute("aria-expanded", String(all)); e.currentTarget.textContent = all ? "Fewer" : "All viewpoints"; });
   $("gw-depth").addEventListener("input", (e) => { setYears(false); water.to = 55 - e.target.value; showFeet(); });
   $("gw-cut").addEventListener("click", () => { closeCut = 0; setCut(!cutTo); });
@@ -552,13 +591,14 @@ function controls() {
   });
   addEventListener("keyup", (e) => { const k = map[e.code]; if (k != null) keys[k] = 0; });
   addEventListener("blur", () => keys.fill(0));
-  const turn = (dx, dy, s) => { cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; cam.idle = 0; flight.hold(); cam.yaw += dx * s; cam.pitch = clamp(cam.pitch - dy * s, -1.45, 1.45); };
+  const turn = (dx, dy, s) => { const on = cutNow > .5 && (faceAt() > 0 || within(wrapped(cam.yaw), cam.pitch)); cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; cam.idle = 0; flight.hold(); cam.yaw += dx * s; cam.pitch = clamp(cam.pitch - dy * s, -1.45, 1.45); if (on) keepOn(1); };
   canvas.addEventListener("pointerdown", (e) => { if (e.button || document.pointerLockElement) return; dragging = true; dragged = 0; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); if (e.pointerType !== "mouse" && touchId == null) { touchId = e.pointerId; keys[0] = 1; setTour(false); flight.stop(); } });
   canvas.addEventListener("pointermove", (e) => { if (document.pointerLockElement === canvas) { turn(e.movementX, e.movementY, .0022); return; } if (!dragging) return; const dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY; dragged += abs(dx) + abs(dy); turn(dx, dy, touchId != null ? .005 : -.0032); });
-  const end = (e) => { if (e.pointerId === touchId) { touchId = null; keys[0] = 0; } else if (dragging && dragged < 5 && e.type === "pointerup" && e.pointerType === "mouse" && !document.pointerLockElement) { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { } } dragging = false; };
+  const end = (e) => { if (e.pointerId === touchId) { touchId = null; keys[0] = 0; } else if (dragging && dragged < 5 && e.type === "pointerup" && e.pointerType === "mouse" && !document.pointerLockElement) flight.click(look); dragging = false; };
+  const look = () => { if (document.pointerLockElement === canvas) document.exitPointerLock(); else try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { } };
   let was = false; // a click in mouse look leaves it, as Esc does
   canvas.addEventListener("pointerdown", (e) => { was = !e.button && document.pointerLockElement === canvas; });
-  canvas.addEventListener("pointerup", (e) => { if (was && !e.button && document.pointerLockElement === canvas) document.exitPointerLock(); else end(e); was = false; }); canvas.addEventListener("pointercancel", end);
+  canvas.addEventListener("pointerup", (e) => { if (was && !e.button && document.pointerLockElement === canvas) flight.click(look); else end(e); was = false; }); canvas.addEventListener("pointercancel", end);
   document.addEventListener("pointerlockchange", () => root.classList.toggle("p", document.pointerLockElement === canvas));
   showFeet();
 }
@@ -571,7 +611,7 @@ function makeAudio() {
   const fall = voice("lowpass", 900, 1), rain = voice("highpass", 1800, 1.7), hum = voice("lowpass", 220, .5); let on = false, t = 0;
   return {
     get on() { return on; }, set on(v) { on = v; if (v) ac.resume(); this.level(); },
-    level() { master.gain.setTargetAtTime(on && !paused && !document.hidden ? .6 * duck : 0, ac.currentTime, .25); },
+    level() { master.gain.setTargetAtTime(on && !paused && !document.hidden ? .6 * duck * loud : 0, ac.currentTime, .25); },
     follow(dt) { if ((t += dt) < .2) return; t = 0; const a = hypot(cam.x - 23, cam.y - 8, cam.z + 25.5), b = hypot(cam.x - 77.5, cam.y - 8, cam.z + 7); fall.setTargetAtTime((1.3 / (1 + a * a * .004) + .5 / (1 + b * b * .01)) * water.flow, ac.currentTime, .3); rain.setTargetAtTime(smooth(34, 92, cam.x - .22 * cam.z) * (1 - head) * 1.6, ac.currentTime, .3); hum.setTargetAtTime(.5 * head + .15, ac.currentTime, .5); },
   };
 }
@@ -592,7 +632,7 @@ const api = window.GroundwaterWorld = {
   flight, field: (x, y, z) => around(x, y, z),
   tour(on) { setTour(!!on); },
   rain(on) { rainOn = on ? 1 : 0; },
-  mute(on) { if (!on && !audio) audio = makeAudio(); if (audio) audio.on = !on; },
+  mute(on) { if (!on && !audio) audio = makeAudio(); if (audio) audio.on = !on; flight.showSound(); },
   get muted() { return !audio || !audio.on; },
   get waterTable() { return water.feet; },
   get camera() { return [cam.x, cam.y, cam.z, cam.yaw, cam.pitch]; },
@@ -685,6 +725,7 @@ async function furnish() {
   assets = await worldAssets({ world: "groundwater", url: new URL("assets.csv", import.meta.url), flight, spot: cabinSpot, drawing: (id) => A.DRAWING[id] || "", changed: cabinsShown, solid: (a) => ({ at: [a.at[0], a.at[1] + 2, a.at[2]], r: 6 }) }).catch((e) => { console.warn("groundwater", e.message); return null; });
   assets?.begin();
   const panels = worldPanels({ fullscreen, world: "groundwater", title: "Groundwater", flight, camera: () => [cam.x, cam.y, cam.z, cam.yaw], hotspots: list, plan: new URL("floorplan.svg", import.meta.url), assets });
+  panels.icons.append($("gw-open")); // beside the other icons
   registerTools(panels);
   worldTools({ world: "groundwater", what: "the groundwater world", tool: panels.tool, flight, hotspots: list, assets, panels });
   Object.assign(api, { assets, panels });

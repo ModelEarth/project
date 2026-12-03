@@ -14,6 +14,7 @@
 <!-- The groundwater world in #fullscreen, made from prompt-groundwater.md. Its shaders are in shaders.js. -->
 <link rel="stylesheet" href="world.css">
 <link rel="stylesheet" href="../flythru.css">
+<link rel="stylesheet" href="../../css/world-goals.css">
 <link rel="stylesheet" href="../panels.css">
 <script type="module" src="world.js"></script>
 
@@ -35,7 +36,7 @@ loadMarkdown("index.md", "readmeDiv", "_parent");
       <div id="gw-track"><i id="gw-bar"></i></div>
       <p id="gw-status" role="status">Starting…</p>
     </div>
-    <button type="button" id="gw-open" title="Show the water table and viewpoints" aria-label="Show the water table and viewpoints" aria-controls="gw-views" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3.6 4.2 6 7.3 6 10.5a6 6 0 0 1-12 0c0-3.2 2.4-6.3 6-10.5zM9.2 14.5a2.8 2.8 0 0 0 2.6 2.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" id="gw-open" class="world-icon" title="Show the water table and viewpoints" aria-label="Show the water table and viewpoints" aria-controls="gw-views" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3.6 4.2 6 7.3 6 10.5a6 6 0 0 1-12 0c0-3.2 2.4-6.3 6-10.5zM9.2 14.5a2.8 2.8 0 0 0 2.6 2.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div id="gw-views" role="group" aria-label="Water table and viewpoints">
       <button type="button" id="gw-close" title="Close" aria-label="Close the water table and viewpoints"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
       <label>Water table <output id="gw-feet"></output><input id="gw-depth" type="range" min="3" max="52" step="0.5" title="Feet below the lowland's surface"></label>
@@ -50,7 +51,7 @@ loadMarkdown("index.md", "readmeDiv", "_parent");
   </div>
 </div>
 <p class="gw-help">
-  <span class="gw-keys">It flies by itself: hover over Direction, Speed and Zoom to change that. Drag to look around, or click for mouse look (click again, or Esc, to leave it). W A S D move, Q E down and up, Shift faster, 1–9 viewpoints, C cutaway, T tour, F fly-through, M sound, H stats.</span>
+  <span class="gw-keys">It flies by itself: hover over Direction, Speed and Zoom to change that. Drag to look around, or click for mouse look (two fingers or the wheel zoom there; click again, or Esc, to leave it). Double-click to stop all motion, and again to resume. W A S D move, Q E down and up, Shift faster, 1–9 viewpoints, C cutaway, T tour, F fly-through, M sound, H stats.</span>
   <span class="gw-touch">Hold to move forward and slide to steer.</span>
 </p>
 

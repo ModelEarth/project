@@ -123,7 +123,8 @@ export async function begin({ root, fullscreen, views, api, inner: insides, keys
     for (let i = 0; i < 12; i++) { const p = [v[0] + r(8), v[1] + random() * 3, v[2] + r(8)]; if (field(...p) > 1.6) { R[0] = p[0]; R[1] = p[1]; R[2] = p[2]; break; } }
     R[3] += r(1); flight.start();
   }
-  flight = flyThru({ fullscreen, cam, field, sample: way, escape: () => { flight.stop(); through(takeOff); }, changed: (on) => { if (on) R[13] = R[14] = R[15] = 0; }, sees: (h) => { if (h.says) say(h.says); }, leap: (p, at, h) => { through(() => { look(p, at); flight.hold(); }); if (h.says) say(h.says); } });
+  flight = flyThru({ fullscreen, cam, field, sample: way, escape: () => { flight.stop(); through(takeOff); }, changed: (on) => { if (on) R[13] = R[14] = R[15] = 0; }, sees: (h) => { if (h.says) say(h.says); }, leap: (p, at, h) => { through(() => { look(p, at); flight.hold(); }); if (h.says) say(h.says); }, rest: inner.rest, sound: inner.sound });
+  inner.heard(flight.showSound); inner.clicks(flight.click);
 
   const hotspots = await loadHotspots(new URL("hotspots.csv", import.meta.url)).catch((e) => { console.warn("aquatic", e.message); return []; });
   // The mantas' hotspot is wherever the first of them is (world.js vsManta)
@@ -143,10 +144,10 @@ export async function begin({ root, fullscreen, views, api, inner: insides, keys
   inner.on((dt, moving) => {
     if (moving) flight.stop();
     flight.step(dt);
-    lens += ((flight.on ? 1.12 : 1) - lens) * (1 - Math.exp(-dt * .8));
+    if (!flight.still) lens += ((flight.on ? 1.12 : 1) - lens) * (1 - Math.exp(-dt * .8));
     inner.zoom(lens / flight.zoom);
     if (manta) followManta();
-    zoo?.step(dt);
+    zoo?.step(flight.still ? 0 : dt);
   }, () => flight.hold(), (pass) => zoo?.draw(pass));
   addEventListener("keydown", (e) => {
     if (keysElsewhere(e) || e.repeat) return;

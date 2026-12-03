@@ -311,7 +311,8 @@ export async function animals({ gpu, field, seabed, cam }) {
     if (!shown.length) return;
     for (let i = 0; i < shown.length; i++) {
       const s = shown[i], a = s.a; dt = min(dt, .05);
-      if (s.kind === 1) octopus(s, dt); else if (s.kind === 4) drift(s, dt); else if (s.kind === 7) scuttle(s, dt); else swim(s, dt);
+      if (!dt) { } // everything's stopped
+      else if (s.kind === 1) octopus(s, dt); else if (s.kind === 4) drift(s, dt); else if (s.kind === 7) scuttle(s, dt); else swim(s, dt);
       if (s.ph > 6283.185) s.ph -= 6283.185;
       a.at[0] = s.x; a.at[1] = s.y; a.at[2] = s.z; a.yaw = s.yaw;
       const o = i * FLOATS; data[o] = s.x; data[o + 1] = s.y; data[o + 2] = s.z; data[o + 3] = a.kind.scale * (.88 + .24 * a.seed); data[o + 4] = s.yaw; data[o + 5] = s.pitch; data[o + 6] = s.roll; data[o + 7] = s.ph; data[o + 8] = s.amp; data[o + 9] = s.kind === 4 ? 0 : clamp(s.turn, -1, 1); data[o + 10] = s.mood; data[o + 11] = s.kind + .02 + a.seed * .95;

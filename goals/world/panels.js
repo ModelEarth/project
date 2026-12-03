@@ -1,5 +1,6 @@
 /* The icons in the upper left of a 3D world page (groundwater/, aquatic/) and their panel, #worldPanel (panels.css):
-     goalsTabsIcon  this page's own commands: the MCP tools it registers, with controls to run them
+     goalsTabsIcon  two tabs: Interaction, this page's own commands (the MCP tools it registers, with controls to run them),
+                    and Goals, the goals to choose from (../js/world-goals.js), as on the Project Goals page
      hotspotsIcon   the world's hotspots, in a list and on its floorplan. A click flies to one, and a double-click jumps there.
      assetsIcon     things to add to the world (assets.js), and what's been added
    One section is open at a time. The floorplan is the world's own file (floorplan.svg), with its viewBox in the world's
@@ -12,6 +13,7 @@
      hotspots   hotspots.csv's, as loadHotspots() returns them
      plan       floorplan.svg's URL
      assets     assets.js's worldAssets(), or null
+   icons  the row of icons, for a world to add its own to (class "world-icon")
    tool(tool, label, lists) registers a page tool (localsite.js registerPageTool, for Claude's action tags and the browser's own
    agent through WebMCP) and lists it among the page's commands. */
 
@@ -28,35 +30,44 @@ const ICONS = { // the first is project/goals/js/goals.js's TABS_ICON
 };
 const CLOSE = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
+const TABS = { interaction: "Interaction", goals: "Goals" }; // the first icon's panel
+
 export function worldPanels({ fullscreen, world, title, flight, camera, hotspots, plan, assets }) {
   const icons = document.createElement("div"), panel = document.createElement("div");
   icons.id = "worldIcons"; icons.className = "hideInPlayMode"; icons.setAttribute("role", "group"); icons.setAttribute("aria-label", title);
   const has = ["commands", "hotspots", assets && "assets"].filter(Boolean), IDS = { commands: "goalsTabsIcon", hotspots: "hotspotsIcon", assets: "assetsIcon" };
-  const WORDS = { commands: "this page's commands", hotspots: "the hotspots and floorplan", assets: "things to add" }, HEAD = { commands: "Commands", hotspots: "Hotspots", assets: "Add to this world" };
+  const WORDS = { commands: "interaction and goals", hotspots: "the hotspots and floorplan", assets: "things to add" }, HEAD = { commands: "Interaction and goals", hotspots: "Hotspots", assets: "Add to this world" };
   icons.innerHTML = has.map((n) => `<button type="button" id="${IDS[n]}" class="world-icon" data-section="${n}" aria-controls="worldPanel" aria-expanded="false">${ICONS[n]}</button>`).join("");
   panel.id = "worldPanel"; panel.className = "hideInPlayMode"; panel.hidden = true; panel.setAttribute("role", "region"); panel.setAttribute("aria-labelledby", "worldPanel-title");
-  panel.innerHTML = `<header><h2 id="worldPanel-title"></h2><button type="button" id="worldPanel-close" title="Close" aria-label="Close">${CLOSE}</button></header>
-    <div class="wp-body"><div class="wp-side"></div><figure class="wp-plan" hidden></figure></div><p class="wp-say" role="status"></p>`;
+  panel.innerHTML = `<header><h2 id="worldPanel-title"></h2><div class="goals-tabs"><div class="goals-tabs-list" role="tablist" aria-label="Interaction and goals">${Object.entries(TABS).map(([n, t]) => `<button type="button" role="tab" id="wp-tab-${n}" data-tab="${n}" aria-controls="wp-side">${t}</button>`).join("")}</div></div><button type="button" id="worldPanel-close" title="Close" aria-label="Close">${CLOSE}</button></header>
+    <div class="wp-body"><div class="wp-side" id="wp-side"></div><figure class="wp-plan" hidden></figure></div><p class="wp-say" role="status"></p>`;
   fullscreen.append(icons, panel);
-  const $ = (s) => panel.querySelector(s), side = $(".wp-side"), figure = $(".wp-plan"), sayEl = $(".wp-say"), btn = (n) => icons.querySelector(`[data-section=${n}]`);
-  let open = "", timer = 0, sayT = 0;
+  const $ = (s) => panel.querySelector(s), side = $(".wp-side"), figure = $(".wp-plan"), sayEl = $(".wp-say"), btn = (n) => icons.querySelector(`[data-section=${n}]`), tabs = [...panel.querySelectorAll("[role=tab]")];
+  let open = "", timer = 0, sayT = 0, tab = "interaction", goals = null;
   const say = (t) => { sayEl.textContent = t; clearTimeout(sayT); sayT = setTimeout(() => { sayEl.textContent = ""; }, 6000); };
   const label = () => { for (const n of has) { const on = open === n, t = `${on ? "Hide" : "Show"} ${WORDS[n]}`, b = btn(n); b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", String(on)); } };
-  function show(n) {
+  function show(n, t) { // t: which of its tabs, for commands
     if (!has.includes(n)) return;
+    if (TABS[t]) tab = t;
     open = n; panel.hidden = false; panel.dataset.section = n; $("h2").textContent = HEAD[n]; sayEl.textContent = ""; figure.hidden = n === "commands";
+    if (n === "commands") { side.setAttribute("role", "tabpanel"); side.setAttribute("aria-labelledby", "wp-tab-" + tab); panel.dataset.tab = tab; } else { for (const a of ["role", "aria-labelledby"]) side.removeAttribute(a); delete panel.dataset.tab; }
+    for (const b of tabs) { const on = b.dataset.tab === tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
     watch(); label(); draw(); place(); side.scrollTop = 0;
     clearInterval(timer); timer = setInterval(track, 100); track();
   }
   function hide() { if (!open) return; const b = btn(open), focus = panel.contains(document.activeElement); open = ""; panel.hidden = true; clearInterval(timer); label(); if (focus) b.focus(); }
   for (const n of has) btn(n).addEventListener("click", () => (open === n ? hide() : show(n)));
   $("#worldPanel-close").addEventListener("click", hide);
+  for (const b of tabs) {
+    b.addEventListener("click", () => { if (tab !== b.dataset.tab) show("commands", b.dataset.tab); });
+    b.addEventListener("keydown", (e) => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; const to = tabs.find((x) => x !== b); to.click(); to.focus(); e.preventDefault(); });
+  }
   panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (pick && !pickBox.hidden) togglePick(false); else hide(); e.stopPropagation(); } });
   for (const el of [icons, panel]) for (const t of ["pointerdown", "wheel", "touchstart"]) el.addEventListener(t, (e) => e.stopPropagation(), { passive: true }); // not the world's
   label();
   // Beside the talk circle's icon when that's in the upper left too, and over the agents' column there
   let redraw = 0;
-  const framed = frame(panel, { handle: $("header"), key: () => open, least: () => (open === "commands" ? [260, 160] : [420, 200]), sized: () => { redraw ||= requestAnimationFrame(() => { redraw = 0; pins(); }); } });
+  const framed = frame(panel, { handle: $("header"), key: () => (open === "commands" ? tab : open), least: () => (open === "commands" ? [260, 160] : [420, 200]), sized: () => { redraw ||= requestAnimationFrame(() => { redraw = 0; pins(); }); } });
   function place() { // above the voice widget's row, and above the fly-through's controls where they'd be over it
     if (framed.moved) return framed.fit(); // where it was dragged to
     const f = document.getElementById("flyThru")?.getBoundingClientRect(), b = fullscreen.getBoundingClientRect(), over = f?.width && f.left < panel.getBoundingClientRect().right + 8;
@@ -71,7 +82,7 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
   function goes(el, name) { el.addEventListener("click", () => { if (!el.dragged) go(name); }); el.addEventListener("dblclick", () => jump(name)); }
 
   // ---- The list
-  function draw() { ({ commands: drawCommands, hotspots: drawList, assets: drawAssets })[open]?.(); if (open !== "commands") pins(); }
+  function draw() { ({ commands: tab === "goals" ? drawGoals : drawCommands, hotspots: drawList, assets: drawAssets })[open]?.(); if (open !== "commands") pins(); }
   const added = () => (assets ? assets.placed().filter((a) => a.on) : []);
   function drawList() {
     side.replaceChildren();
@@ -182,12 +193,18 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     art.addEventListener("pointerup", end); art.addEventListener("pointercancel", end);
   }
 
+  // ---- The goals, made when they're first shown. All of them to start with, and none of it in the page's hash
+  function drawGoals() {
+    if (!goals) { goals = document.createElement("section"); import("../js/world-goals.js").then((m) => m.worldGoals(goals, { display: "grid" })).catch((e) => { console.warn(world, e.message); goals.textContent = "The goals couldn't be loaded."; }); }
+    if (side.firstChild !== goals) side.replaceChildren(goals);
+  }
+
   // ---- This page's commands
   const tools = new Map();
   function tool(t, label, lists = {}) { // lists: what to suggest for a text field, as functions by its name
     window.registerPageTool?.(t);
     tools.set(t.name, { t, lists, label: label || cap(t.name.replace(world + "_", "").replace(/_/g, " ")) });
-    if (open === "commands") drawCommands();
+    if (open === "commands" && tab === "interaction") drawCommands();
   }
   function drawCommands() {
     side.replaceChildren();
@@ -221,5 +238,5 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     });
     into.append(button("Run", () => { const input = {}; for (const [k, p, f] of fields) { if (f.value !== "") input[k] = p.type === "number" ? Number(f.value) : p.type === "boolean" ? f.value === "On" : f.value; } run(input); }));
   }
-  return { tool, show, hide, say, refresh() { if (open) draw(); }, get open() { return open; } };
+  return { icons, tool, show, hide, say, refresh() { if (open) draw(); }, get open() { return open; } };
 }

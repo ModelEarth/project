@@ -6,7 +6,7 @@ Each world (`groundwater/`, `aquatic/`) is a page with its own renderer. What th
 |---|---|
 | `flythru.js`, `flythru.css` | Flies a camera through the world, and its controls |
 | `frame.js` | Lets a panel be dragged, and resized from its sides and corners |
-| `panels.js`, `panels.css` | The three icons in the upper left (Commands, Hotspots, Assets) and their panel |
+| `panels.js`, `panels.css` | The three icons in the upper left (Interaction and Goals, Hotspots, Assets) and their panel |
 | `assets.js` | Things people add, kept in their browser (`localStorage`), and the fly and asset commands |
 | `csv.js` | Reads the .csv files |
 | `floorplan.js` | Draws `floorplan.svg` from a world, when it's run by hand |
@@ -71,7 +71,7 @@ What people add is saved in their own browser only, as `groundwater-assets` or `
 1. Give `flyThru` the world's distance field, and its hotspots from `loadHotspots("hotspots.csv")`.
 2. Call `worldAssets({ world, url, flight, spot, drawing, changed, solid })`. Draw what `changed` hands over.
 3. Call `worldPanels({ fullscreen, world, title, flight, camera, hotspots, plan, assets })`.
-4. Call `worldTools`, and register the world's own commands through the panels' `tool`, so they're listed under Commands.
-5. Link `flythru.css` and `panels.css` in its page. `aquatic/flight.js` is the shorter example.
+4. Call `worldTools`, and register the world's own commands through the panels' `tool`, so they're listed under Interaction.
+5. Link `flythru.css`, `../css/world-goals.css` and `panels.css` in its page. `aquatic/flight.js` is the shorter example.
 
 New files aren't served until the dev server restarts.

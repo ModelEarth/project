@@ -30,6 +30,10 @@ Updates
 
 - Fly-through with hotspots, captions, and direction, speed and zoom controls. It steers around rock and animals.
 
+- A music button under the fly-through's play button, with a level slider when it's hovered over or tapped. The same on the play button offers "Stop all motion", which stops the whole scene rather than only the flight.
+
+- Double-clicking the scene stops all motion, and again resumes what it was doing, flying or not. In mouse look, two fingers on a trackpad (or the wheel) zoom, which pauses the fly-through until the next click.
+
 - Commands, hotspots and assets panels, with a floorplan that shows kelp and pins that follow what moves, such as the manta rays.
 
 - Talk circle and page commands (MCP) for voice and browser agents.
