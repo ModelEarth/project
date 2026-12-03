@@ -5,6 +5,7 @@
 import * as W from "./shaders.js";
 import { flyThru, loadHotspots, center as toMiddle } from "../flythru.js";
 import { worldPanels } from "../panels.js";
+import { frame as movable } from "../frame.js";
 import { worldAssets, worldTools } from "../assets.js";
 import * as A from "./assets.js";
 
@@ -460,7 +461,7 @@ function land() {
 let capT;
 function go(name, fly = false) {
   flight.stop(); flyFrom = fly; leapTo = null; current = name; going = name; fadeTo = 0; closeCut = 0;
-  for (const b of $("gw-views").children) b.setAttribute("aria-pressed", String(b.dataset.view === name));
+  for (const b of $("gw-viewlist").children) b.setAttribute("aria-pressed", String(b.dataset.view === name));
   caption(VIEWS[name].shows);
 }
 function caption(t) { const c = $("gw-caption"); c.textContent = t[0].toUpperCase() + t.slice(1); c.classList.add("on"); clearTimeout(capT); capT = setTimeout(() => c.classList.remove("on"), 5000); }
@@ -506,7 +507,7 @@ function around(x, y, z) { // meters to what's nearest, for the flight
   }
   return d;
 }
-const flight = flyThru({ fullscreen, cam, field: around, sample: way, escape: () => flyAnew(), changed: (on) => { if (!on) return; setTour(false); cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; current = ""; for (const b of $("gw-views").children) b.setAttribute("aria-pressed", "false"); }, sees: (h) => { if (h.says) caption(h.says); }, leap });
+const flight = flyThru({ fullscreen, cam, field: around, sample: way, escape: () => flyAnew(), changed: (on) => { if (!on) return; setTour(false); cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; current = ""; for (const b of $("gw-viewlist").children) b.setAttribute("aria-pressed", "false"); }, sees: (h) => { if (h.says) caption(h.says); }, leap });
 const center = (p) => toMiddle(around, p); // the cave's walls are roughened
 const WAYS = []; // points already taken, so they spread out
 function way(i) { // a point at random in the open, most of them in the caves
@@ -531,7 +532,11 @@ function takeOff() {
 // ---- Panel, keys, mouse and touch
 let dragging = false, dragged = 0, px = 0, py = 0, touchId = null;
 function controls() {
-  for (const [i, n] of NAMES.entries()) { const b = document.createElement("button"); b.type = "button"; b.dataset.view = n; b.textContent = n[0].toUpperCase() + n.slice(1); b.title = `${VIEWS[n].shows} (${i + 1})`; b.addEventListener("click", () => { setTour(false); go(n); }); $("gw-views").append(b); }
+  for (const [i, n] of NAMES.entries()) { const b = document.createElement("button"); b.type = "button"; b.dataset.view = n; b.textContent = n[0].toUpperCase() + n.slice(1); b.title = `${VIEWS[n].shows} (${i + 1})`; b.addEventListener("click", () => { setTour(false); go(n); }); $("gw-viewlist").append(b); }
+  const views = movable($("gw-views"), { least: () => [170, 150] }); // dragged, and resized from its sides and corners
+  const showViews = (on) => { $("gw-views").hidden = !on; $("gw-open").hidden = on; if (on) views.fit(); $(on ? "gw-close" : "gw-open").focus({ preventScroll: true }); }; // closed, a water icon opens it again
+  $("gw-close").addEventListener("click", () => showViews(false)); $("gw-open").addEventListener("click", () => showViews(true));
+  $("gw-more").addEventListener("click", (e) => { const all = $("gw-views").classList.toggle("all"); e.currentTarget.setAttribute("aria-expanded", String(all)); e.currentTarget.textContent = all ? "Fewer" : "All viewpoints"; });
   $("gw-depth").addEventListener("input", (e) => { setYears(false); water.to = 55 - e.target.value; showFeet(); });
   $("gw-cut").addEventListener("click", () => { closeCut = 0; setCut(!cutTo); });
   $("gw-years").addEventListener("click", () => { yearT = Math.acos(clamp(1 - (water.to - 13) / 17, -1, 1)) / (2 * PI); setYears(!years); });
@@ -548,10 +553,12 @@ function controls() {
   addEventListener("keyup", (e) => { const k = map[e.code]; if (k != null) keys[k] = 0; });
   addEventListener("blur", () => keys.fill(0));
   const turn = (dx, dy, s) => { cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; cam.idle = 0; flight.hold(); cam.yaw += dx * s; cam.pitch = clamp(cam.pitch - dy * s, -1.45, 1.45); };
-  canvas.addEventListener("pointerdown", (e) => { if (e.button) return; dragging = true; dragged = 0; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); if (e.pointerType !== "mouse" && touchId == null) { touchId = e.pointerId; keys[0] = 1; setTour(false); flight.stop(); } });
+  canvas.addEventListener("pointerdown", (e) => { if (e.button || document.pointerLockElement) return; dragging = true; dragged = 0; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); if (e.pointerType !== "mouse" && touchId == null) { touchId = e.pointerId; keys[0] = 1; setTour(false); flight.stop(); } });
   canvas.addEventListener("pointermove", (e) => { if (document.pointerLockElement === canvas) { turn(e.movementX, e.movementY, .0022); return; } if (!dragging) return; const dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY; dragged += abs(dx) + abs(dy); turn(dx, dy, touchId != null ? .005 : -.0032); });
   const end = (e) => { if (e.pointerId === touchId) { touchId = null; keys[0] = 0; } else if (dragging && dragged < 5 && e.type === "pointerup" && e.pointerType === "mouse" && !document.pointerLockElement) { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { } } dragging = false; };
-  canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+  let was = false; // a click in mouse look leaves it, as Esc does
+  canvas.addEventListener("pointerdown", (e) => { was = !e.button && document.pointerLockElement === canvas; });
+  canvas.addEventListener("pointerup", (e) => { if (was && !e.button && document.pointerLockElement === canvas) document.exitPointerLock(); else end(e); was = false; }); canvas.addEventListener("pointercancel", end);
   document.addEventListener("pointerlockchange", () => root.classList.toggle("p", document.pointerLockElement === canvas));
   showFeet();
 }

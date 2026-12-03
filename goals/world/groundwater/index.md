@@ -4,6 +4,6 @@
 
 # Groundwater
 
-Goal 0. Groundwater Recharged: aquifers refilled as fast as they're drawn down.
+Goal - Groundwater Recharge: aquifers refilled as fast as they're drawn down.
 
 Recharging groundwater is covered in [Clean Water](../water/).

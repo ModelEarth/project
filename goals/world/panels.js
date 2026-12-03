@@ -15,6 +15,8 @@
    tool(tool, label, lists) registers a page tool (localsite.js registerPageTool, for Claude's action tags and the browser's own
    agent through WebMCP) and lists it among the page's commands. */
 
+import { frame } from "./frame.js";
+
 const { sin, cos, abs, min, max, hypot, round } = Math;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -53,7 +55,10 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
   for (const el of [icons, panel]) for (const t of ["pointerdown", "wheel", "touchstart"]) el.addEventListener(t, (e) => e.stopPropagation(), { passive: true }); // not the world's
   label();
   // Beside the talk circle's icon when that's in the upper left too, and over the agents' column there
+  let redraw = 0;
+  const framed = frame(panel, { handle: $("header"), key: () => open, least: () => (open === "commands" ? [260, 160] : [420, 200]), sized: () => { redraw ||= requestAnimationFrame(() => { redraw = 0; pins(); }); } });
   function place() { // above the voice widget's row, and above the fly-through's controls where they'd be over it
+    if (framed.moved) return framed.fit(); // where it was dragged to
     const f = document.getElementById("flyThru")?.getBoundingClientRect(), b = fullscreen.getBoundingClientRect(), over = f?.width && f.left < panel.getBoundingClientRect().right + 8;
     panel.style.maxHeight = max(220, (over ? f.top - b.top - 8 : fullscreen.clientHeight - 62) - panel.offsetTop) + "px";
   }

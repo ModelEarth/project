@@ -19,3 +19,23 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Updates
+
+2026 Loren Heyns, under the same MIT License
+
+- Runs inside a page, under its header, and starts on its own with no menu. Pauses when out of view, with sound off at first.
+
+- Fly-through with hotspots, captions, and direction, speed and zoom controls. It steers around rock and animals.
+
+- Commands, hotspots and assets panels, with a floorplan that shows kelp and pins that follow what moves, such as the manta rays.
+
+- Talk circle and page commands (MCP) for voice and browser agents.
+
+- The controls are independent of the Abyssal Garden script (world.js), which only has small hooks for them. The fly-through, panels, assets and floorplan code is shared with other scenes, in the folder above (flythru.js, panels.js, assets.js, csv.js, floorplan.js). What's particular to this world is in flight.js and assets.js here, with its hotspots and assets listed in .csv files.
+
+- Animals assets added, each with its own body movement: shark, octopus, sea turtle, dolphin, jellyfish, moray eel, whale and crab.
+
+- Animals keep away from rock, the camera and each other.

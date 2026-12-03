@@ -5,6 +5,7 @@ Each world (`groundwater/`, `aquatic/`) is a page with its own renderer. What th
 | File | What it does |
 |---|---|
 | `flythru.js`, `flythru.css` | Flies a camera through the world, and its controls |
+| `frame.js` | Lets a panel be dragged, and resized from its sides and corners |
 | `panels.js`, `panels.css` | The three icons in the upper left (Commands, Hotspots, Assets) and their panel |
 | `assets.js` | Things people add, kept in their browser (`localStorage`), and the fly and asset commands |
 | `csv.js` | Reads the .csv files |

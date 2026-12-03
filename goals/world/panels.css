@@ -18,6 +18,12 @@ html:is(.beanPanelOpen, .pagetabsOpen) :is(#worldIcons, #worldPanel), #fullscree
   border: 1px solid rgba(255, 255, 255, .16); border-radius: 19px; background: rgba(10, 14, 22, .84); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #eef4fb;
   font: 500 13px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; box-shadow: 0 10px 40px #0008;
 }
+/* A panel that's dragged by its header and resized from its sides and corners (frame.js) */
+#worldPanel > header { cursor: move; -webkit-user-select: none; user-select: none; }
+.framed:is([data-corner=nw], [data-corner=se]), .framed:is([data-corner=nw], [data-corner=se]) * { cursor: nwse-resize !important; }
+.framed:is([data-corner=ne], [data-corner=sw]), .framed:is([data-corner=ne], [data-corner=sw]) * { cursor: nesw-resize !important; }
+.framed:is([data-corner=n], [data-corner=s]), .framed:is([data-corner=n], [data-corner=s]) * { cursor: ns-resize !important; }
+.framed:is([data-corner=e], [data-corner=w]), .framed:is([data-corner=e], [data-corner=w]) * { cursor: ew-resize !important; }
 #worldPanel[hidden] { display: none; }
 #worldPanel[data-section=commands] { width: min(400px, calc(100% - 32px)); }
 #worldPanel > header { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 10px 10px 6px 18px; }
