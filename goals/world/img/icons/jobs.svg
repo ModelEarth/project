@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 1, Great Jobs: a briefcase, its band and clasp cut through to what's behind, with a spark above it.
+       Every goal's icon follows the same style, so they sit together (project/goals world.csv, goals.css .goals-world):
+       a 240 x 240 view with a transparent background, no text, and one color (currentColor, white by default from
+       color="#fff", so it shows white in an <img> too), with gaps cut by masks rather than drawn in a second color. -->
+  <defs>
+    <mask id="jobs-cut">
+      <rect width="240" height="240" fill="#fff"/>
+      <path d="M36 132 H204" stroke="#000" stroke-width="9"/>
+      <rect x="99" y="111" width="42" height="42" rx="10" fill="#000"/>
+    </mask>
+  </defs>
+  <path d="M92 86 V70 a14 14 0 0 1 14 -14 h28 a14 14 0 0 1 14 14 V86" fill="none" stroke="currentColor" stroke-width="14" stroke-linejoin="round"/>
+  <rect x="36" y="84" width="168" height="120" rx="20" mask="url(#jobs-cut)"/>
+  <rect x="107" y="119" width="26" height="26" rx="6"/>
+  <path d="M198 22 Q202 40 218 44 Q202 48 198 66 Q194 48 178 44 Q194 40 198 22 Z"/>
+</svg>

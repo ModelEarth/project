@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 9, Local Innovation: a light bulb, its filament cut through it, with rays. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <defs>
+    <mask id="innovation-cut"><rect width="240" height="240" fill="#fff"/><path d="M94 104 L107 120 L120 104 L133 120 L146 104 M107 120 V172 M133 120 V172" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/></mask>
+  </defs>
+  <path d="M120 22 C82 22 54 50 54 88 C54 112 66 128 80 142 C88 150 92 158 92 168 H148 C148 158 152 150 160 142 C174 128 186 112 186 88 C186 50 158 22 120 22 Z" mask="url(#innovation-cut)"/>
+  <rect x="92" y="176" width="56" height="12" rx="6"/>
+  <rect x="98" y="194" width="44" height="12" rx="6"/>
+  <path d="M110 214 H130" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+  <path d="M34 40 L22 28 M206 40 L218 28 M28 96 H12 M212 96 H228" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="9"/>
+</svg>

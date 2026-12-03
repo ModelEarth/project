@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 19, Fast Reliable Transit: the front of a train on its rails, with speed lines. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <defs>
+    <mask id="transit-cut"><rect width="240" height="240" fill="#fff"/><rect x="82" y="48" width="84" height="56" rx="10" fill="#000"/><circle cx="94" cy="148" r="10" fill="#000"/><circle cx="154" cy="148" r="10" fill="#000"/></mask>
+  </defs>
+  <rect x="62" y="26" width="124" height="156" rx="28" mask="url(#transit-cut)"/>
+  <path d="M94 184 L70 216 M154 184 L178 216" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="12"/>
+  <path d="M44 216 H204" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+  <path d="M22 72 H44 M14 102 H44 M22 132 H44" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="8" stroke-opacity="0.7"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 14, Aquatic Life: a fish above two waves, its eye and gill cut through. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <defs>
+    <mask id="aquatic-cut"><rect width="240" height="240" fill="#fff"/><circle cx="72" cy="100" r="8" fill="#000"/><path d="M98 88 Q108 108 98 128" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="7"/></mask>
+  </defs>
+  <path d="M40 108 C68 70 130 66 168 108 C130 150 68 146 40 108 Z M162 108 L208 76 V140 Z" mask="url(#aquatic-cut)"/>
+  <path d="M36 184 q21 -14 42 0 t42 0 t42 0 t42 0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+  <path d="M36 212 q21 -14 42 0 t42 0 t42 0 t42 0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="10" stroke-opacity="0.6"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 7, Clean Energy: a wind turbine, three blades on a tower. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <path d="M115 98 C104 74 108 44 120 18 C132 44 136 74 125 98 Z"/>
+  <path d="M115 98 C104 74 108 44 120 18 C132 44 136 74 125 98 Z" transform="rotate(120 120 100)"/>
+  <path d="M115 98 C104 74 108 44 120 18 C132 44 136 74 125 98 Z" transform="rotate(240 120 100)"/>
+  <circle cx="120" cy="100" r="13"/>
+  <path d="M114 114 L108 210 H132 L126 114 Z"/>
+  <path d="M56 212 H184" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+</svg>

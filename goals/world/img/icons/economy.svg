@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 8, Vibrant Economies: a storefront under a striped, scalloped awning. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <defs>
+    <mask id="economies-stripes"><rect width="240" height="240" fill="#fff"/><path d="M89 26 L82 70 M120 26 V70 M151 26 L158 70" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/></mask>
+    <mask id="economies-cut"><rect width="240" height="240" fill="#fff"/><rect x="70" y="120" width="50" height="42" rx="5" fill="#000"/><rect x="134" y="128" width="36" height="90" rx="4" fill="#000"/></mask>
+  </defs>
+  <path d="M58 30 H182 L202 66 A20 18 0 0 1 162 66 A20 18 0 0 1 122 66 A20 18 0 0 1 82 66 A20 18 0 0 1 42 66 Z" mask="url(#economies-stripes)"/>
+  <rect x="52" y="98" width="136" height="112" rx="4" mask="url(#economies-cut)"/>
+</svg>

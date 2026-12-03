@@ -90,7 +90,7 @@ body.standalone { margin: 0; background: #f9f9f7; }
 .goals-hero { --pad-top: 40px; --pad-x: 0px; padding: var(--pad-top) var(--pad-x) 24px; }
 /* Once results show, the hero's text and service checkboxes minimize (goals.js setHeroMin), and a toggle in their
    place shows them again. It's as tall as the Live Data dropdown beside it, in the upper right. */
-.goals-hero-min > :is(.goals-eyebrow, h1, .goals-lede, .goals-picks) { display: none; }
+.goals-hero-min > :is(.goals-eyebrow, h1, .goals-lede, .goals-picks) { display: none; } /* And .goals-world, below */
 .goals-hero-toggle {
   display: inline-flex; align-items: center; gap: 6px; min-height: 34px; margin: 0 0 8px; padding: 0 2px;
   font: inherit; font-size: 14px; color: var(--accent-ink); background: none; border: 0; cursor: pointer;
@@ -354,6 +354,115 @@ body:has(.talk-circle-dock[data-pos="upper-left"]:not([hidden])) #goalsPage { --
 #goalsMain:not([data-tab="goals"]) > .goals-hero,
 #goalsMain:not([data-tab="goals"]) > .goals-results,
 #goalsMain:not([data-tab="goals"]) > .goals-topinfo { display: none; }
+/* World goals (#goalsWorld, index.html), at the top of the hero. Its controls make a row as tall as the Live Data
+   menu at the hero's upper right (.goals-source). It minimizes with the hero's text while results show; important
+   over the .local reveal (localsite.js). */
+.goals-hero > .goals-world { display: block; width: 100%; box-sizing: border-box; margin: 0 0 14px; }
+.goals-hero-min > .goals-world { display: none !important; }
+.goals-world-head { display: flex; align-items: center; gap: 8px; min-height: 30px; margin-bottom: 8px; font-size: 13px; }
+/* The style menu, as short as the pill buttons beside it (.goals-view): no native box, its own small arrow. */
+.goals-world-style select {
+  -webkit-appearance: none; appearance: none; font: inherit; cursor: pointer; color: var(--ink-2);
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center / 9px 6px;
+  border: 1px solid var(--border); border-radius: 999px; padding: 2px 24px 2px 10px; line-height: 1.4; height: auto;
+  min-height: 0; /* Over base.css select { min-height: 32px } */
+}
+.goals-world-style select option { color: #111; background: #fff; }
+.goals-world-style select:is(:hover, :focus-visible) { background-color: var(--accent-wash); }
+/* The style menu is always highlighted, as the pressed buttons beside it are: a 1px accent edge. Focused (it stays
+   focused after a pick), it takes the hover's wash instead of the page's 2px focus ring, which looked thick beside them. */
+.goals-world-style select, .goals-world-head .goals-view[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
+.goals .goals-world-style select:focus-visible { outline: none; }
+/* The numbers before the names show with "Numbers" (goals-world-numbers, goals.js). */
+.goals-world:not(.goals-world-numbers) .goals-world-num { display: none; }
+/* One line of 135px squares, each in its goal's color (--goal-color, goals.js) with its number and name below on one
+   line (a longer name widens its slot), scrolling sideways like a filmstrip, snapping to a square. */
+.goals-world-tiles {
+  display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity; scrollbar-width: thin; padding: 4px 0 6px; /* Room for the hover lift */
+}
+/* Rows: six columns, each as wide as its widest name, scrolling sideways when the six don't fit. */
+.goals-world-rows .goals-world-tiles { display: grid; grid-template-columns: repeat(6, auto); justify-content: start; row-gap: 14px; }
+/* The hero then shrinks to scroll in its box over the photos, which localsite's header { flex-shrink: 0 } (base.css)
+   otherwise stops, since the hero is a header. */
+html.goals-view-hero #goalsMain.bottom-clear > .goals-hero:has(> .goals-world-rows) { flex-shrink: 1; }
+.goals-world-tile { display: block; margin: 0; flex: none; min-width: 135px; scroll-snap-align: start; }
+.goals a.goals-world-tile { color: inherit; text-decoration: none; } /* Over .goals a's link color */
+/* Linked to the goal's folder in world/ (goals.js): the square lifts a little under the pointer. */
+a.goals-world-tile .goals-world-art { transition: translate 0.15s ease, box-shadow 0.15s ease; }
+a.goals-world-tile:is(:hover, :focus-visible) .goals-world-art { translate: 0 -3px; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); }
+a.goals-world-tile:focus-visible { outline: none; }
+a.goals-world-tile:focus-visible .goals-world-art { outline: 2px solid #fff; outline-offset: 2px; }
+.goals-world-art {
+  width: 135px; aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; color: #fff;
+  background: var(--goal-color);
+}
+.goals-world-art svg { width: 72%; height: auto; color: inherit; } /* Over the icons' own white (color="#fff") */
+/* The styles (the style menu's data-style, goals.js). Primaries: the goal's color, with a white icon (above).
+   Blade Runner (the default): a dark square with scan lines and a low haze in the goal's color, edged and lit in neon,
+   its icon glowing a lighter tint of the color. */
+.goals-world[data-style="bladerunner"] .goals-world-art {
+  --neon: color-mix(in srgb, var(--goal-color) 55%, #fff);
+  color: var(--neon);
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 70% at 50% 115%, color-mix(in srgb, var(--goal-color) 50%, transparent), transparent 70%),
+    linear-gradient(160deg, #0d1220, #06070c);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--neon) 70%, transparent),
+    inset 0 0 22px color-mix(in srgb, var(--goal-color) 35%, transparent),
+    0 0 14px color-mix(in srgb, var(--goal-color) 30%, transparent);
+}
+.goals-world[data-style="bladerunner"] .goals-world-art svg { filter: drop-shadow(0 0 3px var(--neon)) drop-shadow(0 0 10px var(--goal-color)); }
+.goals-world[data-style="bladerunner"] a.goals-world-tile:is(:hover, :focus-visible) .goals-world-art {
+  box-shadow: inset 0 0 0 1px var(--neon), inset 0 0 28px color-mix(in srgb, var(--goal-color) 45%, transparent),
+    0 0 24px color-mix(in srgb, var(--goal-color) 55%, transparent);
+}
+/* Utopia: misty blues, a pale sky fading down into fog, the icon a soft blue tinted by the goal's color. */
+.goals-world[data-style="utopia"] .goals-world-art {
+  color: color-mix(in srgb, var(--goal-color) 28%, #34557f);
+  background:
+    linear-gradient(180deg, transparent 55%, rgba(255, 255, 255, 0.6)),
+    radial-gradient(90% 60% at 25% 10%, rgba(255, 255, 255, 0.75), transparent 70%),
+    linear-gradient(180deg, #e4eef8, #b9cde3 60%, #9db6d3);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+.goals-world[data-style="utopia"] .goals-world-art svg { filter: drop-shadow(0 2px 6px rgba(255, 255, 255, 0.9)); }
+/* Wilderness: a forest-dark square under the faint contour lines of a topographic map, the icon in parchment. */
+.goals-world[data-style="wilderness"] .goals-world-art {
+  color: #efe3c2;
+  background:
+    repeating-radial-gradient(circle at 30% 115%, rgba(239, 227, 194, 0.09) 0 1px, transparent 1px 11px),
+    linear-gradient(170deg, color-mix(in srgb, var(--goal-color) 22%, #34402a), #1a2215);
+  box-shadow: inset 0 0 0 1px rgba(239, 227, 194, 0.22);
+}
+.goals-world[data-style="wilderness"] .goals-world-art svg { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45)); }
+/* Blueprint: white outlines on a gridded blue, tinted by the goal's color. Each shape gets an outline and a faint
+   fill, so the details its masks cut (the icon's own shapes, not the masks' in defs) still show. */
+.goals-world[data-style="blueprint"] .goals-world-art {
+  color: #fff;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1px) 0 0 / 13.5px 13.5px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.13) 1px, transparent 1px) 0 0 / 13.5px 13.5px,
+    color-mix(in srgb, var(--goal-color) 22%, #1b4a86);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+.goals-world[data-style="blueprint"] .goals-world-art svg > :not(defs),
+.goals-world[data-style="blueprint"] .goals-world-art svg > g > * { fill-opacity: 0.2; stroke: currentColor; stroke-width: 5; }
+/* Golden Hour: the icon in silhouette against a low sun, under a sky going from the goal's color to sunset. */
+.goals-world[data-style="goldenhour"] .goals-world-art {
+  color: #2a1530;
+  background:
+    radial-gradient(circle at 50% 66%, #ffe3a1 0 17%, rgba(255, 210, 120, 0.5) 18%, transparent 36%),
+    linear-gradient(180deg, color-mix(in srgb, var(--goal-color) 45%, #3b2a5a), #e2725b 68%, #f7b36a);
+}
+/* Letterpress: the icon pressed into cream paper in the goal's color, darkened like ink. */
+.goals-world[data-style="letterpress"] .goals-world-art {
+  color: color-mix(in srgb, var(--goal-color) 80%, #1a1a1a);
+  background: radial-gradient(120% 90% at 30% 20%, #fbf6ea, #ece3cf);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+.goals-world[data-style="letterpress"] .goals-world-art svg { filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9)) drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.3)); }
+.goals-world-name { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
 .goals-panel { padding: 24px 0; }
 /* The plan (PLAN.md, loaded into #planDiv) gets the panels' padding alone, not
    localsite's .contentpadding too, and its lists run flush left without bullets. */
@@ -723,7 +832,12 @@ html.goals-view-hero .goals {
   max-width: none;
   margin: 0;
   padding: 24px max(16px, 4vw) 64px;
+  padding-left: calc(max(16px, 4vw) + var(--agents-clear));
 }
+/* While the talk circle's agents show down the left (.talk-circle-agents-col, talk-circle.js), the page starts 20px
+   further right (--agents-clear), clear of them. */
+#goalsPage { --agents-clear: 0px; }
+body:has(.talk-circle-agents-col:not([hidden])) #goalsPage { --agents-clear: 20px; }
 html.goals-view-hero body.dark .goals, html.goals-view-hero[data-theme="dark"] .goals {
   --surface: rgba(18, 20, 24, 0.62);
   --plane: transparent;
@@ -815,7 +929,7 @@ html.goals-no-tab :is(#goalsAside, #goalsBottom) { display: none; }
    less height. The tabs clear the talk circle's icon at the upper left less the box's 20px padding. */
 html.goals-view-hero #left-panel > .goals-tabs { margin: 0; padding: 0 4px; }
 html.goals-view-hero #left-panel > .goals-tabs button { padding-top: 6px; padding-bottom: 6px; }
-html.goals-view-hero #left-panel > .goals-tabs { margin-left: max(0px, var(--tabs-icon-clear) - max(16px, 4vw) - 20px); }
+html.goals-view-hero #left-panel > .goals-tabs { margin-left: max(0px, var(--tabs-icon-clear) - max(16px, 4vw) - 20px - var(--agents-clear)); }
 html.goals-view-hero #left-panel > .goals-panel { padding: 16px 0 0; }
 @media (min-width: 901px) {
   html.goals-view-hero #goalsMain { flex: 0 0 min(780px, 50vw); }
@@ -825,13 +939,13 @@ html.goals-view-hero #left-panel > .goals-panel { padding: 16px 0 0; }
   html.goals-view-hero .goals-aside { flex: 1 1 0; max-width: 780px; }
 }
 @media (max-width: 900px) {
-  html.goals-view-hero .goals { padding: 16px 16px 64px; }
+  html.goals-view-hero .goals { padding: 16px 16px 64px calc(16px + var(--agents-clear)); }
   /* The column reaches the page's right padding (16px), where localsite's round 32px icons stack down the upper right
      of #fullscreen, 20px in (base.css #filterFieldToggleHolder). The tabs bar ends 8px left of them. */
   html.goals-view-hero body:has(#fullscreen > #filterFieldToggleHolder) #left-panel > .goals-tabs { margin-right: 24px; } /* 44px less the box's padding */
   /* With the talk circle's icon in the upper right too, 52px wide left of them and 12px apart, the bar ends 8px left of it. */
   html.goals-view-hero body:has(#fullscreen > #filterFieldToggleHolder):has(#fullscreen > .talk-circle-dock[data-pos="upper-right"]:not([hidden])) #left-panel > .goals-tabs { margin-right: 88px; }
-  html.goals-view-hero #left-panel > .goals-tabs { margin-left: max(0px, var(--tabs-icon-clear) - 36px); }
+  html.goals-view-hero #left-panel > .goals-tabs { margin-left: max(0px, var(--tabs-icon-clear) - 36px - var(--agents-clear)); }
   html.goals-view-hero #goalsMain { min-height: calc(var(--fullscreen-height) - 80px); }
   .goals-bg::after { background: var(--hero-wash-narrow); }
 }

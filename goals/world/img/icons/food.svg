@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 2, Healthy Food: an apple with its stem and a leaf, and a highlight cut into it. Same style as every
+       goal's icon (jobs.svg): transparent, no text, one color. -->
+  <defs>
+    <mask id="food-cut">
+      <rect width="240" height="240" fill="#fff"/>
+      <path d="M78 118 C78 104 86 94 98 90" fill="none" stroke="#000" stroke-width="10" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <path d="M120 80 C100 66 54 68 50 116 C46 164 82 210 108 208 C114 207 116 204 120 204 C124 204 126 207 132 208 C158 210 194 164 190 116 C186 68 140 66 120 80 Z" mask="url(#food-cut)"/>
+  <path d="M120 80 C120 64 124 50 134 40" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
+  <path d="M132 58 C142 32 170 26 184 32 C178 56 154 68 132 58 Z"/>
+</svg>

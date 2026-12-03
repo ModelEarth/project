@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 0, Groundwater: a drop with a downward chevron, sinking through the ground line into the
+       aquifer's waves. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <defs>
+    <mask id="groundwater-cut">
+      <rect width="240" height="240" fill="#fff"/>
+      <path d="M103 92 L120 109 L137 92" fill="none" stroke="#000" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <path d="M120 22 C120 22 80 70 80 98 a40 40 0 0 0 80 0 C160 70 120 22 120 22 Z" mask="url(#groundwater-cut)"/>
+  <g fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round">
+    <path d="M30 158 H210"/>
+    <path d="M40 186 q20 -14 40 0 t40 0 t40 0 t40 0" stroke-opacity="0.8"/>
+    <path d="M40 214 q20 -14 40 0 t40 0 t40 0 t40 0" stroke-opacity="0.6"/>
+  </g>
+</svg>

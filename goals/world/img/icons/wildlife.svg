@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 15, Abundant Wildlife: an animal's paw print. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <ellipse cx="66" cy="112" rx="17" ry="23" transform="rotate(-24 66 112)"/>
+  <ellipse cx="102" cy="70" rx="18" ry="25" transform="rotate(-8 102 70)"/>
+  <ellipse cx="138" cy="70" rx="18" ry="25" transform="rotate(8 138 70)"/>
+  <ellipse cx="174" cy="112" rx="17" ry="23" transform="rotate(24 174 112)"/>
+  <path d="M120 128 C92 128 68 156 68 180 C68 198 82 206 98 204 C108 203 114 198 120 198 C126 198 132 203 142 204 C158 206 172 198 172 180 C172 156 148 128 120 128 Z"/>
+</svg>

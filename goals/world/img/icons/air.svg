@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 13, Air and Climate: a cloud above two curling lines of wind. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <circle cx="84" cy="96" r="30"/>
+  <circle cx="128" cy="78" r="40"/>
+  <circle cx="168" cy="102" r="26"/>
+  <rect x="54" y="96" width="140" height="30" rx="15"/>
+  <path d="M36 160 H150 A18 18 0 1 0 132 142" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+  <path d="M60 192 H178 A16 16 0 1 1 162 208" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+</svg>

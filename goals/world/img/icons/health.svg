@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 3, Excellent Health: a heart, a heartbeat line cut across it. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <defs>
+    <mask id="health-cut"><rect width="240" height="240" fill="#fff"/><path d="M24 122 H84 L98 96 L116 150 L134 108 L146 122 H216" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/></mask>
+  </defs>
+  <path d="M120 206 C70 170 30 136 30 92 C30 62 52 40 80 40 C98 40 112 50 120 64 C128 50 142 40 160 40 C188 40 210 62 210 92 C210 136 170 170 120 206 Z" mask="url(#health-cut)"/>
+</svg>

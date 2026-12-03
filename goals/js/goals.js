@@ -1184,6 +1184,83 @@ const OBJECTIVES = [
   { title: "Pipeline Automation", text: "Agentic processes add a layer of safety and accuracy when automating form processes and connecting to enriching activities, with analytics open for interdisciplinary research.", action: "Community Analytics", tab: "analytics" },
   { title: "Harmonized AI Data", text: "Open schemas harmonize industry databases and community services: automated site-to-site interactions over MCP, social media and hands-on field incentives in building, design and logistics.", action: "Agent Orchestration", tab: "agents" },
 ];
+// World goals (index.html #goalsWorld): from world.csv, a square for each goal with an icon, the icon
+// (world/img/icons/<name>.svg) inlined so the square's style can color it (currentColor). Each square links to the
+// goal's folder, world/<name>/. "short" is a shorter name to show under a square, where world.csv's is too long for one
+// line.
+const WORLD_ART = {
+  0: { name: "groundwater", color: "#1f7fb6" },
+  1: { name: "jobs", color: "#d9443a" },
+  2: { name: "food", color: "#4f9e2d" },
+  3: { name: "health", color: "#19a08a" },
+  4: { name: "education", color: "#9b3fb5" },
+  5: { name: "opportunities", color: "#f08a24" },
+  6: { name: "water", color: "#26b8dc" },
+  7: { name: "energy", color: "#f2b51b" },
+  8: { name: "economy", color: "#a3234f" },
+  9: { name: "innovation", color: "#4c55c9" },
+  10: { name: "open", color: "#e3308a" },
+  11: { name: "biodiversity", color: "#b08a2e", short: "Biodiverse Dev" },
+  12: { name: "conservation", color: "#2e7d3a" },
+  13: { name: "air", color: "#7c8fa6" },
+  14: { name: "aquatic", color: "#0b6f8c" },
+  15: { name: "wildlife", color: "#8aa31e" },
+  16: { name: "peace", color: "#1f4e85" },
+  17: { name: "partners", color: "#4a4f5c" },
+  18: { name: "balanced", color: "#c0652d" },
+  19: { name: "transit", color: "#e85d75" },
+  20: { name: "internet", color: "#6f42c1" },
+  21: { name: "space", color: "#c56aa8" },
+};
+// The controls above the squares, each kept in this browser: the style (the menu's first, Blade Runner, by default;
+// goals.css draws each), rows rather than one line, and the numbers before the names (off by default).
+const WORLD_STYLE_KEY = "goals.world_style", WORLD_ROWS_KEY = "goals.world_rows", WORLD_NUMBERS_KEY = "goals.world_numbers";
+function initWorldControls() {
+  const world = $("goalsWorld");
+  const toggle = (button, key, cls, label) => {
+    const set = (on) => {
+      world.classList.toggle(cls, on);
+      button.setAttribute("aria-pressed", String(on));
+      if (label) button.textContent = label(on);
+    };
+    set(storedJson(key, false));
+    button.addEventListener("click", () => {
+      const on = !storedJson(key, false);
+      storeJson(key, on);
+      set(on);
+    });
+  };
+  toggle($("goalsWorldRows"), WORLD_ROWS_KEY, "goals-world-rows", (on) => (on ? "Grid" : "Row"));
+  toggle($("goalsWorldNumbers"), WORLD_NUMBERS_KEY, "goals-world-numbers");
+  const style = $("goalsWorldStyle");
+  const styles = [...style.options].map((o) => o.value);
+  const setStyle = (value) => {
+    const v = styles.includes(value) ? value : styles[0];
+    style.value = v;
+    world.dataset.style = v;
+  };
+  setStyle(storedJson(WORLD_STYLE_KEY, styles[0]));
+  style.addEventListener("change", () => {
+    storeJson(WORLD_STYLE_KEY, style.value);
+    setStyle(style.value);
+  });
+}
+async function initWorldGoals() {
+  if (!$("goalsWorldTiles")) return;
+  initWorldControls();
+  const goals = await local("world.csv").catch(() => []);
+  const tiles = await Promise.all(goals.filter((g) => WORLD_ART[g.Number]).map(async (g) => {
+    const art = WORLD_ART[g.Number];
+    const svg = await fetch(`world/img/icons/${art.name}.svg`).then((r) => (r.ok ? r.text() : "")).catch(() => "");
+    const square = node("div", { class: "goals-world-art", role: "img", "aria-label": g.Goal });
+    square.style.setProperty("--goal-color", art.color);
+    square.innerHTML = svg; // This site's own file
+    const name = node("span", { class: "goals-world-name" }, node("span", { class: "goals-world-num", text: `${g.Number}. ` }), art.short || g.Goal);
+    return node("a", { class: "goals-world-tile", href: `world/${art.name}/` }, square, name);
+  }));
+  $("goalsWorldTiles").replaceChildren(...tiles);
+}
+
 function initObjectives() {
   $("objectives").replaceChildren(...OBJECTIVES.map((o, i) => {
     const b = node("button", { type: "button", text: `${o.action} →` });
@@ -1621,6 +1698,7 @@ async function start() {
   document.addEventListener("keydown", heroButton, true);
   document.addEventListener("keydown", heroArrowKeys);
   initObjectives();
+  initWorldGoals();
   for (const b of document.querySelectorAll(".goals-tabs button[data-tab]")) b.addEventListener("click", () => {
     const selected = b.getAttribute("aria-selected") === "true";
     document.querySelector(".voice-chat-keys-close")?.click(); // The voice widget's keys panel, after #left-panel (engine/js/voice-chat.js)

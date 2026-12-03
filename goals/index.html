@@ -220,6 +220,19 @@ document.addEventListener("DOMContentLoaded", function () {
     <button type="button" class="goals-hero-toggle" id="heroToggle" aria-controls="goalsEyebrow goalsTitle goalsLede servicePicks" hidden></button>
     <!-- Live Data (the default) or Toy Data (data=toy in the hash), one setting shared by each panel that has both. -->
     <label class="goals-source"><span class="goals-sr">Data source</span><select data-source><option value="live">Live Data</option><option value="sample">Toy Data</option></select></label>
+    <!-- World goals (world.csv), at the top of the hero, in one line that scrolls sideways like a filmstrip:
+         a square for each goal with an icon (world/img/icons/<name>.svg, named for its folder in world/) and its
+         name below it. Above them, a style menu (Blade Runner, Primaries and others), "Row" or "Grid" for one
+         line or rows, and "Numbers" for the numbers before the names. Shown on localhost only for now (.local, localsite.js),
+         hidden elsewhere by its display:none. Filled by goals.js initWorldGoals. -->
+    <section class="goals-world local" id="goalsWorld" aria-label="World goals" style="display:none">
+      <div class="goals-world-head">
+        <label class="goals-world-style"><span class="goals-sr">Style</span><select id="goalsWorldStyle"><option value="bladerunner">Blade Runner</option><option value="primaries">Primaries</option><option value="utopia">Utopia</option><option value="wilderness">Wilderness</option><option value="blueprint">Blueprint</option><option value="goldenhour">Golden Hour</option><option value="letterpress">Letterpress</option></select></label>
+        <button type="button" class="goals-view" id="goalsWorldRows" aria-pressed="false">Row</button>
+        <button type="button" class="goals-view" id="goalsWorldNumbers" aria-pressed="false">Numbers</button>
+      </div>
+      <div class="goals-world-tiles" id="goalsWorldTiles"></div>
+    </section>
     <p class="goals-eyebrow" id="goalsEyebrow">Integrated App Development</p>
     <h1 id="goalsTitle">Project Goals</h1>
     <p class="goals-lede" id="goalsLede">Set your goals. Ask in your own words.</p>

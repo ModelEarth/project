@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 6, Clean Water: a glass of water with bubbles cut in it. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <defs>
+    <mask id="water-cut"><rect width="240" height="240" fill="#fff"/><circle cx="104" cy="152" r="8" fill="#000"/><circle cx="134" cy="174" r="6" fill="#000"/><circle cx="130" cy="134" r="4" fill="#000"/></mask>
+  </defs>
+  <path d="M60 36 L78 208 H162 L180 36" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="12"/>
+  <path d="M78 104 Q99 94 120 104 T162 104 L153 198 H87 Z" mask="url(#water-cut)"/>
+</svg>

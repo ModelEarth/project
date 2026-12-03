@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 17, Partnerships: two linked rings, each passing over the other once. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <defs>
+    <mask id="partnerships-a"><rect width="240" height="240" fill="#fff"/><path d="M101.7 64.9 A56 56 0 0 1 134.9 84" fill="none" stroke="#000" stroke-width="34"/></mask>
+    <mask id="partnerships-b"><rect width="240" height="240" fill="#fff"/><path d="M138.3 175.1 A56 56 0 0 1 105.1 156" fill="none" stroke="#000" stroke-width="34"/></mask>
+  </defs>
+  <circle cx="148" cy="120" r="56" fill="none" stroke="currentColor" stroke-width="18" mask="url(#partnerships-a)"/>
+  <circle cx="92" cy="120" r="56" fill="none" stroke="currentColor" stroke-width="18" mask="url(#partnerships-b)"/>
+</svg>

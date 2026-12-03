@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 21, More Livable Zones: a map pin with a home cut into it. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <defs>
+    <mask id="livable-cut"><rect width="240" height="240" fill="#fff"/><path d="M120 54 L80 90 V134 H160 V90 Z" fill="#000" stroke="#000" stroke-width="4" stroke-linejoin="round"/><rect x="111" y="106" width="18" height="28" fill="#fff"/></mask>
+  </defs>
+  <path d="M120 18 C78 18 46 50 46 92 C46 142 120 216 120 216 C120 216 194 142 194 92 C194 50 162 18 120 18 Z" mask="url(#livable-cut)"/>
+</svg>

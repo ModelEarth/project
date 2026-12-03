@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 10, Open and Inclusive: three people side by side above a sweeping line. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <defs>
+    <mask id="inclusive-cut"><rect width="240" height="240" fill="#fff"/><path d="M78 172 C78 132 98 110 120 110 C142 110 162 132 162 172 Z" fill="#000" stroke="#000" stroke-width="14" stroke-linejoin="round"/></mask>
+  </defs>
+  <g mask="url(#inclusive-cut)">
+    <circle cx="58" cy="96" r="18"/>
+    <circle cx="182" cy="96" r="18"/>
+    <path d="M24 176 C24 146 40 128 58 128 C76 128 92 146 92 176 Z"/>
+    <path d="M148 176 C148 146 164 128 182 128 C200 128 216 146 216 176 Z"/>
+  </g>
+  <circle cx="120" cy="74" r="22"/>
+  <path d="M78 172 C78 132 98 110 120 110 C142 110 162 132 162 172 Z"/>
+  <path d="M30 200 Q120 236 210 200" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 11, Biodiverse Development: a tall building beside a large leaf. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <defs>
+    <mask id="biodiverse-cut"><rect width="240" height="240" fill="#fff"/><rect x="126" y="54" width="22" height="20" rx="3" fill="#000"/><rect x="156" y="54" width="22" height="20" rx="3" fill="#000"/><rect x="126" y="86" width="22" height="20" rx="3" fill="#000"/><rect x="156" y="86" width="22" height="20" rx="3" fill="#000"/><rect x="126" y="118" width="22" height="20" rx="3" fill="#000"/><rect x="156" y="118" width="22" height="20" rx="3" fill="#000"/><rect x="126" y="150" width="22" height="20" rx="3" fill="#000"/><rect x="156" y="150" width="22" height="20" rx="3" fill="#000"/><rect x="141" y="182" width="22" height="34" rx="3" fill="#000"/></mask>
+    <mask id="biodiverse-vein"><rect width="240" height="240" fill="#fff"/><path d="M94 200 C86 160 78 124 66 90" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/></mask>
+  </defs>
+  <rect x="110" y="36" width="84" height="176" rx="6" mask="url(#biodiverse-cut)"/>
+  <path d="M98 210 C42 196 30 130 66 76 C96 116 114 164 98 210 Z" mask="url(#biodiverse-vein)"/>
+  <path d="M28 212 H212" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+</svg>

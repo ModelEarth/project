@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 12, Restoring Treecover: a tree inside a circling arrow. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <circle cx="120" cy="90" r="34"/>
+  <circle cx="94" cy="112" r="26"/>
+  <circle cx="146" cy="112" r="26"/>
+  <circle cx="120" cy="118" r="28"/>
+  <rect x="113" y="120" width="14" height="62" rx="3"/>
+  <path d="M92 184 H148" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/>
+  <path d="M26 154 A100 100 0 1 1 85.8 214" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="10"/>
+  <path d="M70.8 208.5 L94 203.2 L85.2 227.6 Z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+</svg>

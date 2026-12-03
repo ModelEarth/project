@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Goal 16, Peace and Justice: a balanced scale. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <circle cx="120" cy="40" r="11"/>
+  <rect x="114" y="46" width="12" height="150" rx="4"/>
+  <rect x="40" y="58" width="160" height="11" rx="5.5"/>
+  <rect x="78" y="194" width="84" height="16" rx="8"/>
+  <path d="M58 68 L34 132 M58 68 L82 132 M182 68 L158 132 M182 68 L206 132" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+  <path d="M26 132 H90 A32 24 0 0 1 26 132 Z"/>
+  <path d="M150 132 H214 A32 24 0 0 1 150 132 Z"/>
+</svg>
