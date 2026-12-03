@@ -1,0 +1,76 @@
+# 3D world pages
+
+Each world (`groundwater/`, `aquatic/`) is a page with its own renderer. What they share is here:
+
+| File | What it does |
+|---|---|
+| `flythru.js`, `flythru.css` | Flies a camera through the world, and its controls |
+| `panels.js`, `panels.css` | The three icons in the upper left (Commands, Hotspots, Assets) and their panel |
+| `assets.js` | Things people add, kept in their browser (`localStorage`), and the fly and asset commands |
+| `csv.js` | Reads the .csv files |
+| `floorplan.js` | Draws `floorplan.svg` from a world, when it's run by hand |
+
+Each world's folder has `hotspots.csv`, `floorplan.svg` and `assets.csv`. In a .csv, the first row has the field names, lines that
+start with `#` are skipped, a field with a comma is put in double quotes, and a blank field uses its default.
+
+Coordinates are meters: x is east, y is up and z is south. In a page's console, `GroundwaterWorld.camera` or
+`AbyssWorld.camera` starts with where the camera is.
+
+## hotspots.csv
+
+| Field | Default | |
+|---|---|---|
+| `name` | | What it's called in the list and captions |
+| `short` | `name` | Its label on the floorplan |
+| `kind` | | `to`: fly to it, with the camera pointed at it while passing. `through`: fly along its path. |
+| `x`, `y`, `z` | | to: the point the camera is pointed at |
+| `pass` | `around` | to: which side to fly by on: `over`, `under`, `north`, `south`, `east` or `west`, two of them (`over west`), or `around` |
+| `distance` | 14 | to: meters from it to pass at |
+| `height` | 0 | to: meters above y to pass at |
+| `range` | 60 | to: meters away at which the camera turns to it |
+| `tilt` | 32 | How far down the camera may tilt to look at it, in degrees |
+| `speed` | 1 | Times the usual speed there |
+| `weight` | 1 | How likely it's picked, beside the others |
+| `path` | | through: the points to fly by, in order, as `x y z; x y z` |
+| `ways` | both | through: `one` flies the path only in this order |
+| `look` | | through: a point to look at, as `x y z` |
+| `center` | true | through: false leaves its points where they are. Otherwise they're moved to the middle of a passage. |
+| `pin` | where it is | Where its pin goes on the floorplan, as `x z` |
+| `says` | | A caption when the camera turns to it, or it's flown into |
+
+A hotspot that the camera has no way to is named in the console.
+
+## floorplan.svg
+
+Its viewBox is in the world's meters (x across, z down), so pins need no conversion. Edit it by hand, or draw it again after a
+world changes: `copy(await GroundwaterWorld.floorplan())` (or `AbyssWorld`) in the console, and paste it into the file. Its
+colors are CSS variables set in `panels.css`.
+
+## assets.csv
+
+| Field | |
+|---|---|
+| `id` | Which drawing and mesh it is, in the world's `assets.js` |
+| `name`, `short` | What it's called, and its label on the floorplan. Numbers are added: Shark 2. |
+| `scale` | Its size, times the mesh's own |
+| `max` | How many can be added |
+| `keep` | Where it goes: `ground`, `seabed` or `open` water |
+| `moves` | `true` when it moves by itself, so its pin and the fly-through follow it |
+| `distance` | Meters away that the camera passes it at |
+| `says` | Its caption |
+
+A row alone isn't enough for a new kind of asset: it also needs a drawing in `DRAWINGS`, and a mesh and shader, in that world's
+`assets.js`. For a new sea animal, add it to `KINDS` (its size, speed and depths) and `MESHES` too, and its body's movement to
+`bend` in the shader.
+
+What people add is saved in their own browser only, as `groundwater-assets` or `aquatic-assets`.
+
+## Connecting another world
+
+1. Give `flyThru` the world's distance field, and its hotspots from `loadHotspots("hotspots.csv")`.
+2. Call `worldAssets({ world, url, flight, spot, drawing, changed, solid })`. Draw what `changed` hands over.
+3. Call `worldPanels({ fullscreen, world, title, flight, camera, hotspots, plan, assets })`.
+4. Call `worldTools`, and register the world's own commands through the panels' `tool`, so they're listed under Commands.
+5. Link `flythru.css` and `panels.css` in its page. `aquatic/flight.js` is the shorter example.
+
+New files aren't served until the dev server restarts.

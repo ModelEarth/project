@@ -3,7 +3,10 @@
    placed in it, the camera, the frame, sound, and window.GroundwaterWorld for the talk circle's page actions.
    For checking: GroundwaterWorld.sheet() puts all nine viewpoints in one picture, and bench() returns GPU times. */
 import * as W from "./shaders.js";
-import { flyThru, loadHotspots } from "../flythru.js";
+import { flyThru, loadHotspots, center as toMiddle } from "../flythru.js";
+import { worldPanels } from "../panels.js";
+import { worldAssets, worldTools } from "../assets.js";
+import * as A from "./assets.js";
 
 const $ = (id) => document.getElementById(id);
 const root = $("gw-world"), fullscreen = $("fullscreen"), canvas = $("gw-canvas");
@@ -27,7 +30,7 @@ const VIEWS = {
 const NAMES = Object.keys(VIEWS);
 
 // ---- What stays apart from this page: keys typed elsewhere, and no drawing while it's out of view
-const ELSEWHERE = "input, textarea, select, [contenteditable]:not([contenteditable=false]), .fullscreenTalk, .voice-chat-ui, #headerbar, #local-header, #filterFieldsHolder, #main-nav, #beanPanel";
+const ELSEWHERE = "input, textarea, select, [contenteditable]:not([contenteditable=false]), .fullscreenTalk, .voice-chat-ui, #headerbar, #local-header, #filterFieldsHolder, #main-nav, #beanPanel, #worldIcons, #worldPanel";
 let paused = false, inView = true, duck = 1;
 const keysElsewhere = (e) => paused || e.metaKey || e.ctrlKey || e.altKey || e.composedPath().some((n) => n.matches && n.matches(ELSEWHERE) && n.id !== "gw-depth");
 const syncPaused = () => { paused = !inView || fullscreen.classList.contains("earthShown"); if (paused) keys.fill(0); if (audio) audio.level(); };
@@ -41,6 +44,7 @@ const cam = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, idle: 0, 
 const water = { feet: 13, to: 13, rise: 4, flow: 1, spring: 1, pump: 1.5, art: 6 };
 let cutTo = 0, cutNow = 0, fade = 0, fadeTo = 1, going = null, current = "", years = false, yearT = 0, touring = false, tourT = 0, wheel = 0, time = 0, head = 0, rainOn = 1;
 let lens = 1, flyFrom = false, closeCut = 0; // the view's width, eased | a flight starts at the viewpoint it's going to | seconds until a flight closes the cutaway
+let cabinN = 0; const cabinU = new Float32Array(4 * A.MOST).fill(-999); // the cabins: x, y, z and the way each faces
 let audio = null, gpu = null, resolveReady, rejectReady;
 const ready = new Promise((a, b) => { resolveReady = a; rejectReady = b; });
 ready.catch(() => {});
@@ -206,8 +210,8 @@ async function start() {
   for (let i = 0; i < drips.length; i += 8) if (drips[i + 3] > 1) { const up = drips[i + 5] > 0, r = drips[i + 4]; shapes.push([drips[i], up ? drips[i + 1] : drips[i + 1] - drips[i + 3], drips[i + 2], drips[i + 3], up ? r : .05, up ? .05 : r]); }
   obstacles = near(shapes, [[-29, 0, -2.4, 12.2, 1.6, 2.2], [-57, 0, -1.2, 10, .6, 2]]);
   const VB = BU.VERTEX, f32 = (a) => new Float32Array(a);
-  const pineM = treeMesh(1), oakM = treeMesh(0), machM = machines();
-  const geo = { pos: buffer(mesh.pos, VB), idx: buffer(mesh.idx, BU.INDEX), n: mesh.idx.length, ring: buffer(ring, VB), ringN: ring.length / 2, drips: buffer(f32(drips), VB), dripN: drips.length / 8, pine: buffer(pineM, VB), pineV: pineM.length / 9, pines: buffer(f32(pines), VB), pineN: pines.length / 8, oak: buffer(oakM, VB), oakV: oakM.length / 9, oaks: buffer(f32(oaks), VB), oakN: oaks.length / 8, mach: buffer(machM, VB), machV: machM.length / 10 };
+  const pineM = treeMesh(1), oakM = treeMesh(0), machM = machines(), cabinM = A.cabinMesh();
+  const geo = { pos: buffer(mesh.pos, VB), idx: buffer(mesh.idx, BU.INDEX), n: mesh.idx.length, ring: buffer(ring, VB), ringN: ring.length / 2, drips: buffer(f32(drips), VB), dripN: drips.length / 8, pine: buffer(pineM, VB), pineV: pineM.length / 9, pines: buffer(f32(pines), VB), pineN: pines.length / 8, oak: buffer(oakM, VB), oakV: oakM.length / 9, oaks: buffer(f32(oaks), VB), oakN: oaks.length / 8, mach: buffer(machM, VB), machV: machM.length / 10, cabin: buffer(cabinM, VB), cabinV: cabinM.length / 10, cabins: device.createBuffer({ size: 32 * A.MOST, usage: VB | BU.COPY_DST }) };
 
   // ---- Pipelines (built while the bake runs)
   async function pipelines() {
@@ -217,7 +221,7 @@ async function start() {
     const lDep = device.createBindGroupLayout({ entries: [depE] }), lComp = device.createBindGroupLayout({ entries: [depE, te(1), te(2), te(3)] }), lWater = device.createBindGroupLayout({ entries: [depE, te(1)] });
     const lp0 = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: VF, buffer: {} }, { binding: 1, visibility: VF, sampler: {} }] }), lp1 = device.createBindGroupLayout({ entries: [te(0), te(1)] });
     const pl = (...g) => device.createPipelineLayout({ bindGroupLayouts: g });
-    const C = W.COMMON, mG = shader("ground", C + W.GROUND_GEO + W.GROUND), mC = shader("cap", C + W.GROUND_GEO + W.CAP), mS = shader("sky", C + W.SKY), mP = shader("plants", C + W.PLANTS), mT = shader("things", C + W.THINGS), mM = shader("march", C + W.MARCH), mK = shader("composite", C + W.COMPOSITE), mW = shader("water", C + W.GROUND_GEO + W.WATER), mB = shader("post", W.POST);
+    const C = W.COMMON, mG = shader("ground", C + W.GROUND_GEO + W.GROUND), mC = shader("cap", C + W.GROUND_GEO + W.CAP), mS = shader("sky", C + W.SKY), mP = shader("plants", C + W.PLANTS), mT = shader("things", C + W.THINGS), mM = shader("march", C + W.MARCH), mK = shader("composite", C + W.COMPOSITE), mW = shader("water", C + W.GROUND_GEO + W.WATER), mB = shader("post", W.POST), mA = shader("cabin", C + A.CABIN);
     const attr = (...f) => { let o = 0, s = 0; return f.map((x) => { const r = { shaderLocation: s++, offset: o, format: x }; o += x === "float32x2" ? 8 : x === "float32x3" ? 12 : 16; return r; }); };
     const inst = (loc) => ({ arrayStride: 32, stepMode: "instance", attributes: [{ shaderLocation: loc, offset: 0, format: "float32x4" }, { shaderLocation: loc + 1, offset: 16, format: "float32x4" }] });
     const solid = (module, v, f, o = {}) => device.createRenderPipelineAsync({ label: v + f, layout: pl(l0), vertex: { module, entryPoint: v, buffers: o.buffers || [], constants: o.constants }, fragment: { module, entryPoint: f, targets: [{ format: HDR }] }, primitive: { topology: o.topology || "triangle-list", cullMode: o.cull || "none" }, depthStencil: { format: "depth32float", depthWriteEnabled: o.write !== false, depthCompare: o.compare || "greater" }, multisample: { count: SAMPLES, alphaToCoverageEnabled: !!o.a2c && SAMPLES > 1 } });
@@ -234,6 +238,7 @@ async function start() {
       grass: solid(mP, "vg", "fg", { topology: "triangle-strip", constants: { GN: low ? 130 : 230 } }),
       drips: solid(mT, "vd", "fd", { buffers: [inst(0)] }),
       mach: solid(mT, "vm", "fm", { buffers: [{ arrayStride: 40, attributes: attr("float32x3", "float32x3", "float32x4") }] }),
+      cabin: solid(mA, "vs", "fs", { buffers: [{ arrayStride: 40, attributes: attr("float32x3", "float32x3", "float32x4") }, inst(3)] }),
       bats: solid(mT, "vb", "fb2"), fish: solid(mT, "vf", "fb2"),
       march: full(mM, "fs", pl(l0, lDep), [{ format: HDR }, { format: HDR }]),
       comp: full(mK, "fs", pl(l0, lComp), [{ format: HDR }]),
@@ -252,7 +257,7 @@ async function start() {
   api.errors = errors;
   if (errors.length) throw new Error(errors.join(" || "));
 
-  const uf = new Float32Array(64), uBuf = device.createBuffer({ size: 256, usage: BU.UNIFORM | BU.COPY_DST });
+  const uf = new Float32Array(80), uBuf = device.createBuffer({ size: 320, usage: BU.UNIFORM | BU.COPY_DST });
   const g0 = device.createBindGroup({ layout: P.l0, entries: [{ buffer: uBuf }, linear, sdfT.createView(), litT.createView(), noiT.createView(), repeat, hgtT.createView()].map((resource, binding) => ({ binding, resource })) });
   const gp0 = device.createBindGroup({ layout: P.lp0, entries: [{ binding: 0, resource: { buffer: uBuf } }, { binding: 1, resource: linear }] });
   const qs = timed ? device.createQuerySet({ type: "timestamp", count: 2 }) : null, qb = timed && device.createBuffer({ size: 16, usage: BU.QUERY_RESOLVE | BU.COPY_SRC }), qr = timed && device.createBuffer({ size: 16, usage: BU.MAP_READ | BU.COPY_DST });
@@ -338,7 +343,7 @@ function uniforms() {
   u[32] = g.SUN[0]; u[33] = g.SUN[1]; u[34] = g.SUN[2]; u[35] = fade; u[36] = g.w; u[37] = g.h; u[38] = 1 / g.w; u[39] = 1 / g.h;
   u[40] = GROUND - water.feet / FT; u[41] = water.rise; u[42] = water.pump; u[43] = water.flow;
   const c = cutNow * cutNow * (3 - 2 * cutNow); u[44] = cutNow < .001 ? 1e4 : 62 * (1 - c); u[45] = smooth(0, .12, cutNow); u[46] = head; u[47] = ey < tableAt(ex, ez) && ez < u[44] && g.sdf(ex, ey, ez) > -.3 ? 1 : 0;
-  u[48] = rainOn; u[49] = water.spring; u[51] = water.art; u[52] = g.O[0]; u[53] = g.O[1]; u[54] = g.O[2]; u[55] = g.H; u[56] = g.N[0] * g.H; u[57] = g.N[1] * g.H; u[58] = g.N[2] * g.H; u[60] = g.N[0]; u[61] = g.N[2]; u[62] = .86; u[63] = wheel;
+  u[48] = rainOn; u[49] = water.spring; u[51] = water.art; u[52] = g.O[0]; u[53] = g.O[1]; u[54] = g.O[2]; u[55] = g.H; u[56] = g.N[0] * g.H; u[57] = g.N[1] * g.H; u[58] = g.N[2] * g.H; u[60] = g.N[0]; u[61] = g.N[2]; u[62] = .86; u[63] = wheel; u.set(cabinU, 64);
   g.device.queue.writeBuffer(g.uBuf, 0, u);
 }
 function draw() {
@@ -350,6 +355,7 @@ function draw() {
   if (cutNow > .001) { p.setPipeline(P.cap); p.draw(4); }
   p.setPipeline(P.ring); p.setVertexBuffer(0, o.ring); p.draw(o.ringN);
   p.setPipeline(P.mach); p.setVertexBuffer(0, o.mach); p.draw(o.machV);
+  if (cabinN) { p.setPipeline(P.cabin); p.setVertexBuffer(0, o.cabin); p.setVertexBuffer(1, o.cabins); p.draw(o.cabinV, cabinN); }
   p.setPipeline(P.trees); p.setVertexBuffer(0, o.pine); p.setVertexBuffer(1, o.pines); p.draw(o.pineV, o.pineN); p.setVertexBuffer(0, o.oak); p.setVertexBuffer(1, o.oaks); p.draw(o.oakV, o.oakN);
   if (head < .9) { p.setPipeline(P.grass); p.draw(8, g.low ? 16900 : 52900); }
   p.setPipeline(P.bats); p.draw(24, 420); p.setPipeline(P.fish); p.draw(180, 180);
@@ -360,7 +366,7 @@ function draw() {
   p = e.beginRenderPass(R.water); p.setBindGroup(0, g.g0); p.setBindGroup(1, R.gW);
   p.setPipeline(P.water); p.draw(90000, 3); p.setPipeline(P.falls); p.draw(2400, 6);
   if (cutNow > .001) { p.setPipeline(P.cutw); p.draw(4); p.setPipeline(P.seep); p.draw(6, 2900); }
-  p.setPipeline(P.puffs); p.draw(6, 620); if (rainOn > 0) { p.setPipeline(P.rain); p.draw(6, g.low ? 6000 : 16000); } p.end();
+  p.setPipeline(P.puffs); p.draw(6, 620 + 30 * cabinN); if (rainOn > 0) { p.setPipeline(P.rain); p.draw(6, g.low ? 6000 : 16000); } p.end();
   for (let i = 0; i < R.down.length; i++) { p = e.beginRenderPass(R.down[i]); p.setPipeline(P.down); p.setBindGroup(0, g.gp0); p.setBindGroup(1, R.gD[i]); p.draw(3); p.end(); }
   for (let i = R.up.length - 1; i >= 0; i--) { p = e.beginRenderPass(R.up[i]); p.setPipeline(P.up); p.setBindGroup(0, g.gp0); p.setBindGroup(1, R.gU[i]); p.draw(3); p.end(); }
   R.final.colorAttachments[0].view = g.context.getCurrentTexture().createView();
@@ -394,6 +400,7 @@ function step(dt) {
   water.pump = 1.5 * smooth(44, 34, water.feet); water.art = 7.5 * smooth(44, 8, water.feet); wheel -= dt * (.15 + water.pump * .75);
   const c0 = cutNow; cutNow = clamp(cutNow + Math.sign(cutTo - cutNow) * min(abs(cutTo - cutNow), dt / 1.6), 0, 1); if (c0 !== cutNow && cutTo) cam.idle = 0;
   fade += (fadeTo - fade) * (1 - exp(-dt * 9));
+  if (leapTo && fade < .06) land();
   if (going && fade < .06) { place(going); going = null; fadeTo = 1; if (flyFrom) { flyFrom = false; takeOff(); } }
   lens += ((VIEWS[current]?.fov || (flight.on ? 1.22 : 1)) - lens) * (1 - exp(-dt * .8));
   if (touring) { tourT += dt; if (tourT > 10) { tourT = 0; const n = NAMES[(NAMES.indexOf(current) + 1) % NAMES.length]; go(n); } }
@@ -414,6 +421,11 @@ function step(dt) {
 }
 function collide() {
   const g = gpu; cam.x = clamp(cam.x, -124, 124); cam.z = clamp(cam.z, -108, 150); cam.y = clamp(cam.y, -44, 75);
+  for (let i = 0; i < 6; i++) { // out of a cabin's walls
+    const d = cabinAt(cam.x, cam.y, cam.z); if (d > .5) break;
+    const e = .2, nx = cabinAt(cam.x + e, cam.y, cam.z) - cabinAt(cam.x - e, cam.y, cam.z), ny = cabinAt(cam.x, cam.y + e, cam.z) - cabinAt(cam.x, cam.y - e, cam.z), nz = cabinAt(cam.x, cam.y, cam.z + e) - cabinAt(cam.x, cam.y, cam.z - e), l = hypot(nx, ny, nz) || 1;
+    cam.x += nx / l * (.5 - d); cam.y += max(ny, 0) / l * (.5 - d); cam.z += nz / l * (.5 - d);
+  }
   const cutZ = cutNow > .02 ? 62 * (1 - cutNow) : 1e4;
   if (cam.z > cutZ + .5) return;
   if (cam.z > 57) { const y = g.column(cam.x, 56, 0) + 3; if (cam.y < y) cam.y = y; return; }
@@ -437,9 +449,17 @@ function place(name) {
   setCut(v.cut); if (!v.cut) cutNow = 0; // no slow closing over the new view
   head = darkness();
 }
+// To a hotspot at once: the view darkens, and the flight goes on there
+let leapTo = null;
+function leap(p, at, h) { setTour(false); going = null; flyFrom = false; leapTo = { p, at }; fadeTo = 0; if (h.says) caption(h.says); }
+function land() {
+  const { p, at } = leapTo, dx = at[0] - p[0], dy = at[1] - p[1], dz = at[2] - p[2]; leapTo = null;
+  cam.x = p[0]; cam.y = p[1]; cam.z = p[2]; cam.yaw = Math.atan2(dx, -dz); cam.pitch = clamp(Math.atan2(dy, hypot(dx, dz)), -1.2, 1.2); cam.vx = cam.vy = cam.vz = cam.sx = cam.sy = 0; head = darkness(); fadeTo = 1;
+  if (cutTo) closeCut = 1; flight.hold();
+}
 let capT;
 function go(name, fly = false) {
-  flight.stop(); flyFrom = fly; current = name; going = name; fadeTo = 0; closeCut = 0;
+  flight.stop(); flyFrom = fly; leapTo = null; current = name; going = name; fadeTo = 0; closeCut = 0;
   for (const b of $("gw-views").children) b.setAttribute("aria-pressed", String(b.dataset.view === name));
   caption(VIEWS[name].shows);
 }
@@ -451,12 +471,21 @@ const setYears = (on) => { years = on; $("gw-years").setAttribute("aria-pressed"
 const setTour = (on) => { touring = on; tourT = 0; $("gw-tour").setAttribute("aria-pressed", String(on)); };
 
 // ---- The fly-through (../flythru.js): from a viewpoint at random, a little off it
-// What it flies to and through is in hotspots.yaml.
+// What it flies to and through is in hotspots.csv.
 let obstacles = null; // trees, stalactites and the windmill by 8 m cells
 function near(...lists) {
   const n = 36, cells = Array.from({ length: n * n }, () => []);
   for (const o of lists.flat()) { const i = clamp(floor((o[0] + 144) / 8), 0, n - 1), k = clamp(floor((o[2] + 144) / 8), 0, n - 1); cells[i + n * k].push(...o); }
   return { n, cells: cells.map((c) => new Float32Array(c)) };
+}
+function cabinAt(x, y, z) { // meters to the nearest cabin's box
+  let d = 1e3;
+  for (let i = 0; i < cabinN * 4; i += 4) {
+    const c = cos(cabinU[i + 3]), s = sin(cabinU[i + 3]), px = x - cabinU[i], pz = z - cabinU[i + 2];
+    const a = abs(px * c - pz * s - A.MID[0]) - A.HALF[0], b = abs(y - cabinU[i + 1] - A.MID[1]) - A.HALF[1], e = abs(px * s + pz * c - A.MID[2]) - A.HALF[2];
+    d = min(d, hypot(max(a, 0), max(b, 0), max(e, 0)) + min(max(a, b, e), 0));
+  }
+  return d;
 }
 function around(x, y, z) { // meters to what's nearest, for the flight
   const g = gpu, cutZ = cutNow > .02 ? 62 * (1 - cutNow) : 1e4;
@@ -465,6 +494,7 @@ function around(x, y, z) { // meters to what's nearest, for the flight
   else if (z > 57) d = min(d, y - g.column(x, 56, 0) - 3);
   else d = min(d, g.sdf(x, y, z));
   if (d < 0) return d;
+  d = min(d, cabinAt(x, y, z));
   const n = obstacles.n, i = clamp(floor((x + 144) / 8), 1, n - 2), k = clamp(floor((z + 144) / 8), 1, n - 2);
   for (let q = k - 1; q <= k + 1; q++) for (let p = i - 1; p <= i + 1; p++) {
     const c = obstacles.cells[p + n * q]; // x, bottom, z, height, radius at the bottom, and at the top
@@ -476,17 +506,8 @@ function around(x, y, z) { // meters to what's nearest, for the flight
   }
   return d;
 }
-const flight = flyThru({ fullscreen, cam, field: around, sample: way, escape: () => flyAnew(), changed: (on) => { if (!on) return; setTour(false); cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; current = ""; for (const b of $("gw-views").children) b.setAttribute("aria-pressed", "false"); }, sees: (h) => { if (h.says) caption(h.says); } });
-// A point moved toward the middle of its passage, if it's in one: the cave's walls are roughened
-function center(p) {
-  for (let i = 0; i < 24; i++) {
-    const d = around(...p); if (d > 3.5) break;
-    const e = .7, x = around(p[0] + e, p[1], p[2]) - around(p[0] - e, p[1], p[2]), y = around(p[0], p[1] + e, p[2]) - around(p[0], p[1] - e, p[2]), z = around(p[0], p[1], p[2] + e) - around(p[0], p[1], p[2] - e), l = hypot(x, y, z) || 1;
-    const q = [p[0] + x / l * .35, p[1] + y / l * .35, p[2] + z / l * .35]; if (around(...q) <= d + .01) break;
-    p[0] = q[0]; p[1] = q[1]; p[2] = q[2];
-  }
-  return p;
-}
+const flight = flyThru({ fullscreen, cam, field: around, sample: way, escape: () => flyAnew(), changed: (on) => { if (!on) return; setTour(false); cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; current = ""; for (const b of $("gw-views").children) b.setAttribute("aria-pressed", "false"); }, sees: (h) => { if (h.says) caption(h.says); }, leap });
+const center = (p) => toMiddle(around, p); // the cave's walls are roughened
 const WAYS = []; // points already taken, so they spread out
 function way(i) { // a point at random in the open, most of them in the caves
   for (let n = 0; n < 60; n++) {
@@ -570,13 +591,29 @@ const api = window.GroundwaterWorld = {
   get camera() { return [cam.x, cam.y, cam.z, cam.yaw, cam.pitch]; },
   get size() { return [gpu.w, gpu.h]; },
   /** Renders viewpoints (all, or those named) at a fixed time into one image on the page, for checking. sheet(null) removes it. */
-  async sheet(names = NAMES, { feet = 13, w = 1280, h = 720, at = 20 } = {}) {
+  async sheet(names = NAMES, { feet = 13, w = 1280, h = 720, at = 20, more = {} } = {}) { // more: other views, as in VIEWS
     $("gw-sheet")?.remove(); if (!names) return;
+    Object.assign(VIEWS, more);
     const n = names.length, cols = n > 4 ? 3 : n > 1 ? 2 : 1, rows = Math.ceil(n / cols), out = document.createElement("canvas"), tw = n > 4 ? 640 : n > 1 ? 960 : 1600, th = tw * h / w; out.id = "gw-sheet"; out.width = cols * tw; out.height = rows * th;
     const x = out.getContext("2d"), keep = { ...cam }, cut = cutNow, ct0 = cutTo, t0 = time, to0 = water.to; gpu.fixed = true; targets(w, h); water.to = water.feet = feet;
     for (const [i, name] of names.entries()) { current = name; place(name); cutNow = VIEWS[name].cut; fade = 1; time = at; cam.idle = 0; for (let k = 0; k < 2; k++) step(.001); head = darkness(); time = at; draw(); x.drawImage(canvas, (i % cols) * tw, floor(i / cols) * th, tw, th); await gpu.device.queue.onSubmittedWorkDone(); }
-    Object.assign(cam, keep); cutNow = cut; setCut(ct0); time = t0; water.to = water.feet = to0; gpu.fixed = false; resize(); showFeet(); document.body.append(out);
+    for (const k of Object.keys(more)) delete VIEWS[k];
+    current = ""; Object.assign(cam, keep); cutNow = cut; setCut(ct0); time = t0; water.to = water.feet = to0; gpu.fixed = false; resize(); showFeet(); document.body.append(out);
     return api.errors;
+  },
+  /** The text of floorplan.svg, drawn from the world (../floorplan.js) */
+  async floorplan() {
+    const { trace, sheet } = await import("../floorplan.js"), box = [-120, -100, 238, 166], col = gpu.column, inner = [-119, -99, 236, 160];
+    const cave = (x, z) => { let d = -1; const top = col(x, z, 0) - 3; for (let y = -32; y < top; y += 1) d = max(d, gpu.sdf(x, y, z)); return d - .1; };
+    const high = trace((x, z) => col(x, z, 0) - 17, box), rooms = trace((x, z) => (z > 58 || x < 25 ? -1 : cave(x, z)), inner, .9, { least: 14, tolerance: .35 });
+    const level = (y) => trace((x, z) => col(x, z, 0) - y, box, 1.6, { least: 60, tolerance: .7 }), wet = trace((x, z) => (z > 60 ? -1 : 1 - col(x, z, 1)), inner, .9, { least: 20 }), lake = trace((x, z) => (x > -44 ? -1 : -2.5 - col(x, z, 0)), inner, 1);
+    return sheet(box, "Groundwater floorplan", [
+      `<path d="${high}" style="fill:var(--faint,#7ea3bd55);stroke:var(--wall,#dcecf8)" fill-opacity=".45" stroke-width="1.5" stroke-linejoin="round"/>`,
+      `<path d="${level(6)}${level(34)}${level(38)}" style="stroke:var(--faint,#7ea3bd55);fill:none" stroke-width=".5"/>`,
+      `<path d="${wet}${lake}" style="fill:var(--water,#3fa9dd)" fill-opacity=".75"/>`,
+      `<path d="${rooms}" style="fill:var(--room,#0a1826);stroke:var(--wall,#dcecf8)" fill-opacity=".6" stroke-width=".8" stroke-dasharray="2.2 1.6"/>`,
+      `<g style="stroke:var(--line,#7ea3bd);fill:none" stroke-width=".7"><circle cx="-29" cy="-2" r="2.4"/><path d="M-31.4-2h4.8M-29-4.4v4.8M-30.7-3.7l3.4 3.4M-30.7-.3l3.4-3.4"/><circle cx="-57" cy="-1.2" r="1.8"/><circle cx="-57" cy="-1.2" r=".6"/></g>`,
+    ]);
   },
   /** GPU milliseconds over the viewpoints, at the size shown (or one given). */
   async bench({ w, h, each = 7 } = {}) {
@@ -587,26 +624,65 @@ const api = window.GroundwaterWorld = {
     return { average: +(all.reduce((a, b) => a + b) / all.length).toFixed(1), p99: +all[floor(all.length * .99)].toFixed(1), max: +all.at(-1).toFixed(1), width: W0, height: H0, by };
   },
 };
-function registerTools() {
-  if (typeof window.registerPageTool !== "function") return;
-  const tool = (name, description, properties, required, execute) => window.registerPageTool({ name, description, inputSchema: { type: "object", properties, required, additionalProperties: false }, execute });
-  tool("groundwater_view", "Moves the camera of the groundwater world on this page to a viewpoint: " + NAMES.map((n) => `${n} (${VIEWS[n].shows})`).join("; ") + ". Use it when the person asks to see one of these, or when what they say fits one.", { view: { type: "string", enum: NAMES } }, ["view"], ({ view } = {}) => { if (!api.view(String(view))) throw new Error("There's no viewpoint named " + view); return `The groundwater world now shows ${VIEWS[view].shows}.`; });
-  tool("groundwater_level", "Raises or lowers the water table in the groundwater world: feet from the lowland's surface down to it, from 3 (wet) to 52 (dry). It starts at 13. Deep enough, the spring and waterfall thin, the lake shrinks and the well goes dry.", { feet: { type: "number", minimum: 3, maximum: 52 } }, ["feet"], ({ feet } = {}) => { if (!api.setWaterTable(feet)) throw new Error("feet has to be a number"); return `The water table is moving to ${Math.round(water.to)} feet below the lowland.`; });
-  tool("groundwater_cutaway", "Cuts the ground open along a plane to show its layers and the water table, or closes it.", { on: { type: "boolean" } }, ["on"], ({ on } = {}) => { api.cutaway(on); return `The cutaway is ${on ? "on" : "off"}.`; });
-  tool("groundwater_sound", "Turns the groundwater world's ambient sound on or off. It's off at first.", { on: { type: "boolean" } }, ["on"], ({ on } = {}) => { api.mute(!on); return `The sound is ${on ? "on" : "off"}.`; });
+function registerTools(panels) {
+  const tool = (name, label, description, properties, required, execute) => panels.tool({ name, description, inputSchema: { type: "object", properties, required, additionalProperties: false }, execute }, label);
+  tool("groundwater_view", "Viewpoint", "Moves the camera of the groundwater world on this page to a viewpoint: " + NAMES.map((n) => `${n} (${VIEWS[n].shows})`).join("; ") + ". Use it when the person asks to see one of these, or when what they say fits one.", { view: { type: "string", enum: NAMES } }, ["view"], ({ view } = {}) => { if (!api.view(String(view))) throw new Error("There's no viewpoint named " + view); return `The groundwater world now shows ${VIEWS[view].shows}.`; });
+  tool("groundwater_level", "Water table", "Raises or lowers the water table in the groundwater world: feet from the lowland's surface down to it, from 3 (wet) to 52 (dry). It starts at 13. Deep enough, the spring and waterfall thin, the lake shrinks and the well goes dry.", { feet: { type: "number", minimum: 3, maximum: 52, default: 13 } }, ["feet"], ({ feet } = {}) => { if (!api.setWaterTable(feet)) throw new Error("feet has to be a number"); return `The water table is moving to ${Math.round(water.to)} feet below the lowland.`; });
+  tool("groundwater_cutaway", "Cutaway", "Cuts the ground open along a plane to show its layers and the water table, or closes it.", { on: { type: "boolean" } }, ["on"], ({ on } = {}) => { api.cutaway(on); return `The cutaway is ${on ? "on" : "off"}.`; });
+  tool("groundwater_sound", "Sound", "Turns the groundwater world's ambient sound on or off. It's off at first.", { on: { type: "boolean" } }, ["on"], ({ on } = {}) => { api.mute(!on); return `The sound is ${on ? "on" : "off"}.`; });
 }
 function fail(err) { root.className = "e"; $("gw-status").textContent = err.message; rejectReady(err); console.error("groundwater", err); }
 
 controls();
 // The way through a hotspot runs down the middle of its passages
-const hotspots = loadHotspots(new URL("hotspots.yaml", import.meta.url)).catch((e) => { console.warn("groundwater", e.message); return []; });
+const hotspots = loadHotspots(new URL("hotspots.csv", import.meta.url)).catch((e) => { console.warn("groundwater", e.message); return []; });
 async function plan() {
   const list = await hotspots;
   for (const h of list) if (h.path && h.center !== false) h.path.forEach(center);
   const lost = flight.map(list);
   if (lost.length) console.warn("groundwater: no way to fly to " + lost.join(", "));
 }
-start().then(plan).then(() => {
+
+// ---- What's added to the world (assets.js, ../assets.js)
+// Where a cabin fits: near a place on the floorplan, or in view. On ground that's level enough, dry, and clear of trees
+function cabinSpot(kind, at, skip) {
+  const others = assets?.placed().filter((a) => a !== skip && a.on) || [];
+  const fits = (x, z) => {
+    if (abs(x) > 108 || z < -92 || z > 52 || (cutTo && z > -4)) return null;
+    let lo = 1e9, hi = -1e9;
+    for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) { const y = gpu.column(x + i * 3.6, z + k * 3.6, 0); lo = min(lo, y); hi = max(hi, y); if (gpu.column(x + i * 3.6, z + k * 3.6, 1) < 1.5 || tableAt(x + i * 3.6, z + k * 3.6) > y - .4) return null; }
+    if (hi - lo > 1.3) return null;
+    const y = (lo + hi) / 2 - .08; let near = 9; for (let i = 0; i < 9; i++) near = min(near, around(x + (i % 3 - 1) * 2.8, y + 4, z + (floor(i / 3) - 1) * 2.8)); // trees, and the cliff
+    if (near < 1.6 && !(skip && hypot(skip.at[0] - x, skip.at[2] - z) < 9)) return null;
+    if (others.some((a) => hypot(a.at[0] - x, a.at[2] - z) < 12) || NAMES.some((n) => hypot(VIEWS[n].eye[0] - x, VIEWS[n].eye[1] - y - 2, VIEWS[n].eye[2] - z) < 8)) return null;
+    return [x, y, z];
+  };
+  const facing = (p) => [...p, Math.atan2(cam.x - p[0], cam.z - p[2]) + .45];
+  if (at) { for (let r = 0; r < 14; r += 1) for (let i = 0; i < (r ? 12 : 1); i++) { const p = fits(at[0] + cos(i * .5236) * r, at[1] + sin(i * .5236) * r); if (p) return skip ? [...p, skip.yaw] : facing(p); } return null; }
+  for (let far = 15; far < 85; far += 3) for (const turn of [.12, -.12, 0, .3, -.3, .45, -.45]) {
+    const x = cam.x + sin(cam.yaw + turn) * far, z = cam.z - cos(cam.yaw + turn) * far, p = fits(x, z); if (!p) continue;
+    const t = Math.atan2(p[1] + 2 - cam.y, far) - cam.pitch; if (abs(t) > .5) continue;
+    let seen = true; for (let s = 2; s < far - 5 && seen; s += 1.5) { const k = s / far; seen = around(cam.x + (x - cam.x) * k, cam.y + (p[1] + 3 - cam.y) * k, cam.z + (z - cam.z) * k) > .1; }
+    if (seen) return facing(p);
+  }
+  return null;
+}
+function cabinsShown(list) {
+  cabinN = min(list.length, A.MOST); cabinU.fill(-999); const b = new Float32Array(8 * A.MOST);
+  for (let i = 0; i < cabinN; i++) { const a = list[i]; cabinU.set([...a.at, a.yaw], i * 4); b.set([...a.at, a.yaw, a.kind.scale, a.seed, 0, 0], i * 8); }
+  gpu.device.queue.writeBuffer(gpu.geo.cabins, 0, b);
+}
+let assets = null;
+async function furnish() {
+  const list = await hotspots;
+  assets = await worldAssets({ world: "groundwater", url: new URL("assets.csv", import.meta.url), flight, spot: cabinSpot, drawing: (id) => A.DRAWING[id] || "", changed: cabinsShown, solid: (a) => ({ at: [a.at[0], a.at[1] + 2, a.at[2]], r: 6 }) }).catch((e) => { console.warn("groundwater", e.message); return null; });
+  assets?.begin();
+  const panels = worldPanels({ fullscreen, world: "groundwater", title: "Groundwater", flight, camera: () => [cam.x, cam.y, cam.z, cam.yaw], hotspots: list, plan: new URL("floorplan.svg", import.meta.url), assets });
+  registerTools(panels);
+  worldTools({ world: "groundwater", what: "the groundwater world", tool: panels.tool, flight, hotspots: list, assets, panels });
+  Object.assign(api, { assets, panels });
+}
+start().then(plan).then(async () => {
   if (calm) { place(current = "cross-section"); go(current); } else flyAnew(); // it doesn't fly by itself where less motion is asked for
-  cutNow = 0; fade = 0; root.className = "g"; last = performance.now(); requestAnimationFrame(frame); registerTools(); resolveReady(api);
+  cutNow = 0; fade = 0; root.className = "g"; last = performance.now(); requestAnimationFrame(frame); await furnish(); resolveReady(api);
 }).catch(fail);

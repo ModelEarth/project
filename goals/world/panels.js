@@ -1,0 +1,220 @@
+/* The icons in the upper left of a 3D world page (groundwater/, aquatic/) and their panel, #worldPanel (panels.css):
+     goalsTabsIcon  this page's own commands: the MCP tools it registers, with controls to run them
+     hotspotsIcon   the world's hotspots, in a list and on its floorplan. A click flies to one, and a double-click jumps there.
+     assetsIcon     things to add to the world (assets.js), and what's been added
+   One section is open at a time. The floorplan is the world's own file (floorplan.svg), with its viewBox in the world's
+   meters (east across, south down), so a pin goes where its hotspot is.
+
+   worldPanels({ fullscreen, world, title, flight, camera, hotspots, plan, assets }) returns { tool, show, hide, refresh, say }
+     world      the folder's name, which starts the names of its tools
+     flight     flythru.js
+     camera     () => [x, y, z, yaw]
+     hotspots   hotspots.csv's, as loadHotspots() returns them
+     plan       floorplan.svg's URL
+     assets     assets.js's worldAssets(), or null
+   tool(tool, label, lists) registers a page tool (localsite.js registerPageTool, for Claude's action tags and the browser's own
+   agent through WebMCP) and lists it among the page's commands. */
+
+const { sin, cos, abs, min, max, hypot, round } = Math;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const svg = (d, box = 16) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true">${d}</svg>`;
+const ICONS = { // the first is project/goals/js/goals.js's TABS_ICON
+  commands: svg('<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 6.5h13M6 2.5v4M10.5 2.5v4" fill="none" stroke="currentColor" stroke-width="1.4"/>'),
+  hotspots: svg('<path d="M8 1.6a4.6 4.6 0 0 0-4.6 4.6C3.4 9.7 8 14.4 8 14.4s4.6-4.7 4.6-8.2A4.6 4.6 0 0 0 8 1.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="6.2" r="1.6" fill="currentColor"/>'),
+  assets: svg('<path d="M8 1.5 14 4.6v6.8L8 14.5 2 11.4V4.6zM2 4.6l6 3.1 6-3.1M8 7.7v6.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>'),
+};
+const CLOSE = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+export function worldPanels({ fullscreen, world, title, flight, camera, hotspots, plan, assets }) {
+  const icons = document.createElement("div"), panel = document.createElement("div");
+  icons.id = "worldIcons"; icons.className = "hideInPlayMode"; icons.setAttribute("role", "group"); icons.setAttribute("aria-label", title);
+  const has = ["commands", "hotspots", assets && "assets"].filter(Boolean), IDS = { commands: "goalsTabsIcon", hotspots: "hotspotsIcon", assets: "assetsIcon" };
+  const WORDS = { commands: "this page's commands", hotspots: "the hotspots and floorplan", assets: "things to add" }, HEAD = { commands: "Commands", hotspots: "Hotspots", assets: "Add to this world" };
+  icons.innerHTML = has.map((n) => `<button type="button" id="${IDS[n]}" class="world-icon" data-section="${n}" aria-controls="worldPanel" aria-expanded="false">${ICONS[n]}</button>`).join("");
+  panel.id = "worldPanel"; panel.className = "hideInPlayMode"; panel.hidden = true; panel.setAttribute("role", "region"); panel.setAttribute("aria-labelledby", "worldPanel-title");
+  panel.innerHTML = `<header><h2 id="worldPanel-title"></h2><button type="button" id="worldPanel-close" title="Close" aria-label="Close">${CLOSE}</button></header>
+    <div class="wp-body"><div class="wp-side"></div><figure class="wp-plan" hidden></figure></div><p class="wp-say" role="status"></p>`;
+  fullscreen.append(icons, panel);
+  const $ = (s) => panel.querySelector(s), side = $(".wp-side"), figure = $(".wp-plan"), sayEl = $(".wp-say"), btn = (n) => icons.querySelector(`[data-section=${n}]`);
+  let open = "", timer = 0, sayT = 0;
+  const say = (t) => { sayEl.textContent = t; clearTimeout(sayT); sayT = setTimeout(() => { sayEl.textContent = ""; }, 6000); };
+  const label = () => { for (const n of has) { const on = open === n, t = `${on ? "Hide" : "Show"} ${WORDS[n]}`, b = btn(n); b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", String(on)); } };
+  function show(n) {
+    if (!has.includes(n)) return;
+    open = n; panel.hidden = false; panel.dataset.section = n; $("h2").textContent = HEAD[n]; sayEl.textContent = ""; figure.hidden = n === "commands";
+    watch(); label(); draw(); place(); side.scrollTop = 0;
+    clearInterval(timer); timer = setInterval(track, 100); track();
+  }
+  function hide() { if (!open) return; const b = btn(open), focus = panel.contains(document.activeElement); open = ""; panel.hidden = true; clearInterval(timer); label(); if (focus) b.focus(); }
+  for (const n of has) btn(n).addEventListener("click", () => (open === n ? hide() : show(n)));
+  $("#worldPanel-close").addEventListener("click", hide);
+  panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (pick && !pickBox.hidden) togglePick(false); else hide(); e.stopPropagation(); } });
+  for (const el of [icons, panel]) for (const t of ["pointerdown", "wheel", "touchstart"]) el.addEventListener(t, (e) => e.stopPropagation(), { passive: true }); // not the world's
+  label();
+  // Beside the talk circle's icon when that's in the upper left too, and over the agents' column there
+  function place() { // above the voice widget's row, and above the fly-through's controls where they'd be over it
+    const f = document.getElementById("flyThru")?.getBoundingClientRect(), b = fullscreen.getBoundingClientRect(), over = f?.width && f.left < panel.getBoundingClientRect().right + 8;
+    panel.style.maxHeight = max(220, (over ? f.top - b.top - 8 : fullscreen.clientHeight - 62) - panel.offsetTop) + "px";
+  }
+  const sizes = new ResizeObserver(() => { if (open) { place(); pins(); } }); sizes.observe(fullscreen); let pad = null;
+  const watch = () => { const f = document.getElementById("flyThru"); if (f && f !== pad) sizes.observe(pad = f); }; // its controls can be closed and opened
+
+  // ---- Flying and jumping to hotspots
+  function go(name) { if (flight.visit(name)) say(`Flying to ${name}`); else if (flight.jump(name)) say(`There's no way to fly there from here, so it jumped to ${name}`); else say(`There's no way to ${name}`); }
+  function jump(name) { if (!flight.jump(name)) say(`There's no way to ${name}`); else say(`At ${name}`); }
+  function goes(el, name) { el.addEventListener("click", () => { if (!el.dragged) go(name); }); el.addEventListener("dblclick", () => jump(name)); }
+
+  // ---- The list
+  function draw() { ({ commands: drawCommands, hotspots: drawList, assets: drawAssets })[open]?.(); if (open !== "commands") pins(); }
+  const added = () => (assets ? assets.placed().filter((a) => a.on) : []);
+  function drawList() {
+    side.replaceChildren();
+    const hint = document.createElement("p"); hint.className = "wp-hint"; hint.textContent = "Click to fly there, or double-click to jump."; side.append(hint);
+    const groups = [["Fly to", hotspots.filter((h) => h.kind !== "through")], ["Fly through", hotspots.filter((h) => h.kind === "through")], ["Added", added()]];
+    for (const [name, list] of groups) {
+      if (!list.length) continue;
+      const h = document.createElement("h3"); h.textContent = name; const ul = document.createElement("ul"); ul.className = "wp-list"; side.append(h, ul);
+      for (const s of list) { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.dataset.spot = s.name; b.textContent = s.name; if (s.says) b.title = cap(s.says); goes(b, s.name); lights(b, s.name); li.append(b); ul.append(li); }
+    }
+  }
+  // Pointing at a row lights its pin, and the other way round
+  function lights(el, name) { for (const [t, on] of [["pointerenter", true], ["pointerleave", false], ["focus", true], ["blur", false]]) el.addEventListener(t, () => { for (const x of panel.querySelectorAll("[data-spot]")) if (x.dataset.spot === name) x.classList.toggle("lit", on); }); }
+
+  // ---- The floorplan
+  let chart = null, layer = null, eye = null, box = [0, 0, 1, 1];
+  const NS = "http://www.w3.org/2000/svg", el = (n, a = {}) => { const x = document.createElementNS(NS, n); for (const [k, v] of Object.entries(a)) x.setAttribute(k, v); return x; };
+  fetch(plan, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(`${r.status} ${plan}`); return r.text(); }).then((t) => {
+    chart = document.importNode(new DOMParser().parseFromString(t, "image/svg+xml").documentElement, true);
+    if (chart.nodeName !== "svg") throw new Error("floorplan.svg isn't an SVG");
+    box = chart.getAttribute("viewBox").split(/[\s,]+/).map(Number); chart.setAttribute("role", "group"); chart.setAttribute("aria-label", "Floorplan");
+    layer = el("g", { class: "wp-pins" }); eye = el("g", { class: "wp-eye" }); eye.innerHTML = '<path d="M0 0 -13 -24 A27 27 0 0 1 13 -24z"/><circle r="4.5"/>';
+    chart.append(layer, eye); figure.append(chart); if (open) pins();
+  }).catch((e) => console.warn(world, e.message));
+  const unit = () => box[2] / (chart.clientWidth || 400); // meters to a pixel of it
+  const middle = (h) => h.pin || (h.at ? [h.at[0], h.at[2]] : [h.path[h.path.length >> 1][0], h.path[h.path.length >> 1][2]]);
+  // The pins. Each short name goes to the side of its pin where it overlaps the least
+  function pins() {
+    if (!chart || figure.hidden || !figure.clientWidth) return;
+    const u = unit(), focus = document.activeElement?.closest?.(".wp-pin")?.dataset.spot; layer.replaceChildren();
+    const all = [...(open === "assets" ? [] : hotspots.map((h) => ({ h, at: middle(h), short: h.short, kind: h.kind }))), ...added().map((h) => ({ h, at: [h.at[0], h.at[2]], short: h.short, kind: "asset" }))];
+    const taken = all.map((p) => [p.at[0] / u - 6, p.at[1] / u - 6, 12, 12]), L = box[0] / u, T = box[1] / u, R = L + box[2] / u, B = T + box[3] / u;
+    const over = (a, b) => max(0, min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])) * max(0, min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]));
+    for (const p of all) {
+      const g = el("g", { class: "wp-pin " + p.kind, tabindex: 0, role: "button", transform: `translate(${p.at[0]} ${p.at[1]}) scale(${u})`, "aria-label": p.h.name }); g.dataset.spot = p.h.name; p.g = g;
+      g.innerHTML = `<title>${esc(p.h.name)}</title><circle class="hit" r="13"/>${p.kind === "through" ? '<path class="dot" d="M0-6.4 6.4 0 0 6.4-6.4 0z"/>' : '<circle class="dot" r="5"/>'}<text>${esc(p.short)}</text>`;
+      goes(g, p.h.name); lights(g, p.h.name); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (e.shiftKey) jump(p.h.name); else go(p.h.name); } });
+      if (p.kind === "asset") drags(g, p.h);
+      layer.append(g);
+      if (p.kind === "asset") { g.dataset.key = p.h.key; }
+    }
+    for (const p of all) {
+      const t = p.g.querySelector("text"), w = t.getComputedTextLength?.() || p.short.length * 6, x = p.at[0] / u, y = p.at[1] / u; let best = null, least = 1e9;
+      for (const [dx, dy, a] of [[9, 4, 0], [-9, 4, 1], [0, -10, .5], [0, 18, .5], [8, -7, 0], [8, 15, 0], [-8, -7, 1], [-8, 15, 1]]) {
+        const r = [x + dx - w * a - 1, y + dy - 10, w + 2, 13]; let c = 0; for (const q of taken) c += over(r, q);
+        c += (max(0, L + 3 - r[0]) + max(0, r[0] + r[2] - R + 3)) * 30 + (max(0, T + 3 - r[1]) + max(0, r[1] + r[3] - B + 3)) * 30;
+        if (c < least - .5) { least = c; best = [dx, dy, a, r]; }
+      }
+      taken.push(best[3]); t.setAttribute("x", best[0]); t.setAttribute("y", best[1]); t.setAttribute("text-anchor", ["start", "middle", "end"][best[2] * 2]);
+      if (p.h.name === focus) p.g.focus();
+    }
+    track();
+  }
+  const planAt = (e) => { const r = chart.getBoundingClientRect(), u = box[2] / r.width; return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom ? null : [box[0] + (e.clientX - r.left) * u, box[1] + (e.clientY - r.top) * u]; };
+  function drags(g, a) { // an added thing's pin, moved to another place
+    let from = null; g.dragged = false;
+    g.addEventListener("pointerdown", (e) => { from = [e.clientX, e.clientY]; g.dragged = false; g.setPointerCapture(e.pointerId); });
+    g.addEventListener("pointermove", (e) => { if (!from || hypot(e.clientX - from[0], e.clientY - from[1]) < 5 && !g.dragged) return; g.dragged = true; const p = planAt(e); if (p) g.setAttribute("transform", `translate(${p[0]} ${p[1]}) scale(${unit()})`); });
+    const end = (e) => { if (!from) return; from = null; if (!g.dragged) return; const p = e.type === "pointerup" && planAt(e); if (!p || !assets.move(a.key, p[0], p[1])) { if (p) say(`There's no room for ${a.name} there`); pins(); } else draw(); setTimeout(() => { g.dragged = false; }); };
+    g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
+  }
+  function track() { // where the camera is, where it's flying to, and where things that move are
+    if (!open || open === "commands") return;
+    const now = flight.on && flight.hotspot?.name;
+    for (const x of panel.querySelectorAll("[data-spot]")) x.classList.toggle("now", x.dataset.spot === now);
+    if (!chart) return;
+    const [x, , z, yaw] = camera(), u = unit();
+    eye.setAttribute("transform", `translate(${x.toFixed(2)} ${z.toFixed(2)}) rotate(${(yaw * 57.2958).toFixed(1)}) scale(${u.toFixed(4)})`);
+    for (const g of layer.querySelectorAll("[data-key]")) { const a = !g.dragged && assets.find(g.dataset.key); if (a?.moves) g.setAttribute("transform", `translate(${a.at[0].toFixed(2)} ${a.at[2].toFixed(2)}) scale(${u})`); }
+  }
+
+  // ---- Things to add
+  let pick = null, pickBox = null, sure = 0;
+  function drawAssets() {
+    const was = pickBox && !pickBox.hidden; side.replaceChildren(); sure = 0;
+    const hint = document.createElement("p"); hint.className = "wp-hint"; hint.textContent = "Add puts it in view. Or drag one onto the floorplan, and drag its pin to move it."; side.append(hint);
+    const cards = document.createElement("div"); cards.className = "wp-cards"; side.append(cards);
+    for (const k of assets.kinds) {
+      const c = document.createElement("div"), n = assets.placed().filter((a) => a.id === k.id).length; c.className = "wp-card"; c.title = cap(k.says || k.name);
+      c.innerHTML = `<div class="wp-art">${assets.drawing(k.id)}</div><b>${esc(k.name)}</b><span>${n ? n + " added" : ""}</span><button type="button" ${n >= k.max ? "disabled" : ""}>Add</button>`;
+      c.querySelector("button").addEventListener("click", () => { const a = assets.add(k.id); say(a ? `${a.name} added` : `There's no room for a ${k.name.toLowerCase()} in view. Turn or move, or drag it onto the floorplan`); draw(); });
+      dragCard(c, k); cards.append(c);
+    }
+    const list = assets.placed(), off = list.filter((a) => !a.on);
+    pick = document.createElement("div"); pick.className = "wp-pick";
+    pick.innerHTML = `<button type="button" class="wp-select" aria-expanded="false" aria-controls="wp-checks" ${list.length ? "" : "disabled"}>${list.length ? `${list.length - off.length} of ${list.length} added ${list.length > 1 ? "assets" : "asset"} shown` : "Nothing added yet"}</button><div id="wp-checks" role="group" aria-label="Added assets" hidden></div>`;
+    side.append(pick); pickBox = pick.querySelector("#wp-checks");
+    pick.querySelector(".wp-select").addEventListener("click", () => togglePick(pickBox.hidden));
+    for (const a of list) {
+      const row = document.createElement("div"); row.className = "wp-check"; row.dataset.spot = a.name;
+      row.innerHTML = `<input type="checkbox" id="wp-${a.key}" ${a.on ? "checked" : ""} aria-label="Show ${esc(a.name)}"><button type="button" title="Fly to it, or double-click to jump" ${a.on ? "" : "disabled"}>${esc(a.name)}</button>`;
+      row.firstChild.addEventListener("change", (e) => { assets.set(a.key, e.target.checked); draw(); pickBox.querySelector(`#wp-${a.key}`)?.focus(); });
+      goes(row.lastChild, a.name); lights(row, a.name); pickBox.append(row);
+    }
+    const foot = document.createElement("div"); foot.className = "wp-foot"; pickBox.append(foot);
+    foot.innerHTML = `<button type="button" ${off.length ? "" : "disabled"} title="Removes the unchecked ones for good">Remove${off.length ? " " + off.length : ""}</button><button type="button">Remove all</button>`;
+    foot.firstChild.addEventListener("click", () => { assets.removeUnchecked(); draw(); });
+    foot.lastChild.addEventListener("click", (e) => { if (!sure) { sure = 1; e.target.textContent = `Remove all ${list.length}?`; e.target.classList.add("sure"); setTimeout(() => { if (sure && e.target.isConnected) { sure = 0; e.target.textContent = "Remove all"; e.target.classList.remove("sure"); } }, 4000); return; } assets.removeAll(); draw(); });
+    if (was && list.length) togglePick(true);
+  }
+  function togglePick(on) { pickBox.hidden = !on; const b = pick.querySelector(".wp-select"); b.setAttribute("aria-expanded", String(on)); if (!on && pickBox.contains(document.activeElement)) b.focus(); if (on) pick.scrollIntoView({ block: "nearest" }); }
+  function dragCard(card, k) {
+    let from = null, ghost = null;
+    const art = card.querySelector(".wp-art");
+    art.addEventListener("pointerdown", (e) => { if (assets.placed().filter((a) => a.id === k.id).length >= k.max) return; from = [e.clientX, e.clientY]; art.setPointerCapture(e.pointerId); e.preventDefault(); });
+    art.addEventListener("pointermove", (e) => { if (!from) return; if (!ghost && hypot(e.clientX - from[0], e.clientY - from[1]) > 6) { ghost = document.createElement("div"); ghost.className = "wp-ghost"; ghost.innerHTML = art.innerHTML; panel.append(ghost); } if (ghost) { ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px"; } });
+    const end = (e) => { if (!from) return; from = null; if (!ghost) return; ghost.remove(); ghost = null; const p = e.type === "pointerup" && chart && planAt(e); if (!p) return; const a = assets.add(k.id, p); say(a ? `${a.name} added` : `There's no room for a ${k.name.toLowerCase()} there`); draw(); };
+    art.addEventListener("pointerup", end); art.addEventListener("pointercancel", end);
+  }
+
+  // ---- This page's commands
+  const tools = new Map();
+  function tool(t, label, lists = {}) { // lists: what to suggest for a text field, as functions by its name
+    window.registerPageTool?.(t);
+    tools.set(t.name, { t, lists, label: label || cap(t.name.replace(world + "_", "").replace(/_/g, " ")) });
+    if (open === "commands") drawCommands();
+  }
+  function drawCommands() {
+    side.replaceChildren();
+    const hint = document.createElement("p"); hint.className = "wp-hint"; hint.textContent = "Claude can run these too: ask by voice, or from a browser agent that reads the page's MCP tools."; side.append(hint);
+    for (const { t, label, lists } of tools.values()) {
+      const box = document.createElement("article"); box.className = "wp-command";
+      box.innerHTML = `<h3>${esc(label)} <code>${esc(t.name)}</code></h3><div class="wp-run"></div><p class="wp-out" role="status"></p><details><summary>About</summary><p>${esc(t.description)}</p></details>`;
+      const out = box.querySelector(".wp-out"), run_ = box.querySelector(".wp-run");
+      const run = async (input) => { try { out.classList.remove("bad"); const r = await t.execute(input); out.textContent = typeof r === "string" ? r : JSON.stringify(r); } catch (e) { out.classList.add("bad"); out.textContent = e.message; } };
+      controls(run_, t.inputSchema || {}, run, lists); side.append(box);
+    }
+  }
+  // Controls from a tool's inputSchema. A single choice, number or switch runs as it's changed
+  function controls(into, schema, run, lists) {
+    const props = Object.entries(schema.properties || {}), need = schema.required || [], button = (text, go) => { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.addEventListener("click", go); return b; };
+    if (props.length === 1) {
+      const [k, p] = props[0];
+      if (p.enum && p.enum.length <= 12) { for (const x of p.enum) into.append(button(cap(String(x).replace(/-/g, " ")), () => run({ [k]: x }))); return; }
+      if (p.type === "boolean") { into.append(button("On", () => run({ [k]: true })), button("Off", () => run({ [k]: false }))); return; }
+      if (p.type === "number" && p.minimum != null && p.maximum != null) {
+        const r = document.createElement("input"), o = document.createElement("output"); Object.assign(r, { type: "range", min: p.minimum, max: p.maximum, step: p.maximum - p.minimum > 20 ? 1 : .1 }); r.setAttribute("aria-label", k); r.value = p.default ?? (p.minimum + p.maximum) / 2; o.textContent = r.value;
+        r.addEventListener("input", () => { o.textContent = r.value; run({ [k]: Number(r.value) }); }); into.append(r, o); return;
+      }
+    }
+    const fields = props.map(([k, p]) => {
+      const l = document.createElement("label"); l.append(cap(k.replace(/_/g, " ")) + " "); let f;
+      const choices = lists[k]?.() || p.enum || (p.type === "boolean" ? ["On", "Off"] : null);
+      if (choices) { f = document.createElement("select"); f.innerHTML = (need.includes(k) ? "" : "<option></option>") + choices.map((x) => `<option>${esc(x)}</option>`).join(""); }
+      else { f = document.createElement("input"); f.type = p.type === "number" ? "number" : "text"; if (p.type === "number") { f.min = p.minimum ?? ""; f.max = p.maximum ?? ""; f.step = "any"; } }
+      l.append(f); into.append(l); return [k, p, f];
+    });
+    into.append(button("Run", () => { const input = {}; for (const [k, p, f] of fields) { if (f.value !== "") input[k] = p.type === "number" ? Number(f.value) : p.type === "boolean" ? f.value === "On" : f.value; } run(input); }));
+  }
+  return { tool, show, hide, say, refresh() { if (open) draw(); }, get open() { return open; } };
+}

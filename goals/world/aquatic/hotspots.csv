@@ -1,0 +1,17 @@
+# Where the fly-through goes in this world, and what's on its floorplan. The fields are explained in ../README.md.
+name,short,kind,x,y,z,pass,distance,height,range,tilt,speed,weight,path,ways,look,center,pin,says
+Whale's tail,Whale tail,to,-5,-34,-4,around,19,0,55,,0.8,1.5,,,,,,a stone sculpture of a whale's tail among the kelp
+Sunken ship,Ship,to,59.5,-26,6,west,19,-2,60,,0.8,1.5,,,,,,"a sunken ship, with fish and rays of light"
+Ship from above,Ship deck,to,59.5,-24,0,over,15,,50,60,0.8,,,,,,68 -12,
+Kelp forest,Kelp,to,-13,-22,-104,west,18,-10,60,,0.8,1.2,,,,,,a kelp forest reaching for the light
+Barrel sponges,Sponges,to,-60,-34,8,east,11,,40,45,0.7,,,,,,,barrel sponges and coral on a canyon ledge
+Floating boulders,Boulders,to,10,-13,-88,south,24,-8,60,,,,,,,,,boulders floating above tall kelp and a magenta seabed
+Rock opening,Opening,to,1,-28,100,north,24,-4,60,,0.8,1.2,,,,,,"a rock opening with purple leaves, coral and a school of fish"
+Manta rays,Mantas,to,1,-28,3.5,around,12,,55,,,1.2,,,,,,manta rays circling in the light
+Canyon of fish,Fish,to,8,-30,-70,around,16,,50,,0.8,,,,,,,a school of fish turning together
+Light from the surface,Surface,to,20,-8,-20,over,4,-6,60,,,0.6,,,,,,the water's surface from below
+Kelp lanes,Kelp lanes,through,,,,,,,,,0.8,1.2,12 -38 -62; 4 -37 -66; -4 -36.5 -70; -10 -36.5 -77; -16 -37 -84; -23 -37.5 -88; -29 -38 -90,,,,-16 -84,between the kelp's stems
+West canyon,W canyon,through,,,,,,,,,0.9,1.3,-41 -38 -70; -47 -38 -60; -53 -38 -50; -56 -38 -39; -58 -38 -28; -57 -38 -19; -57 -38 -10; -59 -38 0; -60 -38 10; -56 -37.5 23; -52 -37 36,,,,-57 -38,down the canyon along its ledges of coral
+South canyon,S canyon,through,,,,,,,,,0.9,,-52 -37 36; -42 -37.5 40; -32 -38 43; -22 -38 43; -14 -38.5 44; -6 -39.2 44.5; 0 -40 48; 3 -40.6 53,,,,-28 42,
+Past the hull,Hull,through,,,,,,,,,0.8,1.2,38 -38 46; 45 -38.5 41; 50 -39 35; 53 -38 27; 55 -37.5 20; 57 -36 8; 58 -34 -12; 55 -32 -28; 50 -30 -44,,60 -22 4,,50 33,along the sunken ship's hull
+Purple leaves,Leaves,through,,,,,,,,,0.8,,3 -40.6 53; 3 -41 62; 3.5 -40 69; 4 -38.5 76; 4 -36 86,,,,4 74,over the purple leaves

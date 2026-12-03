@@ -1,7 +1,6 @@
 /* A fly-through for a 3D world page (groundwater/world.js), and its controls, #flyThru (flythru.css): Direction, Speed and
    Zoom, which apply as the pointer moves over them, with no click.
-   Where it goes is the world's own list of hotspots, a hotspots.yaml beside its page (groundwater/hotspots.yaml explains the
-   fields): places it flies to with the camera on them, and places it flies through. It takes them in a random order, by ways
+   Where it goes is the world's own list of hotspots, a hotspots.csv beside its page (README.md explains the fields): places it flies to with the camera on them, and places it flies through. It takes them in a random order, by ways
    that differ on each load and each time, and makes a random choice among the open ways when something is ahead.
    The camera doesn't have to look the way it flies: it keeps a hotspot in view while passing it, and turns from a surface
    that's close in front toward what's open, so it faces along a wall it passes and not at it. Only a person's own steering
@@ -17,27 +16,39 @@
      escape    called when there's no way on
      changed   called when the flight starts or stops
      sees      called with a hotspot when the camera turns to it, or it's flown into
+     leap      called with a point and where to look from it, to put the camera there at once (jump)
    map(hotspots) comes first: it joins the hotspots and the points at random where it's clear between them, and returns the
-   names of hotspots it has no way to. loadHotspots(url) reads the list. */
+   names of hotspots it has no way to. loadHotspots(url) reads the list. add(hotspot) and remove(name) change it later (what
+   assets.js places), and recheck() takes out the ways something new is on, or brings them back. A hotspot with moves: true
+   has an at that the world keeps up to date. */
+
+import { loadCsv, hotspotsFrom } from "./csv.js";
 
 const { sin, cos, abs, min, max, exp, hypot, random, PI } = Math;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI));
 const CRUISE = 6.5, FAR = 46, WAYS = 36, SEE = 32; // meters per second, how far ways are looked along, ways tried, how far in view is open enough
+const USUAL = { kind: "to", distance: 14, height: 0, range: 60, speed: 1, weight: 1, tilt: 32 };
 const SPEED = [-1, 3], ZOOM = [.7, 4];
 // The directions the view is tried in, off the one it wants: turned, and tilted
 const TURNS = [0, .4, -.4, .8, -.8, 1.25, -1.25, 1.75, -1.75], TILTS = [0, .3, -.3];
 const SIDES = { north: [0, 0, -1], south: [0, 0, 1], east: [1, 0, 0], west: [-1, 0, 0], over: [0, 1, 0], under: [0, -1, 0] };
 
-// The hotspots of a world, from its .yaml file, read with localsite's YAML parser (loaded if needed)
-export async function loadHotspots(url) {
-  if (!window.YAML?.parse) await new Promise((ok, no) => { const s = document.createElement("script"); s.src = "/localsite/js/yaml.js"; s.onload = ok; s.onerror = () => no(new Error("Can't load " + s.src)); document.head.append(s); });
-  const r = await fetch(url, { cache: "no-cache" });
-  if (!r.ok) throw new Error(`${r.status} ${url}`);
-  return window.YAML.parse(await r.text())?.hotspots || [];
+// The hotspots of a world, from its .csv file
+export const loadHotspots = async (url) => hotspotsFrom(await loadCsv(url));
+
+/** Moves a point toward the middle of its passage, if it's in one */
+export function center(field, p) {
+  for (let i = 0; i < 24; i++) {
+    const d = field(...p); if (d > 3.5) break;
+    const e = .7, x = field(p[0] + e, p[1], p[2]) - field(p[0] - e, p[1], p[2]), y = field(p[0], p[1] + e, p[2]) - field(p[0], p[1] - e, p[2]), z = field(p[0], p[1], p[2] + e) - field(p[0], p[1], p[2] - e), l = hypot(x, y, z) || 1;
+    const q = [p[0] + x / l * .35, p[1] + y / l * .35, p[2] + z / l * .35]; if (field(...q) <= d + .01) break;
+    p[0] = q[0]; p[1] = q[1]; p[2] = q[2];
+  }
+  return p;
 }
 
-export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees }) {
+export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees, leap }) {
   let on = false, speed = 1, zoom = 1, zoomNow = 1, steerX = 0, steerY = 0, v = 0, turnRate = 0, tiltRate = 0, seeTurn = 0, seeTilt = 0;
   let ty = 0, tp = 0, toYaw = 0, toPitch = 0, seeYaw = 0, seePitch = 0; // the way it flies, is turning to fly, and is turning to look
   let look = 0, see = 0, wander = 0, held = 0, ahead = FAR, room = 12, place = -1, must = 0, since = 0, ox = 0, oy = 0, oz = 0, stuck = 0, hot = -1, inHot = false, told = -1;
@@ -75,7 +86,8 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees 
     for (let s = 0; s <= l;) { const d = field(a[0] + dx * s / l, a[1] + dy * s / l, a[2] + dz * s / l); if (d < least) return 0; if (d < c) c = d; s += clamp(d * .6, .4, 5); }
     return c;
   }
-  const node = (p) => { nodes.push(p); links.push([]); tolls.push([]); cost.push(0); from.push(0); done.push(0); return nodes.length - 1; };
+  const free = []; // nodes that nothing uses any more
+  const node = (p) => { if (free.length) { const i = free.pop(); nodes[i] = p; return i; } nodes.push(p); links.push([]); tolls.push([]); cost.push(0); from.push(0); done.push(0); return nodes.length - 1; };
   const join = (i, k, c) => { if (links[i].includes(k)) return; const a = nodes[i], b = nodes[k], l = hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * (1 + 6 / max(c, .7) ** 2); links[i].push(k); tolls[i].push(l); links[k].push(i); tolls[k].push(l); };
   const lift = (p) => { for (let i = 0; i < 16 && field(...p) < 2; i++) p[1] += .6; return field(...p) >= 1.4 ? p : null; }; // a point too near the ground goes up
   // A hotspot's points, from its guidance
@@ -87,9 +99,49 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees 
     const l = hypot(...d) || 1, flat = hypot(d[0], d[2]), t = random() * PI * 2, c = flat > .1 ? [-d[2] / flat, d[0] / flat] : [cos(t), sin(t)], m = [0, 1, 2].map((k) => a[k] + d[k] / l * far + (k === 1 ? up : 0));
     return [-.8, 0, .8].map((q) => [m[0] + c[0] * q * far, m[1], m[2] + c[1] * q * far]).map((p) => (words.includes("under") ? (field(...p) > 1.2 ? p : null) : lift(p))).filter(Boolean); // along that side of it
   }
+  const asSpot = (h) => { for (const [k, v] of Object.entries(USUAL)) if (h[k] === undefined) h[k] = v; h.visits = 0; return h; };
+  const usable = (h) => (h.kind === "through" ? h.path?.length > 1 : h.at);
+  const unlink = (i) => { for (const k of links[i]) { const q = links[k].indexOf(i); if (q >= 0) { links[k].splice(q, 1); tolls[k].splice(q, 1); } } links[i].length = tolls[i].length = 0; };
+  // Joins a node to those in sight of it, except the ones among its own hotspot's that it's told to leave out
+  function weave(i) {
+    const a = nodes[i], wide = field(...a) > 3.6; let n = 0;
+    for (let k = 0; k < nodes.length; k++) {
+      if (k === i || free.includes(k)) continue;
+      const b = nodes[k], far = hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), c = far < .8 || far > 40 ? 0 : between(a, b, far < 5 ? .8 : wide && field(...b) > 3.6 ? 2.2 : .95);
+      if (c) { join(i, k, c); n++; }
+    }
+    return n;
+  }
+  function add(h) {
+    remove(h.name); asSpot(h);
+    if (!usable(h) || !nodes.length) return false;
+    h.stops = []; for (const p of pointsOf(h)) { const i = node(p); if (weave(i)) h.stops.push(i); else { unlink(i); free.push(i); } }
+    if (!h.stops.length) return false;
+    spots.push(h); return true;
+  }
+  function remove(name) {
+    const i = spots.findIndex((h) => h.name === name); if (i < 0) return;
+    for (const n of spots[i].stops) { unlink(n); free.push(n); }
+    spots.splice(i, 1); if (hot >= 0 || place >= 0) drop(); wander = min(wander, 1.5);
+    last = last === i ? -1 : last > i ? last - 1 : last; told = -1;
+  }
+  // Where something that moves is now
+  function follow(h) { for (const n of h.stops) { unlink(n); free.push(n); } h.stops = []; for (const p of pointsOf(h)) { const i = node(p); if (weave(i)) h.stops.push(i); else { unlink(i); free.push(i); } } return h.stops.length > 0; }
+  // After something solid is put somewhere (within r of p) or taken away: the ways it's on are dropped, and those it was on come back
+  const cuts = [];
+  function recheck(p, r) {
+    for (let q = cuts.length - 1; q >= 0; q--) { const [i, k] = cuts[q]; if (free.includes(i) || free.includes(k)) { cuts.splice(q, 1); continue; } const c = between(nodes[i], nodes[k], .8); if (c) { join(i, k, c); cuts.splice(q, 1); } }
+    for (let i = 0; i < nodes.length; i++) for (let q = links[i].length - 1; q >= 0; q--) {
+      const k = links[i][q]; if (k > i) continue;
+      const a = nodes[i], b = nodes[k], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], t = clamp(((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / (l2 || 1), 0, 1);
+      if (hypot(a[0] + d[0] * t - p[0], a[1] + d[1] * t - p[1], a[2] + d[2] * t - p[2]) > r + 2 || between(a, b, .8)) continue;
+      cuts.push([i, k]); links[i].splice(q, 1); tolls[i].splice(q, 1); const z = links[k].indexOf(i); if (z >= 0) { links[k].splice(z, 1); tolls[k].splice(z, 1); }
+    }
+    if (place >= 0) drop();
+  }
   function map(list = []) {
-    nodes.length = links.length = tolls.length = 0; const lost = [];
-    spots = list.filter((h) => h.kind === "through" ? h.path?.length > 1 : h.at).map((h) => ({ kind: "to", distance: 14, height: 0, range: 60, speed: 1, weight: 1, tilt: 32, ...h, visits: 0 }));
+    nodes.length = links.length = tolls.length = free.length = 0; const lost = [];
+    spots = list.filter(usable).map(asSpot);
     for (const h of spots) h.stops = pointsOf(h).map((p) => node(p));
     const own = nodes.length;
     for (let i = 0; sample && i < 320; i++) { const p = sample(i); if (p) node(p); }
@@ -116,10 +168,14 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees 
       for (let q = 0; q < links[b].length; q++) { const n = links[b][q], c = cost[b] + tolls[b][q] * (.5 + random() * 1.5); if (c < cost[n]) { cost[n] = c; from[n] = b; } }
     }
   }
+  function nearest() {
+    let near = -1, least = 1e9;
+    for (let i = 0; i < nodes.length; i++) { if (!links[i].length) continue; const far = aim(nodes[i]), w = far * (.8 + random() * .4); if (far < 45 && far > 1.2 && w < least && clear(aim.yaw, aim.pitch, far, .8) > far - 1.5) { near = i; least = w; } }
+    return near;
+  }
   // Off to a hotspot (one at random, likelier the less it's been visited) and past or through it
   function leg(want = -1) {
-    let near = -1, least = 1e9;
-    for (let i = 0; i < nodes.length; i++) { const far = aim(nodes[i]), w = far * (.8 + random() * .4); if (far < 45 && far > 1.2 && w < least && clear(aim.yaw, aim.pitch, far, .8) > far - 1.5) { near = i; least = w; } }
+    let near = nearest();
     if (near < 0 || !spots.length) return choose(false);
     ways(near);
     if (want < 0) {
@@ -128,7 +184,9 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees 
       want = spots.findIndex((h, i) => (r -= w(h, i)) < 0);
       if (want < 0) return choose(false);
     }
-    const h = spots[want], stops = h.kind === "to" && h.stops.length > 4 ? h.stops.map((n, i) => h.stops[(i + spin(h)) % h.stops.length]).slice(0, 4) : h.stops.slice();
+    const h = spots[want];
+    if (h.moves) { if (!follow(h)) return choose(false); near = nearest(); if (near < 0) return choose(false); ways(near); }
+    const stops = h.kind === "to" && h.stops.length > 4 ? h.stops.map((n, i) => h.stops[(i + spin(h)) % h.stops.length]).slice(0, 4) : h.stops.slice();
     if (h.kind === "to" ? cost[stops.at(-1)] < cost[stops[0]] : h.ways !== "one" && random() < .5 + (cost[stops.at(-1)] < cost[stops[0]] ? .2 : -.2)) stops.reverse();
     h.visits++; hot = last = want; inHot = false; left = 0; place = -1; must = 0;
     const all = [];
@@ -215,6 +273,7 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees 
         else if (wander < 0) leg();
         // no progress: any way out, then somewhere else
         since += .12;
+        if (hot >= 0 && spots[hot].moves && !left && since > 3 && aim(spots[hot].at) > spots[hot].distance * 3) leg(hot);
         if (since > 4) { if (hypot(cam.x - ox, cam.y - oy, cam.z - oz) < 2.2 * min(1, abs(speed))) { if (++stuck > 2) { stuck = 0; escape?.(); } else choose(true); } else stuck = 0; since = 0; ox = cam.x; oy = cam.y; oz = cam.z; }
       } else { since = 0; ox = cam.x; oy = cam.y; oz = cam.z; }
     }
@@ -304,13 +363,22 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees 
   function setZoom(x) { zoom = abs(x - 1) < .07 ? 1 : round(x); drawZoom(); }
   const drawSpeed = slider("#fly-speed", SPEED, (x) => (x - SPEED[0]) / (SPEED[1] - SPEED[0]), (p) => SPEED[0] + p * (SPEED[1] - SPEED[0]), (x) => (x ? (x < 0 ? "Back " : "") + abs(x).toFixed(1) + "×" : "Stopped"), (x) => setSpeed(x), () => speed, 0, (x, d) => x + d * .2);
   const drawZoom = slider("#fly-zoom", ZOOM, (x) => Math.log(x / ZOOM[0]) / Math.log(ZOOM[1] / ZOOM[0]), (p) => ZOOM[0] * (ZOOM[1] / ZOOM[0]) ** p, (x) => x.toFixed(1) + "×", setZoom, () => zoom, 1, (x, d) => x + d * .2);
+  const find = (name) => spots.find((h) => h.name.toLowerCase() === String(name).toLowerCase());
   let ready = false; drawSpeed(); drawZoom(); show(); ready = true;
 
   place_(fullscreen, panel);
   return {
-    map, start, stop, step, setSpeed, setZoom, panel, openPanel,
+    map, add, remove, recheck, start, stop, step, setSpeed, setZoom, panel, openPanel,
+    /** Puts the camera at a hotspot at once, looking at it. The flight goes on from there. */
+    jump(name) {
+      const h = find(name); if (!h || !leap) return false;
+      if (h.moves) follow(h);
+      if (!h.stops.length) return false;
+      const n = nodes[h.stops[h.kind === "through" ? 0 : h.stops.length >> 1]], to = h.kind === "through" ? nodes[h.stops[1]] : h.at;
+      keep(); leap(n.slice(), to, h); return true;
+    },
     /** Flies to a hotspot by name, or through it. Returns whether there's one. */
-    visit(name) { const i = spots.findIndex((h) => h.name.toLowerCase() === String(name).toLowerCase()); if (i < 0) return false; start(); leg(i); return hot === i; },
+    visit(name) { const h = find(name); if (!h) return false; start(); leg(spots.indexOf(h)); return hot === spots.indexOf(h); },
     /** The person is turning the view: the flight goes on the way they look. */
     hold() { if (on) { held = 1.2; ty = back() ? cam.yaw + PI : cam.yaw; tp = back() ? -cam.pitch : cam.pitch; keep(); wander = max(wander, 2.5); turnRate = tiltRate = seeTurn = seeTilt = 0; seeYaw = cam.yaw; seePitch = cam.pitch; } },
     get on() { return on; }, get zoom() { return zoomNow; }, get speed() { return speed; }, get velocity() { return v; }, get hotspot() { return hot < 0 ? null : spots[hot]; }, get inside() { return inHot; }, get spots() { return spots; }, get travel() { return [ty, tp]; }, nodes, links,

@@ -1,0 +1,26 @@
+# The talk circle on this page (index.html, data-talk on #fullscreen, added by localsite.js initFullscreenTalk), over the
+# underwater world (world.js), where localsite.js agentsLocal() allows Claude's replies. It shows these brief questions one
+# at a time in large type. A tap has the voice widget ask the shown question aloud and listen, and Claude replies as the
+# context below asks. Its page actions aquatic_view and aquatic_sound (world.js) move the camera and turn on the sound.
+
+context: >-
+  I'm talking with you through the conversation circle on the Aquatic Life
+  page, Goal 14 of Project Goals (life below water). Behind it is an
+  imagined underwater world of kelp, coral, manta rays and fish that I can
+  swim through. It asks brief questions about oceans, rivers and the life
+  in them, and it's asking me the question that follows. When I answer,
+  reply in two or three short sentences, linking what I said to life below
+  water and how people care for it. Where a place in the underwater world
+  fits, show it with the aquatic_view action. Then ask one easy follow-up
+  question about what I said.
+
+questions:
+  - text: "Which sea creature would you swim with?"
+  - text: "Would you like to see the sunken ship?"
+  - text: "What water is closest to your home?"
+  - text: "What's your favorite memory of the sea?"
+  - text: "Which fish do people eat where you live?"
+  - text: "What would make your river or beach cleaner?"
+  - text: "How deep would you dare to dive?"
+  - text: "Why do you think kelp forests matter?"
+  - text: "Who in your area looks after the water?"

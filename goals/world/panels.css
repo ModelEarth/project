@@ -1,0 +1,121 @@
+/* The icons in the upper left of a 3D world page and their panel (panels.js): this page's commands, its hotspots beside its
+   floorplan, and things to add to it. The icons look as project/goals/css/goals.css .goals-tabs-icon does. */
+#worldIcons { position: absolute; z-index: 6; top: 18px; left: 16px; display: flex; gap: 8px; transition: left .3s ease; }
+#fullscreen:has(> .talk-circle-dock[data-pos="upper-left"]:not([hidden])) > #worldIcons { left: 76px; }
+.world-icon {
+  display: grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; cursor: pointer; color: #f4f6fb; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .3); background: rgba(10, 12, 20, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.world-icon:hover { background: rgba(10, 12, 20, .72); }
+.world-icon[aria-expanded=true] { border-color: #8fe6ff; color: #8fe6ff; background: rgba(10, 12, 20, .72); }
+.world-icon:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.world-icon svg { width: 20px; height: 20px; }
+/* Out of the way while a panel of localsite's covers the page, or the Earth map the world */
+html:is(.beanPanelOpen, .pagetabsOpen) :is(#worldIcons, #worldPanel), #fullscreen.earthShown > :is(#worldIcons, #worldPanel), html.playMode #worldPanel { display: none; }
+
+#worldPanel {
+  position: absolute; z-index: 110; top: 68px; left: 16px; display: flex; flex-direction: column; box-sizing: border-box; width: min(820px, calc(100% - 32px)); overflow: clip;
+  border: 1px solid rgba(255, 255, 255, .16); border-radius: 19px; background: rgba(10, 14, 22, .84); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #eef4fb;
+  font: 500 13px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; box-shadow: 0 10px 40px #0008;
+}
+#worldPanel[hidden] { display: none; }
+#worldPanel[data-section=commands] { width: min(400px, calc(100% - 32px)); }
+#worldPanel > header { display: flex; align-items: center; justify-content: space-between; flex: none; padding: 10px 10px 6px 18px; }
+#worldPanel h2 { margin: 0; padding: 0; border: 0; color: inherit; font: 650 15px/1.4 inherit; font-size: 15px; font-weight: 650; }
+#worldPanel h3 { margin: 12px 0 4px; padding: 0; border: 0; color: #8fb9cf; font-size: 12px; font-weight: 600; line-height: 1.4; }
+#worldPanel p { margin: 0; }
+#worldPanel button, #worldPanel input, #worldPanel select { font: inherit; color: inherit; }
+#worldPanel button { margin: 0; cursor: pointer; }
+#worldPanel button:disabled { opacity: .45; cursor: default; }
+#worldPanel :focus-visible { outline: 2px solid #8fe6ff; outline-offset: 1px; }
+#worldPanel-close { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; opacity: .75; }
+#worldPanel-close:hover { opacity: 1; background: #ffffff24; }
+#worldPanel-close svg { width: 11px; height: 11px; }
+.wp-body { display: flex; min-height: 0; flex: 1 1 auto; }
+.wp-side { flex: 0 0 236px; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px 18px; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #ffffff40 transparent; }
+#worldPanel[data-section=assets] .wp-side { flex-basis: 268px; }
+#worldPanel[data-section=commands] .wp-side { flex: 1; padding-right: 18px; }
+.wp-hint { color: #a9bccb; font-size: 12px; }
+.wp-say { min-height: 18px; flex: none; padding: 4px 18px 10px; color: #8fe6ff; font-size: 12px; }
+.wp-say:empty { min-height: 0; padding-top: 0; }
+
+/* Hotspots */
+#worldPanel .wp-list { margin: 0 -8px; padding: 0; list-style: none; }
+#worldPanel .wp-list li { margin: 0; padding: 0; list-style: none; }
+#worldPanel .wp-list li::before { content: none; }
+#worldPanel .wp-list button { display: block; width: 100%; padding: 4px 8px; border: 0; border-radius: 8px; background: none; text-align: left; }
+#worldPanel .wp-list button:is(:hover, .lit) { background: #ffffff1f; }
+#worldPanel .wp-list button.now { color: #8fe6ff; background: #4cc9f026; }
+
+/* The floorplan. Its colors are its own variables (floorplan.svg), set here */
+.wp-plan { flex: 1 1 0; min-width: 0; display: grid; place-items: center; margin: 0; padding: 0 16px 4px 4px; }
+.wp-plan[hidden] { display: none; }
+.wp-plan > svg { display: block; width: 100%; max-height: 100%; border-radius: 12px; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; --paper: #10253a; --wall: #dcecf8; --line: #7ea3bd; --faint: #7ea3bd55; --water: #3fa9dd; --room: #0a1826; }
+.wp-pin { cursor: pointer; outline: none; }
+.wp-pin .hit { fill: transparent; }
+.wp-pin .dot { fill: #ffd166; stroke: #10253a; stroke-width: 1.6; }
+.wp-pin.through .dot { fill: #7be0ad; }
+.wp-pin.asset .dot { fill: #ff8fab; }
+.wp-pin text { fill: #f4f8fc; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; paint-order: stroke; stroke: #10253a; stroke-width: 3px; stroke-linejoin: round; }
+.wp-pin:is(:hover, .lit, :focus-visible) .dot { stroke: #fff; stroke-width: 2.4; }
+.wp-pin:is(:hover, .lit, :focus-visible) text { fill: #fff; text-decoration: underline; }
+.wp-pin.now .dot { stroke: #8fe6ff; stroke-width: 3; }
+.wp-pin.now text { fill: #8fe6ff; }
+.wp-eye { pointer-events: none; }
+.wp-eye path { fill: #ffffff30; }
+.wp-eye circle { fill: #fff; stroke: #10253a; stroke-width: 1.6; }
+
+/* Things to add */
+.wp-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.wp-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 6px; padding: 8px; border-radius: 12px; background: #ffffff0f; }
+.wp-card b { font-weight: 600; grid-column: 1; line-height: 1.25; }
+.wp-card span { grid-column: 1; color: #a9bccb; font-size: 11px; min-height: 15px; }
+.wp-card button { grid-column: 2; grid-row: 2 / span 2; padding: 3px 10px; border: 1px solid #ffffff38; border-radius: 12px; background: #ffffff14; }
+#worldPanel .wp-card button:hover:enabled { background: #1f7fb6; border-color: #8fe6ff; }
+.wp-art { grid-column: 1 / -1; display: grid; place-items: center; height: 54px; cursor: grab; touch-action: none; }
+.wp-art svg { width: 92px; height: 50px; pointer-events: none; }
+.wp-ghost { position: fixed; z-index: 5; width: 92px; pointer-events: none; transform: translate(-50%, -50%); }
+.wp-pick { margin-top: 12px; }
+.wp-select { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 7px 12px; border: 1px solid #ffffff38; border-radius: 10px; background: #ffffff10; text-align: left; }
+.wp-select::after { content: ""; width: 7px; height: 7px; margin: -3px 2px 0 8px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+.wp-select[aria-expanded=true]::after { margin-top: 4px; transform: rotate(225deg); }
+#wp-checks { margin-top: 4px; padding: 6px; border: 1px solid #ffffff26; border-radius: 10px; background: #0009; }
+#wp-checks[hidden] { display: none; }
+.wp-check { display: flex; align-items: center; gap: 8px; padding: 2px 6px; border-radius: 7px; }
+.wp-check.lit { background: #ffffff1a; }
+#worldPanel .wp-check input { width: 16px; height: 16px; margin: 0; accent-color: #4cc9f0; cursor: pointer; }
+.wp-check button { flex: 1; min-width: 0; padding: 3px 0; border: 0; background: none; text-align: left; }
+#worldPanel .wp-check.now button { color: #8fe6ff; }
+.wp-foot { display: flex; gap: 6px; margin-top: 6px; padding: 8px 4px 2px; border-top: 1px solid #ffffff22; }
+.wp-foot button { padding: 4px 11px; border: 1px solid #ffffff38; border-radius: 12px; background: #ffffff12; }
+.wp-foot button:hover:enabled { background: #ffffff2c; }
+#worldPanel .wp-foot .sure { border-color: #ff9d9d; background: #8d2b2b; }
+
+/* Commands */
+.wp-command { padding: 2px 0 10px; border-bottom: 1px solid #ffffff1c; }
+.wp-command:last-child { border: 0; }
+#worldPanel .wp-command h3 { color: #eef4fb; font-size: 13px; }
+.wp-command code { padding: 0; background: none; color: #8fb9cf; font: 11px ui-monospace, Menlo, Consolas, monospace; }
+.wp-run { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.wp-run button { padding: 3px 11px; border: 1px solid #ffffff38; border-radius: 12px; background: #ffffff12; }
+#worldPanel .wp-run button:hover { background: #1f7fb6; border-color: #8fe6ff; }
+#worldPanel .wp-run input[type=range] { flex: 1; min-width: 120px; margin: 0; accent-color: #4cc9f0; }
+.wp-run output { min-width: 2.5em; color: #8fe6ff; font-variant-numeric: tabular-nums; }
+.wp-run label { display: flex; align-items: center; gap: 6px; }
+#worldPanel .wp-run :is(select, input[type=text], input[type=number]) { width: auto; max-width: 170px; height: auto; margin: 0; padding: 3px 8px; border: 1px solid #ffffff38; border-radius: 8px; background: #0b1420; }
+.wp-out { margin-top: 5px !important; color: #8fe6ff; font-size: 12px; }
+.wp-out:empty { display: none; }
+.wp-out.bad { color: #ffb3a7; }
+.wp-command details { margin-top: 5px; color: #a9bccb; font-size: 12px; }
+.wp-command summary { cursor: pointer; }
+
+@media (max-width: 720px) {
+  #worldPanel { top: 64px; left: 8px; width: calc(100% - 16px); }
+  #worldPanel[data-section=commands] { width: calc(100% - 16px); }
+  .wp-body { flex-direction: column; overflow-y: auto; }
+  #worldPanel[data-section=hotspots] .wp-plan { order: -1; }
+  .wp-side, #worldPanel[data-section=assets] .wp-side { flex: 0 0 auto; overflow: visible; padding: 8px 14px 12px; }
+  .wp-plan { flex: 0 0 auto; padding: 0 10px; }
+  .wp-plan > svg { max-height: 46vh; }
+  #worldIcons { top: 12px; left: 12px; gap: 6px; }
+}

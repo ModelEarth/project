@@ -1,0 +1,18 @@
+# Where the fly-through goes in this world, and what's on its floorplan. The fields are explained in ../README.md.
+name,short,kind,x,y,z,pass,distance,height,range,tilt,speed,weight,path,ways,look,center,pin,says
+Waterfall,Falls,to,25,15,-25.5,west,34,,85,,0.8,1.5,,,,,,"the river going over the cliff, thinner when the water table is low"
+Waterfall from above,Falls top,to,26,20,-25.5,over west,30,,60,,,,,,,,40 -33,
+Bats,Bats,to,22,16,-3,west,30,2,65,,0.8,,,,,,18 -3,bats streaming out of the cave mouth
+Rainbow,Rainbow,to,6,26,-16,west,62,-12,110,,,1.5,,,,,,"a rainbow in the rain over the plateau, opposite the sun"
+Rain on the plateau,Rain,to,78,36,-50,over south,26,,70,,,,,,,,,"rain soaking into the plateau, on its way to the water table"
+Windmill well,Windmill,to,-29,8,-2.4,around,21,2,45,,,,,,,,,a windmill pumping water up from the aquifer
+Artesian well,Artesian,to,-57,4,-1.2,south,12,3,40,,0.8,,,,,,,"an artesian well, where the water rises on its own"
+Lake,Lake,to,-84,-2,-14,over,11,,60,,,,,,,,,"the spring-fed lake, at the level of the water table"
+Spring,Spring,to,30,1.5,16.5,west,18,4,45,,0.7,,,,,,,"the spring, where an underground river comes out of the cliff"
+Sinkhole from above,Sink rim,to,74,26,-6,over,18,,50,70,0.8,,,,,,70 -20,"the sinkhole, where the cavern's roof fell in"
+Bat cave,Bat cave,through,,,,,,,,,0.9,1.5,8 11 -4; 18 11 -3; 25 11 -3; 31 10 -3; 36 9.5 -3; 41 9 -2; 46 8 -1; 52 7 -3; 60 5 -5; 68 7 -6,,,,46 -3,into the cave the bats come out of
+Underground river,River cave,through,,,,,,,,,0.8,,14 3.5 14; 22 2.5 15.5; 29 1 17; 36 0.5 14; 45 0 10; 51 0 6; 57 1 3; 64 3 -2,,,,45 11,the underground river that feeds the spring
+Sinkhole,Sinkhole,through,,,,,,,,70,0.8,1.2,70 44 8; 74 40 -5; 74 30 -6; 74 18 -6; 70 9 -6,,76 10 -7,,74 -8,the sinkhole and its thin waterfall
+Flooded cavern,Cavern,through,,,,,,,,,,0.7,78 2 -6; 82 -4 -6; 86 -10 -5; 88 -12 -2.5; 89 -13 -2.5; 90.5 -13.5 -2.5; 91.5 -14.5 -2.5; 92 -16 -2.5; 93 -17 -2.5; 93.5 -18.5 -2.5; 94 -18.5 -4; 95.5 -18.5 -4.5; 97.5 -18.5 -4.5; 99.5 -18.5 -4.5; 104 -19 -5; 110 -20 -6; 114 -20 -2,,,,102 -5,"a flooded cavern below the water table, with blind cave fish"
+Under the lake,Underlake,through,,,,,,,,,0.8,,-66 4 -4; -72 -4 -8; -80 -6 -13; -90 -6 -14; -98 -4 -16; -104 4 -18,,,,-98 -22,the lake from below its surface
+Along the stream,Stream,through,,,,,,,,,,,16 3 -19; 4 3 -8; -12 3 2; -23 4 -6,,,false,2 -3,the stream below the waterfall

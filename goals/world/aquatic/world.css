@@ -1,0 +1,64 @@
+/* The underwater world (world.js) in #fullscreen. From Abyssal Garden's <style> (abyssal-garden.html, MIT), scoped to
+   #abyss so it doesn't restyle localsite's header, footer or talk circle. State classes on #abyss: .l loading, .g swimming,
+   .p mouse look (pointer locked), .e couldn't start. */
+#fullscreen { position: relative; overflow: hidden; background: #03131c; }
+/* On touch screens the world takes swipes, so a strip below it stays in view to scroll the page by. */
+@media (pointer: coarse) {
+  html #fullscreen { height: calc(var(--fullscreen-height) - var(--earth-sliders-height, 0px) - var(--earth-browser-bars, 0px) - 64px); }
+}
+/* z-index 0: its own stacking context, under the voice widget's words (1) and the talk circle (101) */
+#abyss {
+  position: absolute; inset: 0; z-index: 0; overflow: hidden;
+  background: radial-gradient(#0b3a4d, #03131c 70%);
+  font: 700 clamp(13px, .7vw + .9vh, 36px)/1.4 system-ui, sans-serif; color: #e8fbff;
+  -webkit-user-select: none; user-select: none;
+}
+#fullscreen.earthShown > #abyss { visibility: hidden; }
+#abyss canvas {
+  position: absolute; width: 100%; height: 100%; touch-action: none; cursor: crosshair;
+  transition: filter 1s, transform 1s, opacity 2s;
+}
+#abyss:not(.g) canvas { filter: blur(1vmax) brightness(.5); transform: scale(1.06); }
+#abyss.l canvas { opacity: 0; }
+#abyss p { margin: 0; }
+/* Loading bar and status, in the lower part, clear of the talk circle */
+#abyss-m {
+  position: absolute; inset: 0; box-sizing: border-box; display: grid; place-content: end center; justify-items: center;
+  padding: 1em 1em 4.5em; text-align: center; pointer-events: none;
+  background: radial-gradient(#03131c00 30%, #03131ccc); transition: opacity .5s, visibility .5s;
+}
+#abyss.g #abyss-m { opacity: 0; visibility: hidden; }
+#abyss-l { width: 27em; max-width: 100%; }
+#abyss-s, #abyss-w { font-size: .8em; letter-spacing: .12em; text-transform: uppercase; }
+#abyss #abyss-w { margin-top: 1.2em; color: #7ff3ff; text-wrap: balance; }
+#abyss-p {
+  height: .5em; margin: .4em 0 1em; overflow: hidden; border-radius: 1em; background: #03131c;
+  box-shadow: 0 0 0 2px #7ff3ff80, 0 0 1.5em #14a9c4;
+}
+#abyss-b {
+  display: block; height: 100%; background: linear-gradient(90deg, #14a9c4, #9ff6ff);
+  transform: scaleX(0); transform-origin: 0; will-change: transform;
+}
+#abyss.e #abyss-p { visibility: hidden; }
+#abyss.e #abyss-s { font-size: 1.1em; letter-spacing: 0; text-transform: none; }
+/* H: stats */
+#abyss-i {
+  position: absolute; top: 80px; right: 16px; margin: 0; text-align: right; padding: 0; border: 0; background: none; color: inherit;
+  font: .8em/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; text-shadow: 0 1px 4px #000; pointer-events: none;
+}
+/* Below the world: how to move, and the credit */
+.abyss-credit { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin: 0; padding: 12px 20px; font-size: 14px; line-height: 1.5; opacity: .85; }
+.abyss-credit a, .abyss-credit a:visited { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.abyss-touch { display: none; }
+@media (pointer: coarse) {
+  .abyss-keys { display: none; }
+  .abyss-touch { display: inline; }
+}
+/* What the fly-through is passing, and the dark between two places */
+#abyss #abyss-caption {
+  position: absolute; bottom: 72px; left: 50%; width: max-content; max-width: 90%; box-sizing: border-box; transform: translateX(-50%); padding: 6px 14px; border-radius: 18px; text-align: center;
+  background: #03131cb0; font-size: 15px; font-weight: 600; opacity: 0; transition: opacity .6s; pointer-events: none;
+}
+#abyss #abyss-caption.on { opacity: 1; }
+#abyss-fade { position: absolute; inset: 0; background: #03131c; opacity: 0; transition: opacity .35s; pointer-events: none; }
+#abyss-fade.on { opacity: 1; }

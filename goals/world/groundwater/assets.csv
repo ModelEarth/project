@@ -1,0 +1,3 @@
+# What can be added to this world. The fields are explained in ../README.md.
+id,name,short,scale,max,keep,moves,distance,says
+log-cabin,Log cabin,Cabin,1,4,ground,false,17,"a log cabin with a lamp in the window and smoke from its chimney"

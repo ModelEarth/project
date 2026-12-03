@@ -31,7 +31,7 @@
 /* The panel: the water table's depth, the viewpoints and switches */
 #gw-panel {
   position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 14px;
-  box-sizing: border-box; width: max-content; max-width: calc(100% - 140px); padding: 8px 14px; border-radius: 16px; background: #0a1519a8; backdrop-filter: blur(6px); font-size: 14px; transition: opacity .4s;
+  box-sizing: border-box; width: max-content; max-width: calc(100% - 330px); padding: 8px 14px; border-radius: 16px; background: #0a1519a8; backdrop-filter: blur(6px); font-size: 14px; transition: opacity .4s;
 }
 #gw-world:not(.g) #gw-panel { opacity: 0; pointer-events: none; }
 #gw-world.p #gw-panel { opacity: .35; }
@@ -45,8 +45,8 @@
 #gw-world button:hover { background: #ffffff2c; }
 #gw-world button[aria-pressed=true] { border-color: #8fe6ff; background: #1f7fb6; }
 #gw-world :focus-visible { outline: 2px solid #8fe6ff; outline-offset: 2px; }
-@media (max-width: 700px) {
-  #gw-panel { max-width: calc(100% - 24px); padding: 6px 10px; gap: 4px 10px; }
+@media (max-width: 720px) {
+  #gw-panel { top: 62px; max-width: calc(100% - 24px); padding: 6px 10px; gap: 4px 10px; }
   #gw-views { display: none; }
 }
 /* Below the world: how to move */

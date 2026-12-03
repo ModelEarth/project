@@ -3,21 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="content-type" content="text/html; charset=UTF-8">
-<title>Data Commons - Aquatic</title>
+<title>Aquatic Life - Project Goals</title>
 <link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<script type="text/javascript" src="https://model.earth/localsite/js/localsite.js?showheader=true"></script>
+<link type="text/css" rel="stylesheet" href="/localsite/css/base.css" id="/localsite/css/base.css" />
+<!-- defaultlook=dark: dark mode unless the visitor has picked Light (localsite.js setSitelook) -->
+<script type="text/javascript" src="/localsite/js/localsite.js?showheader=true&defaultlook=dark"></script>
+
+<!-- The underwater world in #fullscreen (Abyssal Garden, MIT; the original is abyssal-garden.html) -->
+<link rel="stylesheet" href="world.css">
+<link rel="stylesheet" href="../flythru.css">
+<link rel="stylesheet" href="../panels.css">
+<script src="world.js" defer></script>
 
 <script>
 loadMarkdown("index.md", "readmeDiv", "_parent");
 </script>
-
-<style>
-</style>
 </head>
 
 <body>
+
+<!-- #fullscreen (localsite/css/base.css): the window's height below the header. data-talk adds the talk circle over the
+     world (localsite.js initFullscreenTalk). data-words-stay keeps the world in view behind the voice widget's large words. -->
+<div id="fullscreen" data-talk="talk-circle.yaml" data-talk-icon="lower-right">
+  <div id="abyss" class="l" data-words-stay>
+    <canvas id="abyss-c" role="img" aria-label="An underwater world of kelp, coral, fish and a sunken ship, to swim through"></canvas>
+    <div id="abyss-m">
+      <div id="abyss-l">
+        <div id="abyss-p"><i id="abyss-b"></i></div>
+        <p id="abyss-s" role="status">Diving…</p>
+        <p id="abyss-w" hidden>Use Google Chrome for optimal experience</p>
+      </div>
+    </div>
+    <p id="abyss-caption" role="status"></p>
+    <pre id="abyss-i"></pre>
+    <div id="abyss-fade"></div>
+  </div>
+</div>
+<p class="abyss-credit">
+  <span class="abyss-keys">It flies by itself: hover over Direction, Speed and Zoom to change that. Drag to look around, or click for mouse look (Esc to leave it). W A S D swim, Q E down and up, Shift faster, 1–6 viewpoints, F fly-through, M sound, H stats.</span>
+  <span class="abyss-touch">Hold to swim forward and slide to steer. A second finger goes faster.</span>
+  <span><a href="https://github.com/Noniv/abyssal-garden" target="_blank" rel="noopener">Abyssal Garden</a> by Noniv (MIT)</span>
+</p>
 
 <div class="content contentpadding">
   <div id="readmeDiv"></div>

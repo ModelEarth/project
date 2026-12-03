@@ -100,7 +100,7 @@ cutaway, seasons and tour. The camera drifts gently when it's left alone, except
 
 FLY-THROUGH
 It starts with a fly-through (../flythru.js) from a viewpoint at random, except with prefers-reduced-motion. Where it goes is
-this world's hotspots.yaml: places it flies to with the camera on them, and places it flies through, each with guidance (which
+this world's hotspots.csv: places it flies to with the camera on them, and places it flies through, each with guidance (which
 side to pass on, how far, how fast). The order and the ways between differ each time, and it makes a random choice at an
 obstacle. The camera keeps much in view: it faces along a close surface and not at it. #flyThru (Direction, Speed and Zoom,
 applied on hover, and an X) sits over the voice widget's row and hides during a conversation with the voice agent.

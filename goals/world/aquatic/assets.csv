@@ -1,0 +1,10 @@
+# What can be added to this world. The fields are explained in ../README.md.
+id,name,short,scale,max,keep,moves,distance,says
+shark,Shark,Shark,1,4,open,true,9,"a shark, swimming with its tail"
+octopus,Octopus,Octopus,1,4,seabed,true,6,"an octopus, crawling on its arms and jetting away"
+sea-turtle,Sea turtle,Turtle,1,4,open,true,7,"a sea turtle, stroking its flippers"
+dolphin,Dolphin,Dolphin,1,4,open,true,9,"a dolphin, beating its flukes"
+jellyfish,Jellyfish,Jelly,1,6,open,true,6,"a jellyfish, pulsing its bell"
+moray-eel,Moray eel,Eel,1,4,seabed,true,6,"a moray eel, rippling from head to tail"
+whale,Whale,Whale,1,2,open,true,18,"a whale, with slow beats of its flukes"
+crab,Crab,Crab,1,6,seabed,true,4,"a crab, walking sideways"

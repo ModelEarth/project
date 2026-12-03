@@ -150,7 +150,7 @@ fn ray(p:vec3f,d:vec3f,k:f32,m:f32)->f32 { var s=l.o.w*1.2; var r=1.;
 
 // Shared by everything drawn
 export const COMMON = NOISE + /* wgsl */`
-struct U { vp:mat4x4f, eye:vec4f, right:vec4f, up:vec4f, fwd:vec4f, sun:vec4f, res:vec4f, wat:vec4f, cut:vec4f, env:vec4f, vo:vec4f, vs:vec4f, x:vec4f }
+struct U { vp:mat4x4f, eye:vec4f, right:vec4f, up:vec4f, fwd:vec4f, sun:vec4f, res:vec4f, wat:vec4f, cut:vec4f, env:vec4f, vo:vec4f, vs:vec4f, x:vec4f, cab:array<vec4f,4> }
 @group(0) @binding(0) var<uniform> u:U;
 @group(0) @binding(1) var smp:sampler;
 @group(0) @binding(2) var sdfT:texture_3d<f32>;
@@ -272,6 +272,13 @@ fn rock(p:vec3f,n0:vec3f,h:f32,far:bool)->vec4f {
   let lake=ss(1.1,-.7,p.y-max(w,-2.6))*ss(-40.,-52.,p.x); c=mix(c,mix(vec3f(.42,.36,.24),vec3f(.6,.53,.38),b.r),lake*.85);
   let wet=max(rf(p.xz)*l.b,ss(.25,.0,l.g)*.5); c*=mix(1.,.62,wet); sp=max(sp*mix(1.,2.,wet),wet*.5);
   let ao=.62+.38*ss(.3,.62,b.r*.5+a.r*.5);
+  if(!far){ for(var i=0u;i<4u;i++){ // beside a cabin and in its shadow (assets.js)
+    let cb=u.cab[i]; if(cb.y<-900.||abs(p.y-cb.y)>9.||dot(p.xz-cb.xz,p.xz-cb.xz)>900.){continue;} let cc=cos(cb.w); let cs=sin(cb.w); let q=p-cb.xyz; let lp=vec3f(q.x*cc-q.z*cs,q.y,q.x*cs+q.z*cc);
+    let e=vec2f(abs(lp.x)-3.1,abs(lp.z-.9)-3.4); let dd=length(max(e,vec2f(0.)))+min(max(e.x,e.y),0.); c*=mix(.42,1.,ss(-.6,1.7,dd+(b.r-.5)*.5));
+    let sr=vec3f(u.sun.x*cc-u.sun.z*cs,u.sun.y,u.sun.x*cs+u.sun.z*cc); var sh=0.;
+    for(var j=0u;j<2u;j++){ let hb=select(vec3f(3.7,1.6,3.1),vec3f(3.7,1.2,1.3),j==1u); let o2=lp-vec3f(0.,select(1.4,3.6,j==1u),select(.2,0.,j==1u)); let ta=(-hb-o2)/sr; let tb=(hb-o2)/sr; let mn=min(ta,tb); let mx=max(ta,tb); let t1=min(mx.x,min(mx.y,mx.z))-max(max(mn.x,max(mn.y,mn.z)),0.); sh=max(sh,ss(0.,.7,t1)); }
+    c*=1.-.6*sh*l.r; sp*=1.-sh;
+  } }
   var o=shade(c,n,p,sp,ao);
   if(k==3&&l.g<.3){ let s=noi(p*1.7).b*noi(p*2.3+u.eye.xyz*.01).g; o+=vec3f(.7,.9,1.)*ss(.5,.62,s)*.5*u.cut.z; } // mineral sparkle
   return vec4f(o,1.);
@@ -563,6 +570,7 @@ const OFF=vec4f(2.,2.,2.,1.);
   else if(i<200u){ let w=fract(t*(.1+.06*a)+b); let an=c*6.283; p=vec3f(77.4,WT(vec2f(77.,-7.))+.2,-7.)+vec3f(cos(an)*(.5+w*4.)*d,w*5.*a,sin(an)*(.5+w*4.)*d); sz=.5+w*2.2; al=ss(0.,.12,w)*(1.-w)*(1.-w)*.09; }
   else if(i<380u){ let s=f32(i-200u); let w=fract(t*.62+a); let tt=w*1.5; let an=c*6.283; let v0=u.env.w; p=vec3f(-57.,2.9,-1.2)+vec3f(cos(an)*.5*d*tt,v0*tt-4.9*tt*tt,sin(an)*.5*d*tt); sz=.07+.05*b; al=.7*step(1.5,p.y)*step(.4,v0); kind=1.; _=s; }
   else if(i<460u){ let w=fract(t*.9+a); p=vec3f(-27.6+.8*w*.6,2.35-w*w*1.3,-1.9+(c-.5)*.1); sz=.07; al=.7*u.wat.z/1.5; kind=1.; }
+  else if(i>=620u){ let cb=u.cab[(i-620u)/30u]; if(cb.y<-900.){return o;} let w=fract(t*(.085+.02*a)+b); let cc=cos(cb.w); let cs=sin(cb.w); p=cb.xyz+vec3f(-3.42*cc,5.6,3.42*cs)+vec3f(w*w*3.4+sin(t*.6+c*6.283+w*3.)*.35*w,w*6.5,w*1.1+cos(t*.5+d*6.283+w*4.)*.35*w); sz=.18+w*1.25; al=ss(0.,.06,w)*(1.-w)*(1.-w)*.2; } // a cabin's smoke
   else { let w=fract(t*(.35+.3*a)+b); let an=c*6.283; p=vec3f(22.9,.3,-25.6)+vec3f(cos(an)*w*4.5*d-w,(3.+3.5*a)*w*1.4-8.*w*w,sin(an)*w*4.5*d); sz=.05+.06*d; al=.6*(1.-w)*step(.1,p.y)*u.wat.w; kind=1.; }
   if(p.z>u.cut.x){return o;} o.p=p; o.uv=q; let l=lit(p); o.k=vec4f(al,kind,l.r,l.g); o.c=proj(p+(u.right.xyz*q.x+u.up.xyz*q.y)*sz); return o;
 }
