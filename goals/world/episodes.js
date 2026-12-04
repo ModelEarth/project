@@ -1,6 +1,8 @@
 /* The 3D episodes, in order. Each is a goal's story (world.csv's Story column), and its name is the episode's id everywhere:
-   in the world page's hash (world/#story=cave), in the Goals plugin, and in the Episodes tab (panels.js). cave and kelp are
-   this site's own pages (groundwater/, aquatic/); the others are in the Goals plugin only, which the world page shows.
+   in the world page's hash (world/#story=cave), in the Goals plugin, and in the Episodes tab (panels.js). Each has a page of
+   its own here, in its goal's folder: cave and kelp's are made here (groundwater/, aquatic/), and the others show a scene from
+   the Goals plugin (conservation/canopy.js, internet/meridian.js, space/mars.js, written by build-goals.mjs in worlds-plugin).
+   Links to an episode go to its page, except in the Goals plugin, which goes there itself.
 
    loadEpisodes() gives each with its goal: { story, title, goal, name, key, color, icon }, icon being its SVG's URL. */
 import { loadCsv } from "./csv.js";
@@ -8,14 +10,16 @@ import { loadCsv } from "./csv.js";
 export const EPISODES = [
   { story: "cave", title: "Cave on the Edge", page: "groundwater/" },
   { story: "kelp", title: "Kelp Forest", page: "aquatic/" },
-  { story: "canopy", title: "Emerald Canopy" },
-  { story: "meridian", title: "Neon Meridian" },
-  { story: "mars", title: "Mars" },
+  { story: "canopy", title: "Emerald Canopy", page: "conservation/" },
+  { story: "meridian", title: "Neon Meridian", page: "internet/" },
+  { story: "mars", title: "Mars", page: "space/" },
 ];
 
 const at = (path) => new URL(path, import.meta.url).href;
-/** The world page, opened at an episode */
-export const storyUrl = (story) => at(`./#story=${story}`);
+/** An episode's own page, in its goal's folder */
+export const storyUrl = (story) => at(EPISODES.find((e) => e.story === story)?.page || `./#story=${story}`);
+/** The world page (the Goals plugin) at an episode, touring them all from there */
+export const tourUrl = (story) => at(`./#story=${story}&tour=1`);
 
 let loaded = null;
 export function loadEpisodes() {

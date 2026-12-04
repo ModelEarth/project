@@ -1,7 +1,7 @@
 // World goals: from world.csv, a square for each goal with an icon, the icon (world/img/icons/<name>.svg) inlined so the
-// square's style can color it (currentColor), and a checkbox. Each square links to the goal's folder, world/<name>/. Above
-// them (.goals-world-head): the style menu, what's shown, the numbers before the names, and "Visualize". A goal with a story
-// (world.csv's Story: a 3D episode) links to the world page, world/#story=<story>, instead. They can go on any page:
+// square's style can color it (currentColor), and a checkbox. Each square links to the goal's folder, world/<name>/, which
+// for a goal with a story (world.csv's Story: a 3D episode) is its episode's page. Above them (.goals-world-head): the style
+// menu, what's shown, the numbers before the names, and "Visualize". They can go on any page:
 //
 //   <section data-goals-world></section>
 //   <script type="module" src="/project/goals/js/world-goals.js"></script>
@@ -50,8 +50,7 @@ const DISPLAY = {
   grid: { label: "Grid", title: "Show all the goals in a row", next: "row" },
   row: { label: "Row", title: "Show only the goals you've checked", next: "" },
 };
-// Where "Visualize" goes: the episode of the first checked goal with a story, or else the first episode (cave)
-const storyUrl = (story) => at(`world/#story=${story}`);
+// Where "Visualize" goes: the episode of the first checked goal with a story, or else the first episode (cave, groundwater/)
 
 function stored(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ?? fallback; } catch { return fallback; }
@@ -116,9 +115,9 @@ export async function worldGoals(world, { display: own } = {}) {
     rows.title = DISPLAY[display].title;
     rows.setAttribute("aria-pressed", String(!!display));
     style.value = checked.length ? world.dataset.style : "";
-    const story = tiles.find((t) => t.story && checked.includes(t.name))?.story || "cave";
+    const goal = tiles.find((t) => t.story && checked.includes(t.name))?.name || "groundwater";
     go.hidden = !checked.length;
-    go.href = storyUrl(story);
+    go.href = at(`world/${goal}/`);
     let any = false;
     for (const t of tiles) {
       t.box.checked = checked.includes(t.name);
@@ -145,7 +144,7 @@ export async function worldGoals(world, { display: own } = {}) {
     const name = node("span", { class: "goals-world-name" }, node("span", { class: "goals-world-num", text: `${g.Number}. ` }), art.short || g.Goal);
     const box = node("input", { type: "checkbox", "data-goal": art.name });
     const check = node("label", { class: "goals-world-style goals-world-check", title: g.Goal }, node("span", { class: "goals-sr", text: g.Goal }), box);
-    const story = g.Story || "", href = story ? storyUrl(story) : at(`world/${art.name}/`);
+    const story = g.Story || "", href = at(`world/${art.name}/`);
     const tile = node("div", { class: "goals-world-tile" }, node("a", { class: "goals-world-link", href }, square, name), check);
     if (story) tile.dataset.story = story;
     tile.style.setProperty("--goal-color", art.color);

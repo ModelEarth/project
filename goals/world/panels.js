@@ -10,7 +10,7 @@
    worldPanels({ fullscreen, world, title, flight, camera, hotspots, plan, assets, episodes, found }) returns { tool, show, hide, refresh, say }
      world      the folder's name, which starts the names of its tools
      episodes   this world's story (cave, kelp...), for the Episodes tab. Another episode opens the world page at it
-                (world/#story=), or, in the Goals plugin, window.GoalsEpisodes goes there: { list, here, go(story, from),
+                (its folder's page, episodes.js), or, in the Goals plugin, window.GoalsEpisodes goes there: { list, here, go(story, from),
                 tour: { on, set(on) }, attach({ panels, flight, world }) }. Without it there's no Episodes tab.
      flight     flythru.js
      camera     () => [x, y, z, yaw]
@@ -236,12 +236,11 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     const box = sw.firstChild; box.checked = !!tour?.on;
     box.addEventListener("change", () => {
       if (tour) { tour.set(box.checked); return; }
-      if (box.checked) location.href = storyPage(here) + "&tour=1"; // the world page tours them
+      if (box.checked) import("./episodes.js").then((m) => { location.href = m.tourUrl(here); }); // the world page tours them
     });
     side.append(sw);
   }
-  const storyPage = (story) => new URL(`./#story=${story}`, import.meta.url).href;
-  function goEpisode(story, from) { if (host?.go) host.go(story, from); else location.href = storyPage(story); }
+  function goEpisode(story, from) { if (host?.go) host.go(story, from); else import("./episodes.js").then((m) => { location.href = m.storyUrl(story); }); }
 
   // ---- This page's commands
   const tools = new Map();

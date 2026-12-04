@@ -9,7 +9,7 @@ Each world (`groundwater/`, `aquatic/`) is a page with its own renderer. What th
 | `panels.js`, `panels.css` | The three icons in the upper left (Episodes, Interaction and Goals; Hotspots; Assets) and their panel |
 | `assets.js` | Things people add, kept in their browser (`localStorage`), and the fly and asset commands |
 | `found.js` | Things a world places that lead to another episode (`found.csv`), and their card |
-| `episodes.js` | The episodes in order, each a goal's story, and the world page's address for one |
+| `episodes.js` | The episodes in order, each a goal's story, and its page (its goal's folder) |
 | `csv.js` | Reads the .csv files |
 | `floorplan.js` | Draws `floorplan.svg` from a world, when it's run by hand |
 
@@ -21,14 +21,19 @@ Coordinates are meters: x is east, y is up and z is south. In a page's console, 
 
 ## Episodes and the world page
 
-A goal with a story (the Story column of `../world.csv`) is an episode: a 3D world. There are five, in `episodes.js`'s order:
-cave (`groundwater/`), kelp (`aquatic/`), and canopy, meridian and mars, which are in the Goals plugin only. That plugin is
-`goals-plugin.js`, made by `build-goals.mjs` in the worlds-plugin repo, and this folder's `index.html` shows it:
-`/project/goals/world/#story=kelp` opens that episode, and `&tour=1` tours them all from there. In the goals menu
-(`../js/world-goals.js`), a goal with a story links there.
+A goal with a story (the Story column of `../world.csv`) is an episode: a 3D world. There are five, in `episodes.js`'s order,
+each with a page in its goal's folder: cave (`groundwater/`), kelp (`aquatic/`), canopy (`conservation/`), meridian
+(`internet/`) and mars (`space/`). The last three are scenes from the Goals plugin, each on its own: `canopy.js`,
+`meridian.js` and `mars.js` in their folders, with `goals-ring.js` here, all written by `build-goals.mjs` in the worlds-plugin
+repo. Their `index.html` shows the scene in `#fullscreen`, and their `index.md` isn't loaded.
 
-`worldPanels({ ..., episodes: "cave" })` adds the Episodes tab: the five, and a link to each on the world page. In the plugin,
-`window.GoalsEpisodes` goes there instead, without leaving the page.
+The plugin itself is `goals-plugin.js`, made by the same build, and this folder's `index.html` shows it:
+`/project/goals/world/#story=kelp` opens that episode, and `&tour=1` tours them all from there.
+
+Off the plugin, links to an episode go to its page: the goals menu's squares (`../js/world-goals.js`, each to its goal's
+folder), the Episodes tab (`worldPanels({ ..., episodes: "cave" })`), found things, and in a scene's page the [ and ] keys too.
+"Tour all episodes" goes to the world page, which tours them. In the plugin, `window.GoalsEpisodes` goes to the episode
+without leaving the page, and knows an episode's folder in a link.
 
 ## hotspots.csv
 

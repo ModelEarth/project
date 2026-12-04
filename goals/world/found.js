@@ -1,7 +1,7 @@
 /* Found things: placed by a world, not by a person, and each a way to another episode. A world's found.csv lists them (its
    fields are in README.md). They're always there, can't be moved or removed, and aren't kept in the browser. Each is a
    hotspot of the fly-through, listed under Found in the hotspots panel (panels.js), and when the camera comes up to one, or
-   flies to it, a card says what it is and links to its episode: the world page at #story= (episodes.js). In the Goals
+   flies to it, a card says what it is and links to its episode: its own page (episodes.js). In the Goals
    plugin, that link goes to the episode there instead.
 
    worldFound({ world, url, flight, field, camera, fullscreen }) returns a promise of { list, mesh, triangles }
