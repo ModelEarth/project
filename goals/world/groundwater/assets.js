@@ -105,4 +105,16 @@ struct V { @builtin(position) c:vec4f, @location(0) p:vec3f, @location(1) n:vec3
   return vec4f(shade(c,n,v.p,sp,ao)+glow,1.);
 }`;
 
+// The found things' shader (../found.js), after shaders.js COMMON: their triangles are in the world's meters already. A color
+// with a glow (k.w above 0) is light of its own, pulsing a little; the rest is lit as the world is.
+export const FOUND = /* wgsl */`
+struct VF { @builtin(position) c:vec4f, @location(0) p:vec3f, @location(1) n:vec3f, @location(2) k:vec4f }
+@vertex fn vs(@location(0) p:vec3f,@location(1) n:vec3f,@location(2) k:vec4f)->VF { var o:VF; o.p=p; o.n=n; o.k=k; o.c=proj(p); return o; }
+@fragment fn fs(v:VF,@builtin(front_facing) ff:bool)->@location(0) vec4f {
+  if(v.p.z>u.cut.x){discard;}
+  if(v.k.w>0.){ let pulse=.6+.4*sin(u.eye.w*2.4-v.p.x*.5-v.p.z*.4); return vec4f(v.k.rgb*v.k.w*pulse*2.5,1.); }
+  let a=noi(v.p*.6); let n=normalize(normalize(v.n)*select(-1.,1.,ff)+(a.rgb-.5)*.35);
+  return vec4f(shade(v.k.rgb*(.75+.5*a.r),n,v.p,.25,1.),1.);
+}`;
+
 export const DRAWING = { "log-cabin": `<svg viewBox="0 0 92 50" aria-hidden="true"><path d="M62 8h8v16h-8z" fill="#8c8276"/><path d="M8 26 40 6h26l20 20z" fill="#6b4a35"/><path d="M8 26 40 6l4 0L14 27z" fill="#8a6247"/><path d="M14 26h66v19H14z" fill="#8a5a30"/><path d="M14 30.5h66M14 35.5h66M14 40.5h66" stroke="#5b3a1d" stroke-width="1.4"/><path d="M42 30h9v15h-9z" fill="#5a2b1c"/><path d="M23 30h10v8H23zM60 30h10v8H60z" fill="#ffc76a" stroke="#4a2f18" stroke-width="1.2"/><path d="M28 30v8M65 30v8" stroke="#4a2f18"/><path d="M10 45h74v2.5H10z" fill="#77716a"/></svg>` };

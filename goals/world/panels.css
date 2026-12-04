@@ -73,6 +73,7 @@ html:is(.beanPanelOpen, .pagetabsOpen) :is(#worldIcons, #worldPanel), #fullscree
 .wp-pin .dot { fill: #ffd166; stroke: #10253a; stroke-width: 1.6; }
 .wp-pin.through .dot { fill: #7be0ad; }
 .wp-pin.asset .dot { fill: #ff8fab; }
+.wp-pin.found .dot { fill: #c9a6ff; }
 .wp-pin text { fill: #f4f8fc; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; paint-order: stroke; stroke: #10253a; stroke-width: 3px; stroke-linejoin: round; }
 .wp-pin:is(:hover, .lit, :focus-visible) .dot { stroke: #fff; stroke-width: 2.4; }
 .wp-pin:is(:hover, .lit, :focus-visible) text { fill: #fff; text-decoration: underline; }
@@ -108,6 +109,23 @@ html:is(.beanPanelOpen, .pagetabsOpen) :is(#worldIcons, #worldPanel), #fullscree
 .wp-foot button:hover:enabled { background: #ffffff2c; }
 #worldPanel .wp-foot .sure { border-color: #ff9d9d; background: #8d2b2b; }
 
+/* Episodes: a card for each, in its goal's color */
+.wp-episodes { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; counter-reset: none; }
+#worldPanel .wp-episodes li { margin: 0; padding: 0; list-style: none; }
+#worldPanel .wp-episodes li::before { content: none; }
+#worldPanel .wp-episode { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 1px solid #ffffff1f; border-radius: 12px; background: #ffffff0d; text-align: left; transition: border-color .15s, background .15s; }
+#worldPanel .wp-episode:hover { border-color: var(--goal-color); background: color-mix(in srgb, var(--goal-color) 22%, transparent); }
+#worldPanel .wp-episode[aria-current=true] { border-color: var(--goal-color); background: color-mix(in srgb, var(--goal-color) 30%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--goal-color) 45%, transparent); }
+.wp-ep-num { flex: none; width: 1.4em; color: #a9bccb; font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
+.wp-ep-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--goal-color); color: #fff; }
+.wp-ep-icon svg { width: 28px; height: 28px; }
+.wp-ep-text { display: grid; flex: 1; min-width: 0; }
+.wp-ep-text b { font-weight: 600; }
+.wp-ep-text span { color: #b4c4d1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wp-ep-here { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--goal-color); color: #fff; font-size: 11px; font-weight: 600; }
+.wp-ep-tour { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 10px; border-top: 1px solid #ffffff1c; cursor: pointer; }
+#worldPanel .wp-ep-tour input { width: 16px; height: 16px; margin: 0; accent-color: #4cc9f0; cursor: pointer; }
+
 /* Commands */
 .wp-command { padding: 2px 0 10px; border-bottom: 1px solid #ffffff1c; }
 .wp-command:last-child { border: 0; }
@@ -136,3 +154,14 @@ html:is(.beanPanelOpen, .pagetabsOpen) :is(#worldIcons, #worldPanel), #fullscree
   .wp-plan > svg { max-height: 46vh; }
   #worldIcons { top: 12px; left: 12px; gap: 6px; }
 }
+
+/* A found thing's card (found.js): what it is, and a link to its episode, low in the middle */
+.found-card { position: absolute; z-index: 104; left: 50%; bottom: 76px; display: grid; justify-items: center; gap: 1px; max-width: min(460px, calc(100% - 32px)); padding: 9px 20px 10px; border: 1px solid var(--goal-color, #8fe6ff); border-radius: 16px; background: rgba(10, 14, 22, .82); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 0 22px color-mix(in srgb, var(--goal-color, #8fe6ff) 45%, transparent); color: #eef4fb; font: 500 13px/1.35 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; text-decoration: none; opacity: 0; transform: translate(-50%, 8px); transition: opacity .35s, transform .35s; }
+.found-card[hidden] { display: none; }
+.found-card.on { opacity: 1; transform: translate(-50%, 0); }
+.found-card:hover { background: color-mix(in srgb, var(--goal-color, #8fe6ff) 30%, rgba(10, 14, 22, .9)); }
+.found-card:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.found-card .found-what { color: var(--goal-color, #8fe6ff); filter: brightness(1.6); font-size: 11px; font-weight: 650; letter-spacing: .16em; text-transform: uppercase; }
+.found-card b { font-size: 15px; font-weight: 650; }
+.found-card .found-go { color: #b4c4d1; font-size: 12px; }
+html.playMode .found-card, #fullscreen.earthShown .found-card { display: none; }

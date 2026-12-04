@@ -4,7 +4,8 @@
 import { flyThru, loadHotspots, center } from "../flythru.js";
 import { worldPanels } from "../panels.js";
 import { worldAssets, worldTools } from "../assets.js";
-import { animals, DRAWINGS } from "./assets.js";
+import { animals, foundThings, DRAWINGS } from "./assets.js";
+import { worldFound } from "../found.js";
 
 const { sin, cos, abs, min, max, floor, hypot, random, atan2 } = Math;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -139,6 +140,10 @@ export async function begin({ root, fullscreen, views, api, inner: insides, keys
   const zoo = await animals({ gpu: inner.gpu, field, seabed, cam }).catch((e) => { console.warn("aquatic", e.message); return null; });
   const assets = zoo && await worldAssets({ world: "aquatic", url: new URL("assets.csv", import.meta.url), flight, spot: (kind, at) => spotFor(cam, kind, at), drawing: (id) => DRAWINGS[id] || "", changed: zoo.show }).catch((e) => { console.warn("aquatic", e.message); return null; });
 
+  // ---- What leads to the other episodes (found.csv, ../found.js)
+  const found = await worldFound({ world: "aquatic", url: new URL("found.csv", import.meta.url), flight, field, camera: () => [R[0], R[1], R[2], R[3], R[4]], fullscreen }).catch((e) => { console.warn("aquatic", e.message); return null; });
+  const shine = found?.mesh.length ? await foundThings({ gpu: inner.gpu, mesh: found.mesh }).catch((e) => { console.warn("aquatic", e.message); return null; }) : null;
+
   // ---- Each frame
   let lens = 1;
   inner.on((dt, moving) => {
@@ -148,7 +153,7 @@ export async function begin({ root, fullscreen, views, api, inner: insides, keys
     inner.zoom(lens / flight.zoom);
     if (manta) followManta();
     zoo?.step(flight.still ? 0 : dt);
-  }, () => flight.hold(), (pass) => zoo?.draw(pass));
+  }, () => flight.hold(), (pass) => { zoo?.draw(pass); shine?.draw(pass); });
   addEventListener("keydown", (e) => {
     if (keysElsewhere(e) || e.repeat) return;
     if (/^Digit[1-6]$/.test(e.code)) flight.stop();
@@ -156,9 +161,9 @@ export async function begin({ root, fullscreen, views, api, inner: insides, keys
   });
   const view = api.view; api.view = (n) => { flight.stop(); return view.call(api, n); };
   assets?.begin();
-  const panels = worldPanels({ fullscreen, world: "aquatic", title: "Aquatic", flight, camera: () => [R[0], R[1], R[2], R[3]], hotspots, plan: new URL("floorplan.svg", import.meta.url), assets });
+  const panels = worldPanels({ fullscreen, world: "aquatic", title: "Aquatic", flight, camera: () => [R[0], R[1], R[2], R[3]], hotspots, plan: new URL("floorplan.svg", import.meta.url), assets, episodes: "kelp", found: found?.list });
   worldTools({ world: "aquatic", what: "the underwater world", tool: panels.tool, flight, hotspots, assets, panels });
-  Object.defineProperties(api, Object.getOwnPropertyDescriptors({ flight, field, seabed, assets, panels, zoo, floorplan, sheet, place: (p, at) => { flight.stop(); look(p, at); }, get camera() { return [R[0], R[1], R[2], R[3], R[4]]; }, get state() { return R; } }));
+  Object.defineProperties(api, Object.getOwnPropertyDescriptors({ flight, field, seabed, assets, panels, zoo, found, floorplan, sheet, place: (p, at) => { flight.stop(); look(p, at); }, get camera() { return [R[0], R[1], R[2], R[3], R[4]]; }, get state() { return R; } }));
   /** Renders views ([eye, at] each, or functions that return them) into one picture, for checking. Each is a canvas tile */
   async function sheet(views, { cols = 4, w = 480, h = 270, zoom = 1 } = {}) {
     flight.stop(); const keep = R.slice(0, 5), out = document.createElement("canvas"), x = out.getContext("2d"), c = inner.canvas; out.width = cols * w; out.height = Math.ceil(views.length / cols) * h;

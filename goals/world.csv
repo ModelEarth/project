@@ -1,23 +1,23 @@
-Number,Goal
-0,Groundwater
-1,Great Jobs
-2,Healthy Food
-3,Excellent Health
-4,Quality Education
-5,More Opportunities
-6,Clean Water
-7,Clean Energy
-8,Vibrant Economies
-9,Local Innovation
-10,Open and Inclusive
-11,Biodiverse Development
-12,Restoring Treecover
-13,Air and Climate
-14,Aquatic Life
-15,Abundant Wildlife
-16,Peace and Justice
-17,Partnerships
-18,Balanced Budgets
-19,Fast Reliable Transit
-20,High Speed Internet
-21,More Livable Zones
+Number,Goal,Story
+0,Groundwater,cave
+1,Great Jobs,
+2,Healthy Food,
+3,Excellent Health,
+4,Quality Education,
+5,More Opportunities,
+6,Clean Water,
+7,Clean Energy,
+8,Vibrant Economies,
+9,Local Innovation,
+10,Open and Inclusive,
+11,Biodiverse Development,
+12,Restoring Treecover,canopy
+13,Air and Climate,
+14,Aquatic Life,kelp
+15,Abundant Wildlife,
+16,Peace and Justice,
+17,Partnerships,
+18,Balanced Budgets,
+19,Fast Reliable Transit,
+20,High Speed Internet,meridian
+21,More Livable Zones,mars

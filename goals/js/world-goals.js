@@ -1,6 +1,7 @@
 // World goals: from world.csv, a square for each goal with an icon, the icon (world/img/icons/<name>.svg) inlined so the
 // square's style can color it (currentColor), and a checkbox. Each square links to the goal's folder, world/<name>/. Above
-// them (.goals-world-head): the style menu, what's shown, the numbers before the names, and "Visualize". They can go on any page:
+// them (.goals-world-head): the style menu, what's shown, the numbers before the names, and "Visualize". A goal with a story
+// (world.csv's Story: a 3D episode) links to the world page, world/#story=<story>, instead. They can go on any page:
 //
 //   <section data-goals-world></section>
 //   <script type="module" src="/project/goals/js/world-goals.js"></script>
@@ -14,7 +15,7 @@ import { loadCsv } from "../world/csv.js";
 const at = (path) => new URL("../" + path, import.meta.url).href;
 
 // "short" is a shorter name to show under a square, where world.csv's is too long for one line.
-const WORLD_ART = {
+export const WORLD_ART = {
   0: { name: "groundwater", color: "#1f7fb6" },
   1: { name: "jobs", color: "#d9443a" },
   2: { name: "food", color: "#4f9e2d" },
@@ -49,9 +50,8 @@ const DISPLAY = {
   grid: { label: "Grid", title: "Show all the goals in a row", next: "row" },
   row: { label: "Row", title: "Show only the goals you've checked", next: "" },
 };
-// Where "Visualize" goes: the first of these that's checked, or else groundwater. Only these 3D worlds are ready. On one of
-// their own pages it goes to another.
-const READY = ["aquatic", "groundwater"];
+// Where "Visualize" goes: the episode of the first checked goal with a story, or else the first episode (cave)
+const storyUrl = (story) => at(`world/#story=${story}`);
 
 function stored(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ?? fallback; } catch { return fallback; }
@@ -116,10 +116,9 @@ export async function worldGoals(world, { display: own } = {}) {
     rows.title = DISPLAY[display].title;
     rows.setAttribute("aria-pressed", String(!!display));
     style.value = checked.length ? world.dataset.style : "";
-    const ready = READY.filter((n) => checked.includes(n)), here = location.pathname.replace(/index\.html$/, "");
-    const to = (ready.length ? ready : ["groundwater"]).map((n) => at(`world/${n}/`)).find((u) => new URL(u).pathname !== here);
-    go.hidden = !checked.length || !to;
-    if (to) go.href = to;
+    const story = tiles.find((t) => t.story && checked.includes(t.name))?.story || "cave";
+    go.hidden = !checked.length;
+    go.href = storyUrl(story);
     let any = false;
     for (const t of tiles) {
       t.box.checked = checked.includes(t.name);
@@ -146,7 +145,9 @@ export async function worldGoals(world, { display: own } = {}) {
     const name = node("span", { class: "goals-world-name" }, node("span", { class: "goals-world-num", text: `${g.Number}. ` }), art.short || g.Goal);
     const box = node("input", { type: "checkbox", "data-goal": art.name });
     const check = node("label", { class: "goals-world-style goals-world-check", title: g.Goal }, node("span", { class: "goals-sr", text: g.Goal }), box);
-    const tile = node("div", { class: "goals-world-tile" }, node("a", { class: "goals-world-link", href: at(`world/${art.name}/`) }, square, name), check);
+    const story = g.Story || "", href = story ? storyUrl(story) : at(`world/${art.name}/`);
+    const tile = node("div", { class: "goals-world-tile" }, node("a", { class: "goals-world-link", href }, square, name), check);
+    if (story) tile.dataset.story = story;
     tile.style.setProperty("--goal-color", art.color);
     box.addEventListener("change", () => {
       const others = checkedGoals().filter((n) => n !== art.name);
@@ -159,7 +160,7 @@ export async function worldGoals(world, { display: own } = {}) {
       drawn = true;
       square.innerHTML = await fetch(at(`world/img/icons/${art.name}.svg`)).then((r) => (r.ok ? r.text() : "")).catch(() => ""); // This site's own file
     };
-    return { name: art.name, tile, box, draw };
+    return { name: art.name, story, tile, box, draw };
   });
   world.hidden = !tiles.length; // No world.csv
   list.replaceChildren(...tiles.map((t) => t.tile));

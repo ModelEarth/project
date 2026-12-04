@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+<title>Goal Worlds - Project Goals</title>
+<link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link type="text/css" rel="stylesheet" href="/localsite/css/base.css" id="/localsite/css/base.css" />
+<!-- defaultlook=dark: dark mode unless the visitor has picked Light (localsite.js setSitelook) -->
+<script type="text/javascript" src="/localsite/js/localsite.js?showheader=true&defaultlook=dark"></script>
+
+<style>
+#goals-scenes, #goals-scenes > iframe { width: 100%; height: 100%; }
+#goals-scenes > iframe { min-height: 0 !important; }
+</style>
+</head>
+
+<body>
+
+<!-- The Goals plugin: five episodes, each a 3D world for a goal's story (world.csv's Story column): cave (Groundwater), kelp
+     (Aquatic Life), canopy (Restoring Treecover), meridian (High Speed Internet) and mars (More Livable Zones). #story=mars in
+     the address opens that one, and &tour=1 tours them all from there. goals-plugin.js is written by build-goals.mjs in
+     ../worlds-plugin (npm run build:goals): change it there, not here. It's a Buzz plugin, so the module below stands in for
+     Buzz's host, with only what it uses: a page, React's useState, useEffect and createElement for its one iframe, and the
+     story in the address (ctx.story), which Buzz doesn't have. -->
+<div id="fullscreen">
+  <div id="goals-scenes"></div>
+</div>
+
+<script type="module">
+const root = document.getElementById("goals-scenes");
+let component = null, states = [], effects = [], queued = false, hook = 0, frame = null, frameKey = null;
+const schedule = () => { if (!queued) { queued = true; queueMicrotask(render); } };
+const same = (a, b) => a && b && a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
+const React = {
+  useState(init) {
+    const k = hook++;
+    if (!(k in states)) states[k] = typeof init === "function" ? init() : init;
+    return [states[k], (v) => { v = typeof v === "function" ? v(states[k]) : v; if (!Object.is(v, states[k])) { states[k] = v; schedule(); } }];
+  },
+  useEffect(fn, deps) { const k = hook++, e = effects[k]; if (!e || !same(e.deps, deps)) effects[k] = { deps, fn, cleanup: e?.cleanup, due: true }; },
+  createElement: (type, props) => ({ type, props }),
+};
+function render() {
+  queued = false; hook = 0;
+  const el = component();
+  if (!el) { frame?.remove(); frame = null; }
+  else {
+    const { key, srcDoc, style, ...rest } = el.props;
+    if (!frame || key !== frameKey) { frame?.remove(); frame = document.createElement(el.type); frameKey = key; root.append(frame); }
+    Object.assign(frame.style, style);
+    for (const [k, v] of Object.entries(rest)) frame.setAttribute(k, v);
+    if (frame.srcdoc !== srcDoc) frame.srcdoc = srcDoc;
+  }
+  for (const e of effects) if (e?.due) { e.due = false; e.cleanup?.(); e.cleanup = e.fn(); }
+}
+// The episode in the address: #story=<story>, and &tour=1 to tour them. Changing episodes here changes the address, without
+// adding to the history, so it can be shared. Other values in the hash are kept.
+const hash = () => new URLSearchParams(location.hash.slice(1));
+const listeners = new Set();
+const story = {
+  get() { const h = hash(); return { story: h.get("story") || null, tour: h.get("tour") === "1" }; },
+  set(s) {
+    const h = hash(); if (h.get("story") === s && !h.has("tour")) return;
+    h.set("story", s); h.delete("tour");
+    history.replaceState(history.state, "", "#" + h.toString());
+  },
+  listen(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+};
+addEventListener("hashchange", () => { const { story: s, tour } = story.get(); if (s) for (const fn of listeners) fn(s, tour); });
+const plugin = await import("./goals-plugin.js");
+plugin.apply({ react: React, story, pages: { register(page) { component = page.component; render(); } } });
+</script>
+
+</body>
+</html>

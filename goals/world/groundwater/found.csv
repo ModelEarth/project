@@ -1,0 +1,6 @@
+# What this world has placed that leads to another episode (../found.js). The fields are explained in ../README.md.
+id,name,short,x,y,z,keep,yaw,scale,tilt,story,says
+fiber,Glowing fiber-optic cable,Cable,40,10,-2,ground,0.1,1,,meridian,"a fiber-optic cable along the cave floor, with light pulsing in it"
+roots,Roots of a great tree,Roots,110,-15,-5,ceiling,0.4,1.7,,canopy,"roots of a great tree, reaching down through the cave's roof toward the water table"
+meteorite,Meteorite in the limestone,Meteorite,64,40,-44,ground,0,1.4,,mars,"a meteorite in the limestone, with its cracks glowing"
+outflow,The spring's outflow,Outflow,24,3,18,ground,2.2,1,,kelp,"the spring's water, running on toward the sea"

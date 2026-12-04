@@ -211,6 +211,32 @@ struct FO { @location(0) c:vec4f, @builtin(sample_mask) m:u32 };
   var o:FO; o.c=fin(fog(c,i.wp,z)); o.m=mask; return o;
 }`;
 
+// The found things (../found.js): triangles in the world's meters, lit by the world's sun, caustics and fog. A color with a glow
+// (k.w above 0) is light of its own, pulsing a little.
+const FOUND = `
+struct FI { @location(0) p:vec3f, @location(1) n:vec3f, @location(2) k:vec4f };
+struct FV { @builtin(position) cp:vec4f, @location(0) wp:vec3f, @location(1) n:vec3f, @location(2) k:vec4f };
+@vertex fn vs(i:FI)->FV{ var o:FV; o.wp=i.p; o.n=i.n; o.k=i.k; o.cp=g.vp*vec4f(i.p,1.); return o; }
+@fragment fn fs(i:FV)->@location(0) vec4f{
+  let dist=length(i.wp-g.cam.xyz); let V=normalize(g.cam.xyz-i.wp); var n=normalize(i.n); if(dot(n,V)<-.15){n=-n;}
+  let z=zone(i.wp); let vv=vol(i.wp); let L=g.sun.xyz; let ca=caus(i.wp,dist); // sampled before any branch (uniform control flow)
+  if(i.k.w>0.){ let pulse=.6+.4*sin(g.cam.w*2.4-i.wp.x*.5-i.wp.z*.4); return fin(fog(i.k.rgb*i.k.w*pulse*2.5,i.wp,z)); }
+  let E=sunE(i.wp.y,z)*shadow4(i.wp+n*.3)*mix(vec3f(1.),.45+ca*.8,sat(n.y*.8+.35));
+  var c=i.k.rgb*(E*(.2+.8*sat(dot(n,L)))+amb(i.wp,n,vv.g,z)*1.3); c+=E*pow(sat(dot(n,normalize(V+L))),20.)*.15;
+  return fin(fog(c,i.wp,z));
+}`;
+/** The found things' pipeline and buffer. draw(pass) draws them in the main pass. */
+export async function foundThings({ gpu, mesh }) {
+  const { device, common, layout, format, depth, samples } = gpu;
+  const vb = device.createBuffer({ size: mesh.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST }); device.queue.writeBuffer(vb, 0, mesh);
+  const module = device.createShaderModule({ label: "found", code: common + `const MSAA=${samples()};` + FOUND });
+  const info = await module.getCompilationInfo(), bad = info.messages.find((m) => m.type === "error"); if (bad) throw new Error("found: " + bad.message + " | line " + bad.lineNum);
+  const attributes = [{ shaderLocation: 0, offset: 0, format: "float32x3" }, { shaderLocation: 1, offset: 12, format: "float32x3" }, { shaderLocation: 2, offset: 24, format: "float32x4" }];
+  const pipe = await device.createRenderPipelineAsync({ label: "found", layout, vertex: { module, entryPoint: "vs", buffers: [{ arrayStride: 40, attributes }] }, fragment: { module, entryPoint: "fs", targets: [{ format }] }, primitive: { topology: "triangle-list", cullMode: "none" }, depthStencil: { format: depth, depthWriteEnabled: true, depthCompare: "greater" }, multisample: { count: samples() } });
+  const n = mesh.length / 10;
+  return { draw(pass) { pass.setPipeline(pipe); pass.setVertexBuffer(0, vb); pass.draw(n); } };
+}
+
 /** Makes the meshes and the pipeline. show(assets) sets which are in the world, step(dt) moves them, and draw(pass) draws them. */
 export async function animals({ gpu, field, seabed, cam }) {
   const { device, common, layout, format, depth, samples } = gpu;

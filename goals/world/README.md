@@ -6,16 +6,29 @@ Each world (`groundwater/`, `aquatic/`) is a page with its own renderer. What th
 |---|---|
 | `flythru.js`, `flythru.css` | Flies a camera through the world, and its controls |
 | `frame.js` | Lets a panel be dragged, and resized from its sides and corners |
-| `panels.js`, `panels.css` | The three icons in the upper left (Interaction and Goals, Hotspots, Assets) and their panel |
+| `panels.js`, `panels.css` | The three icons in the upper left (Episodes, Interaction and Goals; Hotspots; Assets) and their panel |
 | `assets.js` | Things people add, kept in their browser (`localStorage`), and the fly and asset commands |
+| `found.js` | Things a world places that lead to another episode (`found.csv`), and their card |
+| `episodes.js` | The episodes in order, each a goal's story, and the world page's address for one |
 | `csv.js` | Reads the .csv files |
 | `floorplan.js` | Draws `floorplan.svg` from a world, when it's run by hand |
 
-Each world's folder has `hotspots.csv`, `floorplan.svg` and `assets.csv`. In a .csv, the first row has the field names, lines that
+Each world's folder has `hotspots.csv`, `floorplan.svg`, `assets.csv` and `found.csv`. In a .csv, the first row has the field names, lines that
 start with `#` are skipped, a field with a comma is put in double quotes, and a blank field uses its default.
 
 Coordinates are meters: x is east, y is up and z is south. In a page's console, `GroundwaterWorld.camera` or
 `AbyssWorld.camera` starts with where the camera is.
+
+## Episodes and the world page
+
+A goal with a story (the Story column of `../world.csv`) is an episode: a 3D world. There are five, in `episodes.js`'s order:
+cave (`groundwater/`), kelp (`aquatic/`), and canopy, meridian and mars, which are in the Goals plugin only. That plugin is
+`goals-plugin.js`, made by `build-goals.mjs` in the worlds-plugin repo, and this folder's `index.html` shows it:
+`/project/goals/world/#story=kelp` opens that episode, and `&tour=1` tours them all from there. In the goals menu
+(`../js/world-goals.js`), a goal with a story links there.
+
+`worldPanels({ ..., episodes: "cave" })` adds the Episodes tab: the five, and a link to each on the world page. In the plugin,
+`window.GoalsEpisodes` goes there instead, without leaving the page.
 
 ## hotspots.csv
 
@@ -47,6 +60,25 @@ Its viewBox is in the world's meters (x across, z down), so pins need no convers
 world changes: `copy(await GroundwaterWorld.floorplan())` (or `AbyssWorld`) in the console, and paste it into the file. Its
 colors are CSS variables set in `panels.css`.
 
+## found.csv
+
+What the world places that leads to another episode: always there, listed under Found, pinned on the floorplan, and a place
+the fly-through goes. When the camera comes up to one and faces it, a card says what it is and links to its episode.
+
+| Field | |
+|---|---|
+| `id` | Which model it is, in `found.js` (`MODELS`): fiber, roots, meteorite, outflow, satellite, cable, seed-pod, seep |
+| `name`, `short` | What it's called, and its label on the floorplan |
+| `x`, `y`, `z` | Where it is. It's moved down onto what's below it, or up to what's above |
+| `keep` | `ground` (the default), `ceiling` (it hangs from it), or `open` (where it is) |
+| `yaw`, `tilt` | How it's turned, and tipped over, in radians |
+| `scale` | Its size, times the model's own |
+| `story` | The episode it leads to (`episodes.js`) |
+| `says` | What it is, in the hotspots list |
+
+Its light is its episode's goal color. The world draws `worldFound()`'s mesh in its own pass, with its own light and fog: in
+groundwater, `FOUND` in `groundwater/assets.js`; in aquatic, `foundThings()` in `aquatic/assets.js`.
+
 ## assets.csv
 
 | Field | |
@@ -70,8 +102,10 @@ What people add is saved in their own browser only, as `groundwater-assets` or `
 
 1. Give `flyThru` the world's distance field, and its hotspots from `loadHotspots("hotspots.csv")`.
 2. Call `worldAssets({ world, url, flight, spot, drawing, changed, solid })`. Draw what `changed` hands over.
-3. Call `worldPanels({ fullscreen, world, title, flight, camera, hotspots, plan, assets })`.
-4. Call `worldTools`, and register the world's own commands through the panels' `tool`, so they're listed under Interaction.
-5. Link `flythru.css`, `../css/world-goals.css` and `panels.css` in its page. `aquatic/flight.js` is the shorter example.
+3. Call `worldFound({ world, url, flight, field, camera, fullscreen })`, and draw its mesh.
+4. Call `worldPanels({ fullscreen, world, title, flight, camera, hotspots, plan, assets, episodes, found })`, with its story
+   as `episodes` if it's an episode, and the found list.
+5. Call `worldTools`, and register the world's own commands through the panels' `tool`, so they're listed under Interaction.
+6. Link `flythru.css`, `../css/world-goals.css` and `panels.css` in its page. `aquatic/flight.js` is the shorter example.
 
 New files aren't served until the dev server restarts.

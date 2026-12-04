@@ -7,6 +7,7 @@ import { flyThru, loadHotspots, center as toMiddle } from "../flythru.js";
 import { worldPanels } from "../panels.js";
 import { frame as movable } from "../frame.js";
 import { worldAssets, worldTools } from "../assets.js";
+import { worldFound } from "../found.js";
 import * as A from "./assets.js";
 
 const $ = (id) => document.getElementById(id);
@@ -223,7 +224,7 @@ async function start() {
     const lDep = device.createBindGroupLayout({ entries: [depE] }), lComp = device.createBindGroupLayout({ entries: [depE, te(1), te(2), te(3)] }), lWater = device.createBindGroupLayout({ entries: [depE, te(1)] });
     const lp0 = device.createBindGroupLayout({ entries: [{ binding: 0, visibility: VF, buffer: {} }, { binding: 1, visibility: VF, sampler: {} }] }), lp1 = device.createBindGroupLayout({ entries: [te(0), te(1)] });
     const pl = (...g) => device.createPipelineLayout({ bindGroupLayouts: g });
-    const C = W.COMMON, mG = shader("ground", C + W.GROUND_GEO + W.GROUND), mC = shader("cap", C + W.GROUND_GEO + W.CAP), mS = shader("sky", C + W.SKY), mP = shader("plants", C + W.PLANTS), mT = shader("things", C + W.THINGS), mM = shader("march", C + W.MARCH), mK = shader("composite", C + W.COMPOSITE), mW = shader("water", C + W.GROUND_GEO + W.WATER), mB = shader("post", W.POST), mA = shader("cabin", C + A.CABIN);
+    const C = W.COMMON, mG = shader("ground", C + W.GROUND_GEO + W.GROUND), mC = shader("cap", C + W.GROUND_GEO + W.CAP), mS = shader("sky", C + W.SKY), mP = shader("plants", C + W.PLANTS), mT = shader("things", C + W.THINGS), mM = shader("march", C + W.MARCH), mK = shader("composite", C + W.COMPOSITE), mW = shader("water", C + W.GROUND_GEO + W.WATER), mB = shader("post", W.POST), mA = shader("cabin", C + A.CABIN), mF = shader("found", C + A.FOUND);
     const attr = (...f) => { let o = 0, s = 0; return f.map((x) => { const r = { shaderLocation: s++, offset: o, format: x }; o += x === "float32x2" ? 8 : x === "float32x3" ? 12 : 16; return r; }); };
     const inst = (loc) => ({ arrayStride: 32, stepMode: "instance", attributes: [{ shaderLocation: loc, offset: 0, format: "float32x4" }, { shaderLocation: loc + 1, offset: 16, format: "float32x4" }] });
     const solid = (module, v, f, o = {}) => device.createRenderPipelineAsync({ label: v + f, layout: pl(l0), vertex: { module, entryPoint: v, buffers: o.buffers || [], constants: o.constants }, fragment: { module, entryPoint: f, targets: [{ format: HDR }] }, primitive: { topology: o.topology || "triangle-list", cullMode: o.cull || "none" }, depthStencil: { format: "depth32float", depthWriteEnabled: o.write !== false, depthCompare: o.compare || "greater" }, multisample: { count: SAMPLES, alphaToCoverageEnabled: !!o.a2c && SAMPLES > 1 } });
@@ -241,6 +242,7 @@ async function start() {
       drips: solid(mT, "vd", "fd", { buffers: [inst(0)] }),
       mach: solid(mT, "vm", "fm", { buffers: [{ arrayStride: 40, attributes: attr("float32x3", "float32x3", "float32x4") }] }),
       cabin: solid(mA, "vs", "fs", { buffers: [{ arrayStride: 40, attributes: attr("float32x3", "float32x3", "float32x4") }, inst(3)] }),
+      found: solid(mF, "vs", "fs", { buffers: [{ arrayStride: 40, attributes: attr("float32x3", "float32x3", "float32x4") }] }),
       bats: solid(mT, "vb", "fb2"), fish: solid(mT, "vf", "fb2"),
       march: full(mM, "fs", pl(l0, lDep), [{ format: HDR }, { format: HDR }]),
       comp: full(mK, "fs", pl(l0, lComp), [{ format: HDR }]),
@@ -358,6 +360,7 @@ function draw() {
   if (cutNow > .001) { p.setPipeline(P.cap); p.draw(4); }
   p.setPipeline(P.ring); p.setVertexBuffer(0, o.ring); p.draw(o.ringN);
   p.setPipeline(P.mach); p.setVertexBuffer(0, o.mach); p.draw(o.machV);
+  if (o.foundV) { p.setPipeline(P.found); p.setVertexBuffer(0, o.found); p.draw(o.foundV); }
   if (cabinN) { p.setPipeline(P.cabin); p.setVertexBuffer(0, o.cabin); p.setVertexBuffer(1, o.cabins); p.draw(o.cabinV, cabinN); }
   p.setPipeline(P.trees); p.setVertexBuffer(0, o.pine); p.setVertexBuffer(1, o.pines); p.draw(o.pineV, o.pineN); p.setVertexBuffer(0, o.oak); p.setVertexBuffer(1, o.oaks); p.draw(o.oakV, o.oakN);
   if (head < .9) { p.setPipeline(P.grass); p.draw(8, g.low ? 16900 : 52900); }
@@ -724,11 +727,14 @@ async function furnish() {
   const list = await hotspots;
   assets = await worldAssets({ world: "groundwater", url: new URL("assets.csv", import.meta.url), flight, spot: cabinSpot, drawing: (id) => A.DRAWING[id] || "", changed: cabinsShown, solid: (a) => ({ at: [a.at[0], a.at[1] + 2, a.at[2]], r: 6 }) }).catch((e) => { console.warn("groundwater", e.message); return null; });
   assets?.begin();
-  const panels = worldPanels({ fullscreen, world: "groundwater", title: "Groundwater", flight, camera: () => [cam.x, cam.y, cam.z, cam.yaw], hotspots: list, plan: new URL("floorplan.svg", import.meta.url), assets });
+  // What leads to the other episodes (found.csv, ../found.js), drawn in the main pass
+  const found = await worldFound({ world: "groundwater", url: new URL("found.csv", import.meta.url), flight, field: around, camera: () => [cam.x, cam.y, cam.z, cam.yaw, cam.pitch], fullscreen }).catch((e) => { console.warn("groundwater", e.message); return null; });
+  if (found?.mesh.length) { const b = gpu.device.createBuffer({ size: found.mesh.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST }); gpu.device.queue.writeBuffer(b, 0, found.mesh); gpu.geo.found = b; gpu.geo.foundV = found.mesh.length / 10; }
+  const panels = worldPanels({ fullscreen, world: "groundwater", title: "Groundwater", flight, camera: () => [cam.x, cam.y, cam.z, cam.yaw], hotspots: list, plan: new URL("floorplan.svg", import.meta.url), assets, episodes: "cave", found: found?.list });
   panels.icons.append($("gw-open")); // beside the other icons
   registerTools(panels);
   worldTools({ world: "groundwater", what: "the groundwater world", tool: panels.tool, flight, hotspots: list, assets, panels });
-  Object.assign(api, { assets, panels });
+  Object.assign(api, { assets, panels, found });
 }
 start().then(plan).then(async () => {
   if (calm) { place(current = "cross-section"); go(current); } else flyAnew(); // it doesn't fly by itself where less motion is asked for

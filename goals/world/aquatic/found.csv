@@ -1,0 +1,6 @@
+# What this world has placed that leads to another episode (../found.js). The fields are explained in ../README.md.
+id,name,short,x,y,z,keep,yaw,scale,tilt,story,says
+satellite,Sunken satellite,Satellite,-10,-38,15,ground,0.7,1.6,0.35,mars,"a satellite on the seabed among the kelp, its beacon still blinking"
+cable,Seafloor internet cable,Cable,-20,-35,43,ground,0,1.2,,meridian,"an internet cable along the seabed, with light in its repeater"
+seed-pod,Drifting mangrove seed pod,Seed pod,10,-20,-60,open,0.3,2.2,0.4,canopy,"a mangrove's seed pod, drifting until it finds a shore to root on"
+seep,Freshwater seep,Seep,-57,-36,-24,ground,0,1.3,,cave,"fresh water seeping from the rock, from the aquifer under the land"

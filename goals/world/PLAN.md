@@ -45,8 +45,7 @@ Pushed and live (project e4c4320, engine 77799b6, CloudRoot 2505786): the ground
 - engine: the voice widget's slot "above" its row; the talk circle's `.talk-circle-center` button dispatches
   `talk-circle:center` when `#fullscreen[data-talk-center]` is set.
 
-Uncommitted in project: `aquatic/*` (all of the aquatic world's integration), `goals/css/goals.css` (Letterpress) and this file.
-`world/data/` stays untracked.
+Uncommitted in project: `world/data/` stays untracked.
 
 Axes in both worlds: x east, y up, z south, meters. Yaw 0 looks along -z; `yaw = atan2(dx, -dz)`, so flythru.js works in
 aquatic as it is.
