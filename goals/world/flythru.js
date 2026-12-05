@@ -343,7 +343,7 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
 
   // ---- The panel
   const panel = document.createElement("div");
-  panel.id = "flyThru"; panel.className = "hideInPlayMode"; panel.setAttribute("role", "group"); panel.setAttribute("aria-label", "Fly-through");
+  panel.id = "flyThru"; panel.setAttribute("role", "group"); panel.setAttribute("aria-label", "Fly-through");
   const arrow = (d, r) => `<path data-d="${d}" d="M-5 -29 L0 -35 L5 -29" transform="rotate(${r})"/>`;
   const track = (id, name) => `<div class="fly-track"><span>${name}</span><output id="${id}-value"></output><div id="${id}" class="fly-slide" role="slider" tabindex="0" aria-label="${name}"><i></i><b></b></div></div>`;
   panel.innerHTML = `
@@ -403,13 +403,17 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
   Object.assign(reveal, { type: "button", id: "fly-show", title: "Show the fly-through controls" }); reveal.setAttribute("aria-label", reveal.title);
   reveal.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
   reveal.addEventListener("click", () => { openPanel(); $("#fly-close").focus(); });
-  const showReveal = () => reveal.classList.toggle("on", panel.classList.contains("closed") || (!!panel.parentElement?.matches(".voice-chat-ui[data-open]") && !panel.classList.contains("asked")));
+  // ...and while a conversation (html.playMode, localsite.js) or what's open above the widget's row has set it aside
+  const showReveal = () => reveal.classList.toggle("on", panel.classList.contains("closed") || ((document.documentElement.classList.contains("playMode") || !!panel.parentElement?.matches(".voice-chat-ui[data-open]")) && !panel.classList.contains("asked")));
+  new MutationObserver(showReveal).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   new MutationObserver(showReveal).observe(panel, { attributes: true, attributeFilter: ["class"] });
   new MutationObserver(showReveal).observe(fullscreen, { attributes: true, attributeFilter: ["data-open"], subtree: true });
   $("#fly-close").addEventListener("click", () => { panel.classList.add("closed"); panel.classList.remove("asked"); unsteer(); });
   fullscreen.dataset.talkCenter = "Show the fly-through controls";
   document.addEventListener("talk-circle:center", openPanel);
-  document.addEventListener("voice-chat:state", (e) => { if (["listening", "thinking", "speaking"].includes(e.detail?.state)) panel.classList.remove("asked"); }, true);
+  // A new conversation sets it aside again, even when it was asked for in the last one; the turns of one conversation don't
+  let talking = false;
+  document.addEventListener("voice-chat:state", (e) => { const now = ["listening", "thinking", "speaking"].includes(e.detail?.state); if (now && !talking) panel.classList.remove("asked"); talking = now; }, true);
 
   // Direction: steers while the pointer is over the pad or just around it (flythru.css), or held on it by touch, more the
   // farther from its middle
@@ -594,7 +598,7 @@ const REVEAL = `#fly-show { display: inline-flex; box-sizing: border-box; flex: 
   border: 1px solid rgba(255,255,255,.16); border-radius: 50%; color: #f4f6fb; background: rgba(10,12,20,.5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); cursor: pointer; font: inherit; }
 #fly-show:hover { background: rgba(40,46,62,.7); } #fly-show:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #fly-show svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-#fly-show:not(.on), html.playMode #fly-show, .earthShown #fly-show { display: none !important; }
+#fly-show:not(.on), .earthShown #fly-show { display: none !important; }
 #fullscreen > #fly-show { position: absolute; right: 16px; bottom: 16px; z-index: 102; }`;
 function placeReveal(fullscreen, reveal) {
   const docs = [document]; try { if (parent !== window && parent.document) docs.push(parent.document); } catch { } // a frame of another site's page: only this one
