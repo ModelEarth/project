@@ -1,0 +1,15 @@
+# What "Add fish" or "Add a seahorse" puts in this world, from the talk circle or the aquatic_add command (../added.js).
+# The fields, and how to draw a new one, are in ../ADDED.md.
+id,name,says,keep,motion,view,size,speed,count,wave,depth,parts
+fish,Fish,"a reef fish, in a school",open,swim,side,0.35,1,6,0.5,,"#8fb8d8/#e8f0f4 4,28 18,50 4,72 24,57 40,68 62,71 80,64 95,51 80,36 62,29 40,32 24,43; #111111 circle 84,46,3"
+clownfish,Clownfish,"a clownfish, near the anemones",open,swim,side,0.12,0.8,3,0.6,,"#ff7a1a/#ff9a3a 6,32 18,50 6,68 26,58 44,69 66,70 84,62 95,50 84,38 66,30 44,31 26,42; #ffffff 44,31 51,31 51,70 44,69; #ffffff 72,32 78,35 78,65 72,68; #111111 circle 86,46,2.5"
+angelfish,Angelfish,"an angelfish, tall and slow",open,swim,side,0.35,0.6,2,0.4,,"#f2d34a/#3a7bd5 6,40 18,50 6,60 26,62 30,92 58,72 92,54 95,48 90,44 52,26 30,8 26,38; #111111 circle 84,46,2.5"
+blue-tang,Blue tang,"a blue tang, grazing on algae",open,swim,side,0.25,1,4,0.5,,"#1f5fd6/#163a8a 6,30 18,50 6,70 26,60 50,74 78,64 95,50 78,34 50,24 26,40; #ffd23a 6,30 18,50 6,70 20,60 20,40; #111111 circle 84,45,2.5"
+seahorse,Seahorse,"a seahorse, holding still in the current",open,hover,side,0.25,0.5,1,0.2,,"#f2a33a/#c46a1a 52,8 62,10 66,16 88,18 88,24 66,24 64,30 60,40 64,52 62,64 54,74 50,84 56,90 52,96 42,92 40,84 46,72 50,62 46,50 42,38 44,22 46,12; #111111 circle 58,16,2.5"
+stingray,Stingray,"a stingray, gliding over the seabed",open,swim,top,1.4,0.6,1,0.7,,"#6b6155/#4a4238 95,50 60,15 35,35 10,48 2,50 10,52 35,65 60,85; #222222 circle 80,44,2; #222222 circle 80,56,2"
+starfish,Starfish,"a starfish, creeping across the seabed",ground,crawl,top,0.3,0.5,3,0.3,,"#e8632b/#c04a1c 50,4 61,35 94,36 67,56 77,87 50,68 23,87 33,56 6,36 39,35"
+squid,Squid,"a squid, mantle first",open,swim,side,0.6,1.2,3,0.4,,"#e9b7c3/#c98a9a 96,50 82,38 50,38 30,42 24,36 14,44 4,40 12,48 2,52 12,54 4,60 14,58 24,64 30,58 50,62 82,62; #e9b7c3/#c98a9a 84,40 98,32 96,50; #222222 circle 32,47,3"
+kelp,Kelp,"a kelp frond, swaying in the current",ground,sway,side,6,1,4,0.8,0.4,"#4f6b1e/#2f4a12 48,100 52,100 54,80 60,72 54,60 58,46 52,34 56,20 50,2 46,18 42,30 47,44 40,56 46,68 40,78 46,86"
+anemone,Sea anemone,"a sea anemone, its tentacles waving",ground,sway,side,0.6,1,2,0.6,,"#c0446a 30,100 70,100 66,60 34,60; #ff88aa/#c0446a 22,62 30,20 38,58 44,12 50,56 56,10 62,58 70,18 78,62"
+sea-urchin,Sea urchin,"a sea urchin, its spines out",ground,crawl,side,0.2,0.2,4,0.1,,"#2a1838/#4a2a58 50,4 56,27 71,9 66,32 88,22 73,41 97,41 76,52 97,63 73,63 88,82 66,72 71,95 56,77 50,100 44,77 29,95 34,72 12,82 27,63 3,63 24,52 3,41 27,41 12,22 34,32 29,9 44,27"
+fan-coral,Fan coral,"a fan coral, filtering the water",ground,sway,side,1.2,1,2,0.3,0.15,"#b03a7a/#e06aa8 48,100 52,100 52,86 78,70 90,44 84,18 64,6 36,6 16,18 10,44 22,70 48,86"

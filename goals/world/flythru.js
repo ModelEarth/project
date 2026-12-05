@@ -429,6 +429,16 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
       const n = nodes[h.stops[h.kind === "through" ? 0 : h.stops.length >> 1]], to = h.kind === "through" ? nodes[h.stops[1]] : h.at;
       keep(); leap(n.slice(), to, h); return true;
     },
+    /** Puts the camera at once at the open place nearest a point of the floorplan (x east, z south), looking toward it, or
+        the way it looked when that's where it lands. Returns whether there's a place. */
+    jumpTo(x, z) {
+      if (!leap) return false;
+      let near = -1, least = 1e9;
+      for (let i = 0; i < nodes.length; i++) { if (!links[i].length || free.includes(i)) continue; const n = nodes[i], d = hypot(n[0] - x, n[2] - z) + abs(n[1] - cam.y) * .25; if (d < least) { least = d; near = i; } }
+      if (near < 0) return false;
+      const n = nodes[near], at = hypot(n[0] - x, n[2] - z) > 3 ? [x, n[1], z] : [n[0] + sin(cam.yaw) * 10, n[1], n[2] - cos(cam.yaw) * 10];
+      keep(); leap(n.slice(), at, {}); return true;
+    },
     /** Flies to a hotspot by name, or through it. Returns whether there's one. */
     visit(name) { const h = find(name); if (!h) return false; start(); leg(spots.indexOf(h)); return hot === spots.indexOf(h); },
     /** The person is turning the view: the flight goes on the way they look. */

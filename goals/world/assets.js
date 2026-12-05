@@ -2,18 +2,19 @@
    (panels.js) and kept in this browser's localStorage. Each one that's shown is a hotspot of the fly-through too (flythru.js),
    and something solid is an obstacle for it. How they're drawn and where there's room is the world's own assets.js.
 
-   worldAssets({ world, url, flight, spot, drawing, changed, solid }) returns a promise of { kinds, placed, find, add, move, set, ... }
+   worldAssets({ world, url, flight, spot, drawing, changed, solid, more }) returns a promise of { kinds, placed, find, add, move, set, ... }
      spot      (kind, at, skip) => [x, y, z, yaw] where one fits: near at ([x, z], from the floorplan) or else in view, or null.
                skip is the one being moved, which isn't in its own way.
      drawing   (id) => an SVG of it
      changed   called with those that are shown, after any change
-     solid     (asset) => { at, r } of what the flight has to go around, or null */
+     solid     (asset) => { at, r } of what the flight has to go around, or null
+     more      kinds made elsewhere (added.js), with their fields already set. More can be pushed onto kinds later. */
 
 import { loadCsv } from "./csv.js";
 
-export async function worldAssets({ world, url, flight, spot, drawing, changed, solid }) {
+export async function worldAssets({ world, url, flight, spot, drawing, changed, solid, more = [] }) {
   const KEY = world + "-assets";
-  const kinds = (await loadCsv(url)).map((k) => ({ ...k, short: k.short || k.name, scale: Number(k.scale) || 1, max: Number(k.max) || 4, moves: k.moves === "true", distance: Number(k.distance) || 12 }));
+  const kinds = (await loadCsv(url)).map((k) => ({ ...k, short: k.short || k.name, scale: Number(k.scale) || 1, max: Number(k.max) || 4, moves: k.moves === "true", distance: Number(k.distance) || 12 })).concat(more);
   const list = []; let count = 0;
   const kindOf = (id) => kinds.find((k) => k.id === id);
   function named() { // "Shark 2", when there are several. A name stays a thing's own while it's in the list

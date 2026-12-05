@@ -138,7 +138,11 @@ export async function begin({ root, fullscreen, views, api, inner: insides, keys
 
   // ---- What's been added
   const zoo = await animals({ gpu: inner.gpu, field, seabed, cam }).catch((e) => { console.warn("aquatic", e.message); return null; });
-  const assets = zoo && await worldAssets({ world: "aquatic", url: new URL("assets.csv", import.meta.url), flight, spot: (kind, at) => spotFor(cam, kind, at), drawing: (id) => DRAWINGS[id] || "", changed: zoo.show }).catch((e) => { console.warn("aquatic", e.message); return null; });
+  // and what's asked for in the talk circle, or is in added.csv: flat shapes that move (../added.js). Without it the rest runs
+  const lib = await import("../added.js").catch((e) => { console.warn("aquatic", e.message); return null; });
+  const added = lib && await lib.addedShapes({ world: "aquatic", url: new URL("added.csv", import.meta.url), bed: "seabed" }).catch((e) => { console.warn("aquatic", e.message); return null; });
+  const flat = added && lib.shapeLayer({ gpu: inner.gpu, field, ground: (x, z, from) => seabed(x, z, from), aquatic: true });
+  const assets = zoo && await worldAssets({ world: "aquatic", url: new URL("assets.csv", import.meta.url), flight, spot: (kind, at) => spotFor(cam, kind, at), drawing: (id) => DRAWINGS[id] || added?.drawing(id) || "", changed: (list) => { zoo.show(list); flat?.show(list); }, more: added?.kinds }).catch((e) => { console.warn("aquatic", e.message); return null; });
 
   // ---- What leads to the other episodes (found.csv, ../found.js)
   const found = await worldFound({ world: "aquatic", url: new URL("found.csv", import.meta.url), flight, field, camera: () => [R[0], R[1], R[2], R[3], R[4]], fullscreen }).catch((e) => { console.warn("aquatic", e.message); return null; });
@@ -153,7 +157,7 @@ export async function begin({ root, fullscreen, views, api, inner: insides, keys
     inner.zoom(lens / flight.zoom);
     if (manta) followManta();
     zoo?.step(flight.still ? 0 : dt);
-  }, () => flight.hold(), (pass) => { zoo?.draw(pass); shine?.draw(pass); });
+  }, () => flight.hold(), (pass) => { zoo?.draw(pass); flat?.draw(pass); shine?.draw(pass); });
   addEventListener("keydown", (e) => {
     if (keysElsewhere(e) || e.repeat) return;
     if (/^Digit[1-6]$/.test(e.code)) flight.stop();
@@ -163,7 +167,8 @@ export async function begin({ root, fullscreen, views, api, inner: insides, keys
   assets?.begin();
   const panels = worldPanels({ fullscreen, world: "aquatic", title: "Aquatic", flight, camera: () => [R[0], R[1], R[2], R[3]], hotspots, plan: new URL("floorplan.svg", import.meta.url), assets, episodes: "kelp", found: found?.list });
   worldTools({ world: "aquatic", what: "the underwater world", tool: panels.tool, flight, hotspots, assets, panels });
-  Object.defineProperties(api, Object.getOwnPropertyDescriptors({ flight, field, seabed, assets, panels, zoo, found, floorplan, sheet, place: (p, at) => { flight.stop(); look(p, at); }, get camera() { return [R[0], R[1], R[2], R[3], R[4]]; }, get state() { return R; } }));
+  lib?.shapeTool({ world: "aquatic", what: "the underwater world", tool: panels.tool, assets, added, panels });
+  Object.defineProperties(api, Object.getOwnPropertyDescriptors({ flight, field, seabed, assets, added, panels, zoo, found, floorplan, sheet, place: (p, at) => { flight.stop(); look(p, at); }, get camera() { return [R[0], R[1], R[2], R[3], R[4]]; }, get state() { return R; } }));
   /** Renders views ([eye, at] each, or functions that return them) into one picture, for checking. Each is a canvas tile */
   async function sheet(views, { cols = 4, w = 480, h = 270, zoom = 1 } = {}) {
     flight.stop(); const keep = R.slice(0, 5), out = document.createElement("canvas"), x = out.getContext("2d"), c = inner.canvas; out.width = cols * w; out.height = Math.ceil(views.length / cols) * h;

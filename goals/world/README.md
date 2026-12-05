@@ -9,6 +9,7 @@ Each world (`groundwater/`, `aquatic/`) is a page with its own renderer. What th
 | `panels.js`, `panels.css` | The three icons in the upper left (Episodes, Interaction and Goals; Hotspots; Assets) and their panel |
 | `assets.js` | Things people add, kept in their browser (`localStorage`), and the fly and asset commands |
 | `found.js` | Things a world places that lead to another episode (`found.csv`), and their card |
+| `added.js`, `ADDED.md` | Things asked for in the talk circle or by any agent (`<world>_add`), drawn as flat shapes that move. `ADDED.md` is their format, for LLMs. The defaults are `aquatic/added.csv` and `trees.csv` (the scenes) |
 | `episodes.js` | The episodes in order, each a goal's story, and its page (its goal's folder) |
 | `csv.js` | Reads the .csv files |
 | `floorplan.js` | Draws `floorplan.svg` from a world, when it's run by hand |
@@ -102,6 +103,10 @@ A row alone isn't enough for a new kind of asset: it also needs a drawing in `DR
 `bend` in the shader.
 
 What people add is saved in their own browser only, as `groundwater-assets` or `aquatic-assets`.
+
+What's made from a description (`added.js`) is kept as `<world>-added`, and on the developer's computer the talk circle's
+local bridge also writes each one to an `added` folder beside the page (`added/<id>.json`). `.gitignore` here and the
+webroot's `.assetsignore` keep those folders out of git and off the site. The bridge has to be restarted to have that route.
 
 ## Connecting another world
 

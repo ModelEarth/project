@@ -3,6 +3,7 @@
                     MCP tools it registers, with controls to run them), and Goals, the goals to choose from
                     (../js/world-goals.js), as on the Project Goals page
      hotspotsIcon   the world's hotspots, in a list and on its floorplan. A click flies to one, and a double-click jumps there.
+                    A pin's click also closes the panel, and a double-click anywhere on the floorplan jumps to the open place nearest it.
      assetsIcon     things to add to the world (assets.js), and what's been added
    One section is open at a time. The floorplan is the world's own file (floorplan.svg), with its viewBox in the world's
    meters (east across, south down), so a pin goes where its hotspot is.
@@ -41,11 +42,12 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
   const host = episodes ? window.GoalsEpisodes : null; // the Goals plugin, which has the episodes in it
   const TABS = Object.fromEntries(Object.entries(ALL_TABS).filter(([n]) => episodes || n !== "episodes"));
   const icons = document.createElement("div"), panel = document.createElement("div");
-  icons.id = "worldIcons"; icons.className = "hideInPlayMode"; icons.setAttribute("role", "group"); icons.setAttribute("aria-label", title);
+  // data-words-stay: the icons, and a panel opened from them, stay in view while Claude's words float over the world (voice-chat.js)
+  icons.id = "worldIcons"; icons.dataset.wordsStay = ""; icons.setAttribute("role", "group"); icons.setAttribute("aria-label", title);
   const has = ["commands", "hotspots", assets && "assets"].filter(Boolean), IDS = { commands: "goalsTabsIcon", hotspots: "hotspotsIcon", assets: "assetsIcon" };
   const WORDS = { commands: episodes ? "episodes, interaction and goals" : "interaction and goals", hotspots: "the hotspots and floorplan", assets: "things to add" }, HEAD = { commands: episodes ? "Episodes, interaction and goals" : "Interaction and goals", hotspots: "Hotspots", assets: "Add to this world" };
   icons.innerHTML = has.map((n) => `<button type="button" id="${IDS[n]}" class="world-icon" data-section="${n}" aria-controls="worldPanel" aria-expanded="false">${ICONS[n]}</button>`).join("");
-  panel.id = "worldPanel"; panel.className = "hideInPlayMode"; panel.hidden = true; panel.setAttribute("role", "region"); panel.setAttribute("aria-labelledby", "worldPanel-title");
+  panel.id = "worldPanel"; panel.className = "hideInPlayMode"; panel.dataset.wordsStay = ""; panel.hidden = true; panel.setAttribute("role", "region"); panel.setAttribute("aria-labelledby", "worldPanel-title");
   panel.innerHTML = `<header><h2 id="worldPanel-title"></h2><div class="goals-tabs"><div class="goals-tabs-list" role="tablist" aria-label="${episodes ? "Episodes, interaction" : "Interaction"} and goals">${Object.entries(TABS).map(([n, t]) => `<button type="button" role="tab" id="wp-tab-${n}" data-tab="${n}" aria-controls="wp-side">${t}</button>`).join("")}</div></div><button type="button" id="worldPanel-close" title="Close" aria-label="Close">${CLOSE}</button></header>
     <div class="wp-body"><div class="wp-side" id="wp-side"></div><figure class="wp-plan" hidden></figure></div><p class="wp-say" role="status"></p>`;
   fullscreen.append(icons, panel);
@@ -55,6 +57,7 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
   const label = () => { for (const n of has) { const on = open === n, t = `${on ? "Hide" : "Show"} ${WORDS[n]}`, b = btn(n); b.title = t; b.setAttribute("aria-label", t); b.setAttribute("aria-expanded", String(on)); } };
   function show(n, t) { // t: which of its tabs, for commands
     if (!has.includes(n)) return;
+    panel.classList.toggle("wp-play", document.documentElement.classList.contains("playMode")); // opened during a conversation: it stays in view
     if (TABS[t]) tab = t;
     open = n; panel.hidden = false; panel.dataset.section = n; $("h2").textContent = HEAD[n]; sayEl.textContent = ""; figure.hidden = n === "commands";
     if (n === "commands") { side.setAttribute("role", "tabpanel"); side.setAttribute("aria-labelledby", "wp-tab-" + tab); panel.dataset.tab = tab; } else { for (const a of ["role", "aria-labelledby"]) side.removeAttribute(a); delete panel.dataset.tab; }
@@ -62,7 +65,7 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     watch(); label(); draw(); place(); side.scrollTop = 0;
     clearInterval(timer); timer = setInterval(track, 100); track();
   }
-  function hide() { if (!open) return; const b = btn(open), focus = panel.contains(document.activeElement); open = ""; panel.hidden = true; clearInterval(timer); label(); if (focus) b.focus(); }
+  function hide() { if (!open) return; const b = btn(open), focus = panel.contains(document.activeElement); open = ""; panel.hidden = true; panel.classList.remove("wp-play"); clearInterval(timer); label(); if (focus) b.focus(); }
   for (const n of has) btn(n).addEventListener("click", () => (open === n ? hide() : show(n)));
   $("#worldPanel-close").addEventListener("click", hide);
   for (const b of tabs) {
@@ -84,9 +87,14 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
   const watch = () => { const f = document.getElementById("flyThru"); if (f && f !== pad) sizes.observe(pad = f); }; // its controls can be closed and opened
 
   // ---- Flying and jumping to hotspots
-  function go(name) { if (flight.visit(name)) say(`Flying to ${name}`); else if (flight.jump(name)) say(`There's no way to fly there from here, so it jumped to ${name}`); else say(`There's no way to ${name}`); }
-  function jump(name) { if (!flight.jump(name)) say(`There's no way to ${name}`); else say(`At ${name}`); }
+  function go(name) { if (flight.visit(name)) say(`Flying to ${name}`); else if (flight.jump(name)) say(`There's no way to fly there from here, so it jumped to ${name}`); else { say(`There's no way to ${name}`); return false; } return true; }
+  function jump(name) { if (!flight.jump(name)) { say(`There's no way to ${name}`); return false; } say(`At ${name}`); return true; }
   function goes(el, name) { el.addEventListener("click", () => { if (!el.dragged) go(name); }); el.addEventListener("dblclick", () => jump(name)); }
+  // A pin on the floorplan also closes the panel once it's going there, so the way is in view: after a click a little later,
+  // so a double-click can still jump. When there's no way there, the panel stays open to say so.
+  let closing = 0;
+  const away = (ok, wait) => { clearTimeout(closing); if (ok) closing = setTimeout(hide, wait); };
+  function goesAndCloses(el, name) { el.addEventListener("click", () => { if (!el.dragged) away(go(name), 300); }); el.addEventListener("dblclick", () => away(jump(name), 0)); }
 
   // ---- The list
   function draw() { ({ commands: tab === "goals" ? drawGoals : tab === "episodes" ? drawEpisodes : drawCommands, hotspots: drawList, assets: drawAssets })[open]?.(); if (open !== "commands") pins(); }
@@ -105,14 +113,17 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
   function lights(el, name) { for (const [t, on] of [["pointerenter", true], ["pointerleave", false], ["focus", true], ["blur", false]]) el.addEventListener(t, () => { for (const x of panel.querySelectorAll("[data-spot]")) if (x.dataset.spot === name) x.classList.toggle("lit", on); }); }
 
   // ---- The floorplan
-  let chart = null, layer = null, eye = null, box = [0, 0, 1, 1];
+  let chart = null, layer = null, eye = null, hint = null, box = [0, 0, 1, 1];
   const NS = "http://www.w3.org/2000/svg", el = (n, a = {}) => { const x = document.createElementNS(NS, n); for (const [k, v] of Object.entries(a)) x.setAttribute(k, v); return x; };
   fetch(plan, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(`${r.status} ${plan}`); return r.text(); }).then((t) => {
     chart = document.importNode(new DOMParser().parseFromString(t, "image/svg+xml").documentElement, true);
     if (chart.nodeName !== "svg") throw new Error("floorplan.svg isn't an SVG");
     box = chart.getAttribute("viewBox").split(/[\s,]+/).map(Number); chart.setAttribute("role", "group"); chart.setAttribute("aria-label", "Floorplan");
     layer = el("g", { class: "wp-pins" }); eye = el("g", { class: "wp-eye" }); eye.innerHTML = '<path d="M0 0 -13 -24 A27 27 0 0 1 13 -24z"/><circle r="4.5"/>';
-    chart.append(layer, eye); figure.append(chart); if (open) pins();
+    hint = el("g", { class: "wp-plan-hint" }); hint.innerHTML = '<text text-anchor="end">Double-click to jump.</text>';
+    chart.append(layer, eye, hint); figure.append(chart); if (open) pins();
+    // A double-click anywhere but a pin jumps to the open place nearest it, and closes the panel
+    chart.addEventListener("dblclick", (e) => { if (e.target.closest?.(".wp-pin")) return; const p = planAt(e); if (!p) return; if (flight.jumpTo(p[0], p[1])) { say("Jumped there"); away(true, 0); } else say("There's no way there"); });
   }).catch((e) => console.warn(world, e.message));
   const unit = () => box[2] / (chart.clientWidth || 400); // meters to a pixel of it
   const middle = (h) => h.pin || (h.at ? [h.at[0], h.at[2]] : [h.path[h.path.length >> 1][0], h.path[h.path.length >> 1][2]]);
@@ -120,13 +131,14 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
   function pins() {
     if (!chart || figure.hidden || !figure.clientWidth) return;
     const u = unit(), focus = document.activeElement?.closest?.(".wp-pin")?.dataset.spot; layer.replaceChildren();
+    hint.setAttribute("transform", `translate(${box[0] + box[2] - 12 * u} ${box[1] + box[3] - 10 * u}) scale(${u})`);
     const all = [...(open === "assets" ? [] : [...hotspots, ...found].map((h) => ({ h, at: middle(h), short: h.short, kind: h.kind }))), ...added().map((h) => ({ h, at: [h.at[0], h.at[2]], short: h.short, kind: "asset" }))];
     const taken = all.map((p) => [p.at[0] / u - 6, p.at[1] / u - 6, 12, 12]), L = box[0] / u, T = box[1] / u, R = L + box[2] / u, B = T + box[3] / u;
     const over = (a, b) => max(0, min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])) * max(0, min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]));
     for (const p of all) {
       const g = el("g", { class: "wp-pin " + p.kind, tabindex: 0, role: "button", transform: `translate(${p.at[0]} ${p.at[1]}) scale(${u})`, "aria-label": p.h.name }); g.dataset.spot = p.h.name; p.g = g;
       g.innerHTML = `<title>${esc(p.h.name)}</title><circle class="hit" r="13"/>${p.kind === "through" ? '<path class="dot" d="M0-6.4 6.4 0 0 6.4-6.4 0z"/>' : '<circle class="dot" r="5"/>'}<text>${esc(p.short)}</text>`;
-      goes(g, p.h.name); lights(g, p.h.name); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (e.shiftKey) jump(p.h.name); else go(p.h.name); } });
+      goesAndCloses(g, p.h.name); lights(g, p.h.name); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); away(e.shiftKey ? jump(p.h.name) : go(p.h.name), 0); } });
       if (p.kind === "asset") drags(g, p.h);
       layer.append(g);
       if (p.kind === "asset") { g.dataset.key = p.h.key; }

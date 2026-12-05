@@ -11,7 +11,10 @@
 .world-icon:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .world-icon svg { width: 20px; height: 20px; }
 /* Out of the way while a panel of localsite's covers the page, or the Earth map the world */
-html:is(.beanPanelOpen, .pagetabsOpen) :is(#worldIcons, #worldPanel), #fullscreen.earthShown > :is(#worldIcons, #worldPanel), html.playMode #worldPanel { display: none; }
+html:is(.beanPanelOpen, .pagetabsOpen) :is(#worldIcons, #worldPanel), #fullscreen.earthShown > :is(#worldIcons, #worldPanel), html.playMode #worldPanel:not(.wp-play) { display: none; }
+/* During a conversation (localsite's play mode) the icons stay, and a panel opened from them then stays in view too, though
+   it has .hideInPlayMode: one left open from before steps aside for Claude's words */
+html.playMode #worldPanel.wp-play { opacity: 1; visibility: visible; pointer-events: auto; }
 
 #worldPanel {
   position: absolute; z-index: 110; top: 68px; left: 16px; display: flex; flex-direction: column; box-sizing: border-box; width: min(820px, calc(100% - 32px)); overflow: clip;
@@ -74,6 +77,8 @@ html:is(.beanPanelOpen, .pagetabsOpen) :is(#worldIcons, #worldPanel), #fullscree
 .wp-pin.through .dot { fill: #7be0ad; }
 .wp-pin.asset .dot { fill: #ff8fab; }
 .wp-pin.found .dot { fill: #c9a6ff; }
+.wp-plan-hint { pointer-events: none; }
+.wp-plan-hint text { fill: var(--line, #7ea3bd); font: 500 11px/1 ui-sans-serif, system-ui, sans-serif; }
 .wp-pin text { fill: #f4f8fc; font: 600 11px/1 ui-sans-serif, system-ui, sans-serif; paint-order: stroke; stroke: #10253a; stroke-width: 3px; stroke-linejoin: round; }
 .wp-pin:is(:hover, .lit, :focus-visible) .dot { stroke: #fff; stroke-width: 2.4; }
 .wp-pin:is(:hover, .lit, :focus-visible) text { fill: #fff; text-decoration: underline; }

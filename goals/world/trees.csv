@@ -1,0 +1,9 @@
+# Trees and plants for the three scenes (canopy, meridian and mars), what "Add a tree" puts there (../added.js, goals/scene.js
+# in the worlds-plugin repo). The fields, and how to draw a new one, are in ADDED.md.
+id,name,says,keep,motion,view,size,speed,count,wave,depth,parts
+tree,Tree,"a broadleaf tree, its crown in the breeze",ground,sway,side,8,1,3,0.3,,"#6b4a2a/#4a3018 46,100 54,100 53,56 47,56; #3f8a34/#2c6a26 circle 50,36,30; #4a9a3c/#2c6a26 circle 30,50,18; #3a8030/#2c6a26 circle 70,50,18"
+palm,Palm,"a palm, its fronds swaying",ground,sway,side,9,1,2,0.5,,"#8a6a40/#6a4a28 48,100 54,100 56,70 61,40 63,20 58,20 56,40 52,70; #3f8f3a 60,20 22,32 28,26 60,15; #3f8f3a 60,18 96,30 90,24 61,14; #4a9a40 60,18 38,2 44,0 62,14; #358032 60,18 84,0 88,6 62,20"
+pine,Pine,"a pine, evergreen",ground,sway,side,10,1,3,0.2,,"#5a3a20 47,100 53,100 53,84 47,84; #2f6b3a/#1f4a2a 50,4 72,40 28,40; #2f6b3a/#1f4a2a 50,22 80,64 20,64; #2f6b3a/#1f4a2a 50,44 88,86 12,86"
+kapok,Kapok,"a kapok, the tallest tree of the rainforest",ground,sway,side,16,1,1,0.2,,"#8a7a5a/#6a5a3a 46,100 54,100 52,40 48,40; #8a7a5a 36,100 64,100 50,84; #4a8a3c/#2e6a2a 8,42 20,24 40,15 60,13 80,21 93,38 70,45 30,45"
+fern,Fern,"a fern, low on the forest floor",ground,sway,side,1.2,1,4,0.5,,"#4aa04a/#2e7a2e 50,100 20,60 8,40 26,54 50,90 74,54 92,40 80,60; #3e943e 50,100 46,30 50,6 54,30"
+banana,Banana plant,"a banana plant, with its broad leaves",ground,sway,side,4,1,2,0.5,,"#7a9a3a/#5a7a2a 47,100 53,100 52,48 48,48; #5aaa3a/#3a8a2a 50,52 6,30 14,22 52,46; #5aaa3a/#3a8a2a 50,52 94,30 86,22 48,46; #64b440/#3a8a2a 50,50 40,4 48,2 53,46"
