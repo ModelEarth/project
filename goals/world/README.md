@@ -9,7 +9,7 @@ Each world (`groundwater/`, `aquatic/`) is a page with its own renderer. What th
 | `panels.js`, `panels.css` | The three icons in the upper left (Episodes, Interaction and Goals; Hotspots; Assets) and their panel |
 | `assets.js` | Things people add, kept in their browser (`localStorage`), and the fly and asset commands |
 | `found.js` | Things a world places that lead to another episode (`found.csv`), and their card |
-| `added.js`, `ADDED.md` | Things asked for in the talk circle or by any agent (`<world>_add`), drawn as flat shapes that move. `ADDED.md` is their format, for LLMs. The defaults are `aquatic/added.csv` and `trees.csv` (the scenes) |
+| `added.js`, `ADDED.md` | Things asked for in the talk circle or by any agent (`<world>_add`), drawn as textured solids that move, and refined on the developer's computer (`<world>_refine`, a critic and a designer, shown on a card). `ADDED.md` is their format, for LLMs. The defaults are `aquatic/added.csv` and `trees.csv` (the scenes) |
 | `episodes.js` | The episodes in order, each a goal's story, and its page (its goal's folder) |
 | `csv.js` | Reads the .csv files |
 | `floorplan.js` | Draws `floorplan.svg` from a world, when it's run by hand |

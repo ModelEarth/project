@@ -185,7 +185,7 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
       c.querySelector("button").addEventListener("click", () => { const a = assets.add(k.id); say(a ? `${a.name} added` : `There's no room for a ${k.name.toLowerCase()} in view. Turn or move, or drag it onto the floorplan`); draw(); });
       if (k.shape && assets.refine?.ok()) {
         const r = document.createElement("button"); r.type = "button"; r.className = "wp-refine"; r.textContent = "Refine"; r.title = `Have the ${k.name.toLowerCase()} looked over and refined`; c.append(r);
-        r.addEventListener("click", () => { try { assets.refine(k.id); } catch (e) { say(e.message); } draw(); });
+        r.addEventListener("click", () => { try { assets.refine(k.id); hide(); } catch (e) { say(e.message); draw(); } });
       }
       dragCard(c, k); cards.append(c);
     }

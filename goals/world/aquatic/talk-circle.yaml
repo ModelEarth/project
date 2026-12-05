@@ -1,8 +1,8 @@
 # The talk circle on this page (index.html, data-talk on #fullscreen, added by localsite.js initFullscreenTalk), over the
 # underwater world (world.js), where localsite.js agentsLocal() allows Claude's replies. It shows these brief questions one
 # at a time in large type. A tap has the voice widget ask the shown question aloud and listen, and Claude replies as the
-# context below asks. Its page actions aquatic_view and aquatic_sound (world.js) move the camera and turn on the sound, and aquatic_add
-# (../added.js) adds what's asked for.
+# context below asks. Its page actions aquatic_view and aquatic_sound (world.js) move the camera and turn on the sound, aquatic_add
+# (../added.js) adds what's asked for, and aquatic_refine has one that's there looked over and improved.
 
 context: >-
   I'm talking with you through the conversation circle on the Aquatic Life
@@ -18,11 +18,14 @@ context: >-
   I said about it: how many, its color or its size. For one the world
   doesn't have, first read project/goals/world/ADDED.md and follow its
   prompt: describe the real animal or plant, its shape, colors, texture
-  and motion, then draw that in the action's parts.
+  and motion, then draw that in the action's parts. When I ask to refine,
+  improve or fix one that's there, use the aquatic_refine action, with what
+  I want changed in my words as its notes.
 
 questions:
   - text: "Which sea creature would you swim with?"
   - text: "What should we add to the water here?"
+  - text: "Which of the added animals should we refine?"
   - text: "Would you like to see the sunken ship?"
   - text: "What water is closest to your home?"
   - text: "What's your favorite memory of the sea?"

@@ -16,7 +16,7 @@
      ground   (x, z, from) => the height of the ground below, or null
      aquatic  true: drawn with the underwater world's light and fog. Otherwise U is the scene's (goals/scene.js)
    shapeTool({ world, what, tool, assets, added, panels, render, say }) registers <world>_add. With render (asset => a promise
-     of a canvas: it alone, from fixed views and in motion) on this computer, a new one is reviewed (review below), and
+     of a canvas: it alone, from fixed views and in motion, as portraitOf makes) on this computer, a new one is reviewed (review below), and
      <world>_refine reviews one that's there, with what the person wants changed. A card shows the review as it goes. */
 import { loadCsv } from "./csv.js";
 
@@ -104,7 +104,7 @@ export async function addedShapes({ world, url, bed = "ground" }) {
     },
     /** A kind's description replaced by a revision (its id and name kept), where it's listed and placed. The new kind, or null */
     revise(kind, input, assets) {
-      const next = put({ ...input, id: kind.id, name: kind.name }); if (!next) return null;
+      const next = put({ ...saved(kind.shape), ...input, id: kind.id, name: kind.name }); if (!next) return null;
       const i = assets.kinds.indexOf(kind); if (i >= 0) assets.kinds[i] = next; else assets.kinds.push(next);
       for (const a of assets.placed()) if (a.kind.id === kind.id) a.kind = next;
       keep(next); assets.refresh?.(); return next;
@@ -306,6 +306,27 @@ function triangulate(pts) {
 // CLI of its own, so the critic knows nothing of how it was made. The pictures stay in the added folder. A new one is
 // reviewed as it's added; one that's there when the person asks to refine it, with their notes, which the critic checks too.
 const ROUNDS = 3;
+const voice = () => { try { return window.VoiceChat || (parent !== window ? parent.VoiceChat : null); } catch { return null; } }; // a scene's is its page's
+
+/** A picture of one alone, held at its home: from both sides, three-quarters and above, then four moments of its motion from
+    its side, as a canvas of 4 × 2 views. sheet(views, { cols, w, h, zoom, size }) is the world's: views ([eye, at] each) taken
+    into one canvas of tiles, at most zoom, so that size (its meters) fits */
+export async function portraitOf(a, { flat, field, sheet }) {
+  const s = a.kind.shape; if (!s || !flat) return null;
+  const up = s.motion === "sway" || (s.motion === "crawl" && s.view === "side") ? s.size * .45 : 0, c = [a.at[0], a.at[1] + up, a.at[2]];
+  const y = (a.seed % 1) * 2 * PI, T = [cos(y), 0, sin(y)], S = [-T[2], 0, T[0]], d = s.size * 1.3 + .4; // close, so little comes between
+  const seen = (p) => { for (let t = .08; t < .8; t += .06) if (field(p[0] + (c[0] - p[0]) * t, p[1] + (c[1] - p[1]) * t, p[2] + (c[2] - p[2]) * t) < .15) return false; return true; }; // nothing solid between
+  const eye = (x, h, z) => { let open = null; for (let k = 1; k > .25; k -= .1) { const p = [c[0] + x * d * k, c[1] + h * d * k, c[2] + z * d * k]; if (field(...p) > .3) { if (seen(p)) return p; open ||= p; } } return open || [c[0] + x * d * .3, c[1] + h * d * .3, c[2] + z * d * .3]; };
+  const side = eye(S[0], .12, S[2]), poses = [side, eye(-S[0], .12, -S[2]), eye((S[0] + T[0]) * .7, .4, (S[2] + T[2]) * .7), eye(S[0] * .25, 1.15, S[2] * .25)];
+  flat.focus(a.key);
+  try { // its motion: the same view at four points of its stroke (the layer's phase, so it doesn't wait for the world's clock)
+    const W = 420, H = 280, out = document.createElement("canvas"), x = out.getContext("2d"), o = { w: W, h: H, zoom: 1.7, size: s.size };
+    out.width = 4 * W; out.height = 2 * H;
+    x.drawImage(await sheet(poses.map((p) => [p, c]), { ...o, cols: 4 }), 0, 0);
+    for (let i = 0; i < 4; i++) { flat.focus(a.key, i * PI / 2); x.drawImage(await sheet([[side, c]], { ...o, cols: 1 }), i * W, H); }
+    return out;
+  } finally { flat.focus(null); }
+}
 let reviewing = null; // the card of the one being reviewed
 const wants = (notes) => (notes ? ` The person who added it asked for this: "${notes}". Where it isn't so, that's MAJOR.` : "");
 const critic = (file, kind, notes) => `(From the page, not spoken.) You're a visual critic. Read the picture at ${file} and nothing else: no code, no notes, no other file. It's "${kind.name}"${kind.shape.says ? ` (${kind.shape.says})` : ""}, added to a 3D world as a living, moving thing. Its top row shows it from both sides, three-quarters and above; its bottom row, four moments of its motion. Judge only it, not the world around it (kelp or rock in front of a view is the world's).${wants(notes)} List what's wrong with how it looks, the most important first, each on its own line and concrete: where, what's wrong, and what it should be. Look at its silhouette and proportions, its anatomy, how its parts sit together, its colors and textures, its light, and any shimmer, aliasing, popping or banding. Mark each MAJOR or MINOR. If nothing is above minor, reply only: NONE ABOVE MINOR.`;
@@ -324,7 +345,7 @@ function changed(a, b) {
 }
 
 const CARD_CSS = `
-#added-review { position: absolute; top: 14px; right: 14px; z-index: 40; box-sizing: border-box; width: min(360px, calc(100% - 28px)); max-height: calc(100% - 130px); overflow: auto; padding: 12px 14px 14px;
+#added-review { position: absolute; top: 58px; right: 14px; z-index: 40; box-sizing: border-box; width: min(360px, calc(100% - 28px)); max-height: calc(100% - 210px); overflow: auto; padding: 12px 14px 14px;
   border: 1px solid #ffffff1f; border-radius: 14px; background: rgba(12, 18, 28, .88); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 8px 30px #0009;
   color: #e8f1f8; font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: left; transition: width .25s, opacity .4s; }
 #added-review.wide { width: min(780px, calc(100% - 28px)); }
@@ -341,7 +362,7 @@ const CARD_CSS = `
 .ar-pic { display: block; box-sizing: border-box; width: 100%; aspect-ratio: 3 / 1; border-radius: 8px; background: #000; object-fit: cover; cursor: zoom-in; }
 .wide .ar-pic { cursor: zoom-out; }
 .ar-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.ar-thumbs:empty { display: none; }
+.ar-thumbs:empty, .ar-thumbs [hidden] { display: none; }
 .ar-thumbs button { display: grid; gap: 2px; padding: 0; border: 0; background: none; color: #a9bccb; font-family: inherit; font-size: 11px; line-height: 1.2; cursor: pointer; opacity: .65; }
 .ar-thumbs button.on, .ar-thumbs button:hover { opacity: 1; color: #e8f1f8; }
 .ar-thumbs img { width: 66px; height: 22px; border-radius: 4px; object-fit: cover; outline: 1px solid transparent; }
@@ -398,7 +419,7 @@ function reviewCard(layer) {
       const u = URL.createObjectURL(blob), b = document.createElement("button"); pics.push(u);
       b.type = "button"; b.title = `${label}: its picture`; b.innerHTML = `<img alt=""><span></span>`; b.firstChild.src = u; b.lastChild.textContent = label;
       b.addEventListener("click", () => view(u, b)); thumbs.append(b); view(u, b);
-      if (thumbs.children.length < 2) thumbs.firstChild.hidden = true; else thumbs.firstChild.hidden = false;
+      thumbs.firstChild.hidden = thumbs.children.length < 2;
     },
     critique(t, final) {
       if (!log) return;
@@ -422,7 +443,7 @@ const parts = (t) => (t.match(/"(?:points|circle)"/g) || []).length;
 const jpeg = (canvas) => new Promise((r) => canvas.toBlob(r, "image/jpeg", .88));
 
 async function review({ world, kind, asset, added, assets, render, say, layer, notes = "" }) {
-  const V = window.VoiceChat; if (reviewing || !local || !render || typeof V?.consult !== "function") return;
+  const V = voice(); if (reviewing || !local || !render || typeof V?.consult !== "function") return;
   const card = reviewing = reviewCard(layer || document.body), lower = kind.name.toLowerCase();
   const tell = (t) => { if (!card.shown) try { say?.(t); } catch { } };
   const ask = async (q, tools, ok, onText) => { for (let i = 0; i < 2 && !card.stopped; i++) { const r = await V.consult(q, tools, { onText, signal: card.signal }); if (ok(r)) return r; } return null; }; // once more, after a run that timed out
@@ -463,7 +484,7 @@ async function review({ world, kind, asset, added, assets, render, say, layer, n
 export function shapeTool({ world, what, tool, assets, added, panels, render, say }) {
   if (!assets || !added) return;
   const str = (description) => ({ type: "string", description }), n = (description, minimum, maximum) => ({ type: "number", minimum, maximum, description });
-  const can = () => !!render && local && typeof window.VoiceChat?.consult === "function", layer = panels?.layer;
+  const can = () => !!render && local && typeof voice()?.consult === "function", layer = panels?.layer;
   tool({
     name: world + "_add",
     description: `Adds an animal, plant or other thing to ${what}, in view of the camera, moving as it would. Name one it has: ` + assets.kinds.map((k) => k.name).join(", ") + `. Change one by giving what's different (its color, size, how many) with a new name, or make a new one with its parts: polygons and circles in a 100 by 100 box, as in an SVG, facing right, which are rounded into a solid. /project/goals/world/ADDED.md explains them, with examples. Use it when the person asks to add or put something there, with what they said about it.`,

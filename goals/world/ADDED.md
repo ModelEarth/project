@@ -132,8 +132,15 @@ A young oak in a scene:
 ## The review, on the developer's computer
 
 When something new is made from a description (not a default, and not one of the world's own models), the page has it
-looked over and refined in the background, up to three rounds, as the world's caption says ("Looking over the mermaid: 1
-of 3", "Refining…", "…is done"):
+looked over and refined, up to three rounds. A card at the world's upper right shows it as it goes: each round's picture
+(click it to see it larger), the critic's findings as they're written, marked major or minor, what the revision changed,
+and a last picture of how it is now. Its Stop button keeps it as it is; closing it lets the review go on, told in the
+world's captions.
+
+To refine one that's there, ask for it ("Refine the mermaid: a longer tail, and brighter scales"), which is
+`<world>_refine` with `name` and `notes`, or press Refine on its card in the Assets tab. Any one with a drawing can be
+refined, the defaults too: the revision is kept as an added one, by the same id, in place of the default. The person's
+notes go to the critic, which counts what isn't so as major, and to the designer, which keeps to them first.
 
 1. **A picture** of it alone, held where it is: from both sides, three-quarters and above, and below that four moments of
    its motion. The talk circle's local bridge saves it beside the page, as `added/<id>-review-<round>.jpg`.
@@ -142,10 +149,15 @@ of 3", "Refining…", "…is done"):
 3. **A designer**, asked the same way with the critic's list and the description, writes the revised `<world>_add`. The
    page puts the revision in place of the old one, where it's listed and placed, and keeps it as before.
 
+One is reviewed at a time. `VoiceChat.consult(prompt, tools, { onText, signal })` streams each answer to the card and lets
+Stop end it.
+
 It stops when the critic finds nothing above minor, after three rounds, or when the thing is removed. It needs the bridge
-(engine/server/local-bridge.mjs, restarted since this was added) and a world that can render a picture of it: the
-underwater world does (`portrait` in `aquatic/flight.js`); the scenes and the Buzz plugin don't yet. The browser console
-shows each round's critique.
+(engine/server/local-bridge.mjs, restarted since this was added), so it's in all five worlds on the site on this computer,
+but not in Buzz. The picture is `portraitOf` in `added.js`, with each world's way of taking its views: the underwater world
+renders them as asked (`sheet` in `aquatic/flight.js`), and a scene poses its camera for each, zoomed so all of it fits, and
+reads its canvas in the frame that draws it (`sheet` in worlds-plugin's `goals/scene.js`). A scene's tools are on its
+page's list, so the page's talk circle adds and refines there. The browser console shows each round's critique.
 
 ## In code
 
