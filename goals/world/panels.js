@@ -4,7 +4,8 @@
                     (../js/world-goals.js), as on the Project Goals page
      hotspotsIcon   the world's hotspots, in a list and on its floorplan. A click flies to one, and a double-click jumps there.
                     A pin's click also closes the panel, and a double-click anywhere on the floorplan jumps to the open place nearest it.
-     assetsIcon     things to add to the world (assets.js), and what's been added
+     assetsIcon     things to add to the world (assets.js), and what's been added. Each card's ⋮ menu reviews and refines it
+                    (assets.refine, from added.js, on this computer with the talk circle), or deletes it (assets.drop)
    One section is open at a time. The floorplan is the world's own file (floorplan.svg), with its viewBox in the world's
    meters (east across, south down), so a pin goes where its hotspot is.
 
@@ -34,6 +35,7 @@ const ICONS = { // the first is project/goals/js/goals.js's TABS_ICON
   hotspots: svg('<path d="M8 1.6a4.6 4.6 0 0 0-4.6 4.6C3.4 9.7 8 14.4 8 14.4s4.6-4.7 4.6-8.2A4.6 4.6 0 0 0 8 1.6z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="6.2" r="1.6" fill="currentColor"/>'),
   assets: svg('<path d="M8 1.5 14 4.6v6.8L8 14.5 2 11.4V4.6zM2 4.6l6 3.1 6-3.1M8 7.7v6.8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>'),
 };
+const DOTS = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3.2" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="8" cy="12.8" r="1.5"/></svg>';
 const CLOSE = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
 const ALL_TABS = { episodes: "Episodes", interaction: "Interaction", goals: "Goals" }; // the first icon's panel
@@ -65,7 +67,7 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     watch(); label(); draw(); place(); side.scrollTop = 0;
     clearInterval(timer); timer = setInterval(track, 100); track();
   }
-  function hide() { if (!open) return; const b = btn(open), focus = panel.contains(document.activeElement); open = ""; panel.hidden = true; panel.classList.remove("wp-play"); clearInterval(timer); label(); if (focus) b.focus(); }
+  function hide() { if (!open) return; closeMenu(); const b = btn(open), focus = panel.contains(document.activeElement); open = ""; panel.hidden = true; panel.classList.remove("wp-play"); clearInterval(timer); label(); if (focus) b.focus(); }
   for (const n of has) btn(n).addEventListener("click", () => (open === n ? hide() : show(n)));
   $("#worldPanel-close").addEventListener("click", hide);
   for (const b of tabs) {
@@ -174,20 +176,23 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
   }
 
   // ---- Things to add
-  let pick = null, pickBox = null, sure = 0;
+  let pick = null, pickBox = null, sure = 0, menu = null; // menu: a card's ⋮ menu, { el, card, dots }
   function drawAssets() {
-    const was = pickBox && !pickBox.hidden; side.replaceChildren(); sure = 0;
+    const was = pickBox && !pickBox.hidden; closeMenu(); side.replaceChildren(); sure = 0;
     const hint = document.createElement("p"); hint.className = "wp-hint"; hint.textContent = "Add puts it in view. Or drag one onto the floorplan, and drag its pin to move it."; side.append(hint);
     const cards = document.createElement("div"); cards.className = "wp-cards"; side.append(cards);
     for (const k of assets.kinds) {
-      const c = document.createElement("div"), n = assets.placed().filter((a) => a.id === k.id).length; c.className = "wp-card"; c.title = cap(k.says || k.name);
-      c.innerHTML = `<div class="wp-art">${assets.drawing(k.id)}</div><b>${esc(k.name)}</b><span>${n ? n + " added" : ""}</span><button type="button" ${n >= k.max ? "disabled" : ""}>Add</button>`;
-      c.querySelector("button").addEventListener("click", () => { const a = assets.add(k.id); say(a ? `${a.name} added` : `There's no room for a ${k.name.toLowerCase()} in view. Turn or move, or drag it onto the floorplan`); draw(); });
-      if (k.shape && assets.refine?.ok()) {
-        const r = document.createElement("button"); r.type = "button"; r.className = "wp-refine"; r.textContent = "Refine"; r.title = `Have the ${k.name.toLowerCase()} looked over and refined`; c.append(r);
-        r.addEventListener("click", () => { try { assets.refine(k.id); hide(); } catch (e) { say(e.message); draw(); } });
-      }
+      const c = document.createElement("div"), n = assets.placed().filter((a) => a.id === k.id).length, says = cap(k.says || k.name); c.className = "wp-card"; c.dataset.id = k.id;
+      c.innerHTML = `<button type="button" class="wp-dots" aria-haspopup="menu" aria-expanded="false" aria-label="More for the ${esc(k.name.toLowerCase())}" title="Review, refine or delete">${DOTS}</button><div class="wp-art" title="${esc(says)}">${assets.drawing(k.id)}</div><b title="${esc(says)}">${esc(k.name)}</b><span>${n ? n + " added" : ""}</span><button type="button" class="wp-add" ${n >= k.max ? "disabled" : ""}>Add</button>`;
+      c.querySelector(".wp-add").addEventListener("click", () => { const a = assets.add(k.id); say(a ? `${a.name} added` : `There's no room for a ${k.name.toLowerCase()} in view. Turn or move, or drag it onto the floorplan`); draw(); });
+      c.querySelector(".wp-dots").addEventListener("click", (e) => { if (menu?.card === c) closeMenu(); else openMenu(c, k, e.detail === 0); });
       dragCard(c, k); cards.append(c);
+    }
+    if (assets.gone?.length) { // deleted from the list, which can come back
+      const b = document.createElement("button"); b.type = "button"; b.className = "wp-back"; b.title = assets.gone.map((k) => k.name).join(", ");
+      b.textContent = `Bring back ${assets.gone.length === 1 ? "the deleted " + assets.gone[0].name.toLowerCase() : assets.gone.length + " deleted"}`;
+      b.addEventListener("click", () => { const back = assets.restore(); say(`${back.map((k) => k.name).join(", ")} ${back.length === 1 ? "is" : "are"} back`); draw(); });
+      side.append(b);
     }
     const list = assets.placed(), off = list.filter((a) => !a.on);
     pick = document.createElement("div"); pick.className = "wp-pick";
@@ -205,6 +210,64 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     foot.firstChild.addEventListener("click", () => { assets.removeUnchecked(); draw(); });
     foot.lastChild.addEventListener("click", (e) => { if (!sure) { sure = 1; e.target.textContent = `Remove all ${list.length}?`; e.target.classList.add("sure"); setTimeout(() => { if (sure && e.target.isConnected) { sure = 0; e.target.textContent = "Remove all"; e.target.classList.remove("sure"); } }, 4000); return; } assets.removeAll(); draw(); });
     if (was && list.length) togglePick(true);
+  }
+  // ---- A card's ⋮ menu: review and refine it, with notes or without, or delete it
+  function closeMenu(focus) {
+    if (!menu) return; const { el, dots } = menu; menu = null; el.remove(); dots.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", outside, true); side.removeEventListener("scroll", scrolled); if (focus) dots.focus();
+  }
+  const scrolled = () => closeMenu();
+  function outside(e) { if (menu && !menu.el.contains(e.target) && !menu.dots.contains(e.target)) closeMenu(); }
+  function refinable(k) { // why it can't be refined now, or ""
+    const lower = k.name.toLowerCase();
+    if (!k.shape) return `The ${lower} is one of the world's own models, which can't be refined`;
+    if (!assets.refine) return assets.refineSet ? "Refining was set up on this page, then removed. Reload it" : `Refining wasn't set up on this page: ${assets.refineError || "its world never asked for it"}`;
+    if (!assets.refine.ok()) return assets.refine.why?.() || "Refining needs the talk circle, through its local bridge";
+    if (assets.refine.busy?.()) return "Something is being looked over now. Its card can stop it";
+    return "";
+  }
+  function openMenu(card, k, keys) {
+    closeMenu();
+    const dots = card.querySelector(".wp-dots"), lower = k.name.toLowerCase(), why = refinable(k), n = assets.placed().filter((a) => a.id === k.id).length;
+    const el = document.createElement("div"); el.className = "wp-menu"; el.setAttribute("role", "menu"); el.setAttribute("aria-label", k.name); el.id = "wp-menu";
+    el.innerHTML = `<button type="button" role="menuitem" data-do="refine" ${why ? "disabled" : ""} title="A critic looks at its picture and a designer revises it, up to three rounds, on a card">Review and refine</button>
+<button type="button" role="menuitem" data-do="notes" ${why ? "disabled" : ""} title="Say what to change first">Refine with notes…</button>${why ? `<p class="wp-why">${esc(why)}</p>` : ""}
+<hr><button type="button" role="menuitem" data-do="delete" class="wp-delete" title="${n ? `Also removes the ${n} added` : `Takes it off this list`}">Delete</button>`;
+    panel.append(el); dots.setAttribute("aria-expanded", "true"); dots.setAttribute("aria-controls", el.id); // in the panel, so the cards' scrolling doesn't clip it
+    menu = { el, card, dots }; place();
+    document.addEventListener("pointerdown", outside, true); side.addEventListener("scroll", scrolled, { passive: true });
+    function place() { // below the ⋮, its right edge at the ⋮'s, or above it where there's no room below
+      const p = panel.getBoundingClientRect(), b = dots.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, x0 = p.left + panel.clientLeft, y0 = p.top + panel.clientTop;
+      let y = b.bottom - y0 + 4; if (y + h > panel.clientHeight - 6) y = max(6, b.top - y0 - h - 4);
+      el.style.left = max(6, min(b.right - x0 - w, panel.clientWidth - w - 6)) + "px"; el.style.top = y + "px";
+    }
+    const items = () => [...el.querySelectorAll("[role=menuitem]:enabled")];
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { closeMenu(true); e.stopPropagation(); e.preventDefault(); return; }
+      if (e.target.closest("form")) return;
+      const l = items(), i = l.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: l.length - 1 }[e.key];
+      if (to != null) { l[(to + l.length) % l.length]?.focus(); e.preventDefault(); }
+    });
+    el.addEventListener("focusout", (e) => { if (menu?.el === el && !el.contains(e.relatedTarget) && e.relatedTarget !== dots && e.relatedTarget) closeMenu(); });
+    const refine = (notes) => { try { assets.refine(k.id, notes); closeMenu(); hide(); } catch (e) { say(e.message); draw(); } };
+    el.querySelector("[data-do=refine]").addEventListener("click", () => refine(""));
+    el.querySelector("[data-do=notes]").addEventListener("click", (e) => {
+      const f = document.createElement("form"); f.className = "wp-notes";
+      f.innerHTML = `<label for="wp-notes-text">What to change in the ${esc(lower)}</label><textarea id="wp-notes-text" rows="3" maxlength="600" placeholder="Such as: a longer tail, and brighter scales"></textarea><div><button type="submit">Refine</button><button type="button">Cancel</button></div>`;
+      e.currentTarget.replaceWith(f); el.querySelector("[data-do=refine]")?.remove(); el.querySelector(".wp-why")?.remove(); place();
+      const t = f.querySelector("textarea"); t.focus();
+      t.addEventListener("keydown", (k2) => { if (k2.key === "Enter" && !k2.shiftKey) { k2.preventDefault(); f.requestSubmit(); } });
+      f.addEventListener("submit", (s2) => { s2.preventDefault(); if (!t.value.trim()) { t.focus(); return; } refine(t.value.trim()); });
+      f.querySelector("[type=button]").addEventListener("click", () => closeMenu(true));
+    });
+    let sure2 = 0; const del = el.querySelector("[data-do=delete]");
+    del.addEventListener("click", () => {
+      if (!sure2) { sure2 = setTimeout(() => { sure2 = 0; if (del.isConnected) { del.textContent = "Delete"; del.classList.remove("sure"); } }, 4000); del.textContent = `Delete the ${lower}?`; del.classList.add("sure"); return; }
+      clearTimeout(sure2); closeMenu(); const r = assets.drop(k.id); if (!r) return;
+      say(`The ${lower} was deleted` + (n ? `, with the ${n} added` : "") + (r.back ? ". Bring it back below the cards" : ""));
+      draw(); side.querySelector(".wp-dots")?.focus();
+    });
+    if (keys) items()[0]?.focus(); // opened from the keyboard
   }
   function togglePick(on) { pickBox.hidden = !on; const b = pick.querySelector(".wp-select"); b.setAttribute("aria-expanded", String(on)); if (!on && pickBox.contains(document.activeElement)) b.focus(); if (on) pick.scrollIntoView({ block: "nearest" }); }
   function dragCard(card, k) {

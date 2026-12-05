@@ -8,7 +8,7 @@
    page, through the talk circle's local bridge (engine/server/local-bridge.mjs). .gitignore and ../../../.assetsignore keep
    that folder out of git and off the site.
 
-   addedShapes({ world, url, bed }) returns a promise of { kinds, drawing(id), make(input, all) }
+   addedShapes({ world, url, bed }) returns a promise of { kinds, find, drawing(id), make(input, all), revise, forget(kind) }
      url   the defaults' .csv
      bed   what the world calls its ground in keep: "seabed" or "ground"
    shapeLayer({ gpu, field, ground, aquatic }) returns { show(list), draw(pass, U), count }
@@ -17,7 +17,8 @@
      aquatic  true: drawn with the underwater world's light and fog. Otherwise U is the scene's (goals/scene.js)
    shapeTool({ world, what, tool, assets, added, panels, render, say }) registers <world>_add. With render (asset => a promise
      of a canvas: it alone, from fixed views and in motion, as portraitOf makes) on this computer, a new one is reviewed (review below), and
-     <world>_refine reviews one that's there, with what the person wants changed. A card shows the review as it goes. */
+     <world>_refine reviews one that's there, with what the person wants changed. A card shows the review as it goes. The Assets
+     panel's menu on each card (panels.js) starts the same review (assets.refine), and its Delete forgets one (forget). */
 import { loadCsv } from "./csv.js";
 
 const MOTIONS = ["swim", "crawl", "sway", "pulse", "hover"];
@@ -70,6 +71,7 @@ const BRIDGE = "http://127.0.0.1:3703/api/voice-chat/added";
 const page = (() => { try { return top.location; } catch { return location; } })();
 const local = /^https?:$/.test(page.protocol) && /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(page.hostname);
 const toBridge = (o) => local && fetch(BRIDGE + "?page=" + encodeURIComponent(page.pathname), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(o) }).then((r) => r.ok || console.warn("added: not saved, " + r.status), () => {});
+const offBridge = (id) => (local ? fetch(BRIDGE + "?page=" + encodeURIComponent(page.pathname) + "&id=" + encodeURIComponent(id), { method: "DELETE" }).then((r) => r.ok || r.status === 404 || console.warn("added: not deleted from the added folder, " + r.status), () => console.warn("added: the bridge didn't answer, so " + id + ".json stays in the added folder")) : Promise.resolve());
 const fromBridge = () => (local ? fetch(BRIDGE + "?page=" + encodeURIComponent(page.pathname), { signal: AbortSignal.timeout(1500) }).then((r) => (r.ok ? r.json() : {})).then((j) => j.shapes || [], () => []) : Promise.resolve([]));
 
 export async function addedShapes({ world, url, bed = "ground" }) {
@@ -77,9 +79,12 @@ export async function addedShapes({ world, url, bed = "ground" }) {
   const kindOf = (s) => ({ rev: ++REV, id: s.id, name: s.name, short: s.name.slice(0, 14), says: s.says || "a " + s.name.toLowerCase(), scale: 1, max: 4, keep: s.keep, moves: false, distance: clamp(s.size * 3 + 4, 5, 30), shape: s });
   const put = (o) => { const s = shapeOf(o, bed); if (!s) return null; const k = kindOf(s), i = kinds.findIndex((x) => x.id === k.id); if (i >= 0) kinds[i] = k; else kinds.push(k); return k; };
   const mine = () => { try { const l = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(l) ? l : []; } catch { return []; } };
-  const keep = (kind) => { const s = saved(kind.shape); try { localStorage.setItem(KEY, JSON.stringify([...mine().filter((x) => x.id !== s.id), s])); } catch { } toBridge(s); };
-  for (const r of url ? await loadCsv(url).catch((e) => { console.warn(world, e.message); return []; }) : []) put(r);
-  for (const o of [...mine(), ...(await fromBridge())]) put(o);
+  const disk = new Set(); // ids in the added folder
+  const keep = (kind) => { const s = saved(kind.shape); try { localStorage.setItem(KEY, JSON.stringify([...mine().filter((x) => x.id !== s.id), s])); } catch { } if (local) { toBridge(s); disk.add(s.id); } };
+  const defaults = new Map(); // the .csv's, by id, for a Delete of a revised one to go back to
+  for (const r of url ? await loadCsv(url).catch((e) => { console.warn(world, e.message); return []; }) : []) { const k = put(r); if (k) defaults.set(k.id, k); }
+  const files = await fromBridge(); for (const o of files) if (o?.id) disk.add(slug(o.id));
+  for (const o of [...mine(), ...files]) put(o);
   // "fish", "a fish", "Fishes" or "seahorses" find fish and seahorse. Then "eel" finds Moray eel
   const forms = (s) => { const w = slug(String(s || "").replace(/^(an?|some|the|\d+)\s+/i, "")); return w ? [w, w.replace(/s$/, ""), w.replace(/es$/, "")] : []; };
   const same = (a, b) => { const f = forms(b); return forms(a).some((w) => f.includes(w)); };
@@ -108,6 +113,19 @@ export async function addedShapes({ world, url, bed = "ground" }) {
       const i = assets.kinds.indexOf(kind); if (i >= 0) assets.kinds[i] = next; else assets.kinds.push(next);
       for (const a of assets.placed()) if (a.kind.id === kind.id) a.kind = next;
       keep(next); assets.refresh?.(); return next;
+    },
+    /** A kind deleted (assets.js drop): what was made or revised here is forgotten, in this browser and in the added folder
+        (moved to added/deleted/), and its review stops. Returns what it can be brought back as: the .csv's default, the
+        world's own model as it is, or null for one that was made here. */
+    forget(kind) {
+      if (!kind.shape) return kind;
+      if (reviewing?.id === kind.id) reviewing.stop(`The ${kind.name.toLowerCase()} was deleted`);
+      for (let i = waiting.length; i--;) if (waiting[i].kind.id === kind.id) waiting.splice(i, 1);
+      try { localStorage.setItem(KEY, JSON.stringify(mine().filter((x) => x.id !== kind.id))); } catch { }
+      if (disk.delete(kind.id)) offBridge(kind.id);
+      const d = defaults.get(kind.id) || null, i = kinds.findIndex((x) => x.id === kind.id);
+      if (i >= 0) { if (d) kinds[i] = d; else kinds.splice(i, 1); }
+      return d;
     },
   };
 }
@@ -328,6 +346,17 @@ export async function portraitOf(a, { flat, field, sheet }) {
   } finally { flat.focus(null); }
 }
 let reviewing = null; // the card of the one being reviewed
+// New ones waiting their turn: added while another is looked over, or before the talk circle is ready. Each is looked
+// over as soon as it can be, so every new one gets its card without being asked for again
+const waiting = [];
+let tries = 0, timer = 0;
+function next() {
+  clearTimeout(timer); if (reviewing || !waiting.length) return;
+  if (typeof voice()?.consult !== "function") { if (tries++ < 60) timer = setTimeout(next, 1000); else { console.info("added: the talk circle wasn't ready, so", waiting.map((j) => j.kind.name).join(", "), "wasn't looked over"); waiting.length = tries = 0; } return; }
+  tries = 0; const job = waiting.shift();
+  if (!job.assets.kinds.includes(job.kind)) return next(); // deleted, or changed, while it waited
+  review(job);
+}
 const wants = (notes) => (notes ? ` The person who added it asked for this: "${notes}". Where it isn't so, that's MAJOR.` : "");
 const critic = (file, kind, notes) => `(From the page, not spoken.) You're a visual critic. Read the picture at ${file} and nothing else: no code, no notes, no other file. It's "${kind.name}"${kind.shape.says ? ` (${kind.shape.says})` : ""}, added to a 3D world as a living, moving thing. Its top row shows it from both sides, three-quarters and above; its bottom row, four moments of its motion. Judge only it, not the world around it (kelp or rock in front of a view is the world's).${wants(notes)} List what's wrong with how it looks, the most important first, each on its own line and concrete: where, what's wrong, and what it should be. Look at its silhouette and proportions, its anatomy, how its parts sit together, its colors and textures, its light, and any shimmer, aliasing, popping or banding. Mark each MAJOR or MINOR. If nothing is above minor, reply only: NONE ABOVE MINOR.`;
 const designer = (world, kind, defects, notes) => `(From the page, not spoken.) ${notes ? `The person asked for this change to "${kind.name}": "${notes}". Keep to that first.\n\n` : ""}A visual critic looked at "${kind.name}" in the 3D world and found:\n${defects}\n\nIts description now:\n${JSON.stringify(saved(kind.shape))}\n\nRevise the description to fix those: keep what works, and change its parts, colors, textures, depth or motion where ${notes ? "the person and " : ""}the critic say${notes ? "" : "s"}. Don't read any files: the format is as above, parts in a 100 by 100 box with y down, facing right, the body first and the eye last, each a polygon (3 to 64 points whose edges don't cross) or a circle, rounded into a solid as it's added, with a texture (scales, spots, stripes, mottled or bark), an accent and a shine; at most 12 parts. Write only the ${world}_add action, with "name": "${kind.name}" and the whole revised description, its parts included.`;
@@ -399,13 +428,14 @@ function reviewCard(layer) {
   pic.addEventListener("click", big); pic.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); big(); } });
   const close = () => { open = false; clearTimeout(fade); el.remove(); for (const u of pics) URL.revokeObjectURL(u); };
   $(".ar-close").addEventListener("click", close);
-  $(".ar-stop").addEventListener("click", () => { ctl.abort(); card.status("Stopping", true); });
+  $(".ar-stop").addEventListener("click", () => card.stop());
   el.addEventListener("pointerenter", () => { clearTimeout(fade); el.classList.remove("fade"); });
   el.addEventListener("pointerleave", () => { if (done) later(); });
   const later = () => { clearTimeout(fade); fade = setTimeout(() => { el.classList.add("fade"); fade = setTimeout(close, 500); }, 30000); };
   const view = (u, b) => { pic.src = u; pic.hidden = false; for (const t of thumbs.children) t.classList.toggle("on", t === b); };
   const card = {
-    signal: ctl.signal, get stopped() { return ctl.signal.aborted; }, get shown() { return open; },
+    signal: ctl.signal, get stopped() { return ctl.signal.aborted; }, get shown() { return open; }, why: "",
+    stop(why = "") { this.why = why; ctl.abort(); this.status("Stopping", true); },
     title(t) { $("h3").textContent = t; },
     asked(n) { const a = $(".ar-asked"); a.hidden = !n; a.textContent = n ? `“${n}”` : ""; },
     round(r) {
@@ -444,7 +474,7 @@ const jpeg = (canvas) => new Promise((r) => canvas.toBlob(r, "image/jpeg", .88))
 
 async function review({ world, kind, asset, added, assets, render, say, layer, notes = "" }) {
   const V = voice(); if (reviewing || !local || !render || typeof V?.consult !== "function") return;
-  const card = reviewing = reviewCard(layer || document.body), lower = kind.name.toLowerCase();
+  const card = reviewing = reviewCard(layer || document.body), lower = kind.name.toLowerCase(); card.id = kind.id; card.name = lower;
   const tell = (t) => { if (!card.shown) try { say?.(t); } catch { } };
   const ask = async (q, tools, ok, onText) => { for (let i = 0; i < 2 && !card.stopped; i++) { const r = await V.consult(q, tools, { onText, signal: card.signal }); if (ok(r)) return r; } return null; }; // once more, after a run that timed out
   card.title(`${notes ? "Refining" : "Looking over"} the ${lower}`); card.asked(notes);
@@ -476,15 +506,26 @@ async function review({ world, kind, asset, added, assets, render, say, layer, n
     }
     if (fresh && !card.stopped && assets.placed().includes(asset)) { card.status("Taking its picture as it is now"); const c = await render(asset); if (c) card.picture(await jpeg(c), "Now"); }
   } catch (e) { console.warn(world, "review", e); end = "The review stopped: " + e.message; } finally {
-    reviewing = null; end = card.stopped ? `Stopped. The ${lower} stays as it is now` : end || `The ${lower} is done`; card.end(end); tell(end);
+    reviewing = null; end = card.stopped ? card.why || `Stopped. The ${lower} stays as it is now` : end || `The ${lower} is done`; card.end(end); tell(end); setTimeout(next); // the next one waiting
   }
 }
 
 /** The page tools for adding them and refining them, beside the world's others (assets.js worldTools) */
-export function shapeTool({ world, what, tool, assets, added, panels, render, say }) {
-  if (!assets || !added) return;
+export function shapeTool(o) { // an error here is kept for the Assets panel's menu to show, instead of leaving it without refine
+  try { setUp(o); } catch (e) { console.warn(o.world, "shapeTool", e); if (o.assets) o.assets.refineError = e.message || String(e); }
+}
+function setUp({ world, what, tool, assets, added, panels, render, say }) {
+  if (!assets) return;
+  if (!added) { assets.refineError ||= "what's been added didn't load"; return; }
+  assets.forget = added.forget; // what Delete in the Assets panel's menu (assets.js drop) forgets
   const str = (description) => ({ type: "string", description }), n = (description, minimum, maximum) => ({ type: "number", minimum, maximum, description });
-  const can = () => !!render && local && typeof voice()?.consult === "function", layer = panels?.layer;
+  // Why one can't be looked over now, or "": checked as it starts, so the tools are listed (and the menu offered) either way
+  const never = () => !render ? "This world can't take its pictures"
+    : !local ? `Refining is on the developer's computer (localhost or a .localhost name, not ${page.hostname}), with the talk circle's local bridge` : "";
+  const cannot = () => never() || (typeof voice()?.consult !== "function" ? "Refining needs the talk circle, which isn't ready on this page yet. Open it, then try again" : "");
+  const can = () => !cannot(), layer = panels?.layer;
+  if (render) { assets.refine = Object.assign(refine, { ok: can, why: cannot, busy: () => !!reviewing }); assets.refineSet = true; delete assets.refineError; console.info(`[${world}] refine is set up` + (cannot() ? `, but can't start now: ${cannot()}` : "")); } // before the tools, so the menu has it either way
+  else assets.refineError = "this world can't take pictures of what's added";
   tool({
     name: world + "_add",
     description: `Adds an animal, plant or other thing to ${what}, in view of the camera, moving as it would. Name one it has: ` + assets.kinds.map((k) => k.name).join(", ") + `. Change one by giving what's different (its color, size, how many) with a new name, or make a new one with its parts: polygons and circles in a 100 by 100 box, as in an SVG, facing right, which are rounded into a solid. /project/goals/world/ADDED.md explains them, with examples. Use it when the person asks to add or put something there, with what they said about it.`,
@@ -501,30 +542,33 @@ export function shapeTool({ world, what, tool, assets, added, panels, render, sa
       },
     },
     execute(input = {}) {
+      const back = assets.gone?.length && added.find(assets.gone, input.like || input.name); // deleted from the list, and asked for again
+      if (back) assets.restore(back.id);
       const plain = added.find(assets.kinds.filter((k) => !k.shape), input.like || input.name); // one of the world's own models
       const { kind, made } = plain && !input.parts ? { kind: plain, made: false } : added.make(input, assets.kinds);
-      if (made && !assets.kinds.includes(kind)) assets.kinds.push(kind);
+      if (made && !assets.kinds.includes(kind)) { assets.kinds.push(kind); assets.restore?.(kind.id); } // a new one by a deleted one's id
       const a = assets.add(kind.id); panels.refresh();
       if (!a) throw new Error(`There's no room for ${kind.name} in view, or there are enough of them`);
-      const reviews = made && can() && !reviewing;
-      if (reviews) review({ world, kind, asset: a, added, assets, render, say, layer });
-      return `${a.name} was added` + (made ? ", made from its description" : "") + (reviews ? ". It's being looked over and refined, as the card at the upper right shows." : ".");
+      // Something new is looked over and refined on its card right away, or as soon as it can be (next, above)
+      const why = made ? never() : "", after = made && !why && (reviewing ? `the ${reviewing.name} is done` : waiting.length ? "the others waiting are done" : typeof voice()?.consult !== "function" ? "the talk circle is ready" : "");
+      if (made && !why) { waiting.push({ world, kind, asset: a, added, assets, render, say, layer }); next(); }
+      else if (why) console.info(`[${world}] ${kind.name} wasn't looked over:`, why);
+      return `${a.name} was added` + (made ? ", made from its description" : "") + (made && !why ? (after ? `. It'll be looked over and refined once ${after}, on a card at the upper right.` : ". It's being looked over and refined, as the card at the upper right shows.") : why ? `. It wasn't looked over: ${why}. The ${world}_refine action, or Review and refine in its ⋮ menu in the Assets panel, starts it.` : ".");
     },
   }, "Add something", { name: () => assets.kinds.map((k) => k.name), like: () => assets.kinds.filter((k) => k.shape).map((k) => k.name) }); // the Interaction tab's choices
-  if (!render || !local) return;
+  if (!render) return;
   /** One that's there, looked over and refined, with what the person wants changed */
   function refine(name, notes = "") {
     const kind = added.find(assets.kinds, name);
     if (!kind) throw new Error(`There's no ${name || "one by that name"} here to refine`);
     if (!kind.shape) throw new Error(`The ${kind.name.toLowerCase()} is one of the world's own models, which can't be refined. Add a new one with its parts instead`);
-    if (!can()) throw new Error("Refining needs the talk circle, through its local bridge");
+    const why = cannot(); if (why) throw new Error(why);
     if (reviewing) throw new Error("Something is being looked over now. Ask again when it's done, or stop it on its card");
     const a = assets.placed().find((x) => x.kind.id === kind.id && x.on) || assets.add(kind.id); panels.refresh();
     if (!a) throw new Error(`There's no room for a ${kind.name.toLowerCase()} in view, to look at it`);
     review({ world, kind, asset: a, added, assets, render, say, layer, notes: String(notes || "").trim().slice(0, 600) });
     return `The ${kind.name} is being looked over and refined${notes ? ", with what was asked" : ""}, as the card at the upper right shows.`;
   }
-  assets.refine = Object.assign(refine, { ok: can });
   tool({
     name: world + "_refine",
     description: `Refines something that's in ${what}: a critic looks at a picture of it, and a designer revises its description, up to three rounds, shown on a card. Name one with a drawing: ` + assets.kinds.filter((k) => k.shape).map((k) => k.name).join(", ") + ` or one that was added. Give notes for what the person wants changed, in their words. Use it when the person asks to refine, improve, fix or change one that's there.`,

@@ -140,8 +140,9 @@ export async function begin({ root, fullscreen, views, api, inner: insides, keys
   // ---- What's been added
   const zoo = await animals({ gpu: inner.gpu, field, seabed, cam }).catch((e) => { console.warn("aquatic", e.message); return null; });
   // and what's asked for in the talk circle, or is in added.csv: flat shapes that move (../added.js). Without it the rest runs
-  const lib = await import("../added.js").catch((e) => { console.warn("aquatic", e.message); return null; });
-  const added = lib && await lib.addedShapes({ world: "aquatic", url: new URL("added.csv", import.meta.url), bed: "seabed" }).catch((e) => { console.warn("aquatic", e.message); return null; });
+  let addedWhy = ""; // why refine can't be set up, for the Assets panel's menu to show
+  const lib = await import("../added.js").catch((e) => { console.warn("aquatic", e.message); addedWhy = "added.js didn't load: " + e.message; return null; });
+  const added = lib && await lib.addedShapes({ world: "aquatic", url: new URL("added.csv", import.meta.url), bed: "seabed" }).catch((e) => { console.warn("aquatic", e.message); addedWhy = "what's been added didn't load: " + e.message; return null; });
   const flat = added && lib.shapeLayer({ gpu: inner.gpu, field, ground: (x, z, from) => seabed(x, z, from), aquatic: true });
   const assets = zoo && await worldAssets({ world: "aquatic", url: new URL("assets.csv", import.meta.url), flight, spot: (kind, at) => spotFor(cam, kind, at), drawing: (id) => DRAWINGS[id] || added?.drawing(id) || "", changed: (list) => { zoo.show(list); flat?.show(list); }, more: added?.kinds }).catch((e) => { console.warn("aquatic", e.message); return null; });
 
@@ -166,8 +167,9 @@ export async function begin({ root, fullscreen, views, api, inner: insides, keys
   const view = api.view; api.view = (n) => { flight.stop(); return view.call(api, n); };
   assets?.begin();
   const panels = worldPanels({ fullscreen, world: "aquatic", title: "Aquatic", flight, camera: () => [R[0], R[1], R[2], R[3]], hotspots, plan: new URL("floorplan.svg", import.meta.url), assets, episodes: "kelp", found: found?.list });
-  worldTools({ world: "aquatic", what: "the underwater world", tool: panels.tool, flight, hotspots, assets, panels });
-  lib?.shapeTool({ world: "aquatic", what: "the underwater world", tool: panels.tool, assets, added, panels, render: portrait, say });
+  try { worldTools({ world: "aquatic", what: "the underwater world", tool: panels.tool, flight, hotspots, assets, panels }); } catch (e) { console.warn("aquatic", e); } // one failing leaves the other
+  if (assets) assets.refineError = addedWhy || "the add and refine tools weren't set up (aquatic/flight.js)"; // shapeTool clears it
+  try { lib?.shapeTool({ world: "aquatic", what: "the underwater world", tool: panels.tool, assets, added, panels, render: portrait, say }); } catch (e) { console.warn("aquatic", e); if (assets) assets.refineError = e.message; }
   Object.defineProperties(api, Object.getOwnPropertyDescriptors({ flight, field, seabed, assets, added, portrait, panels, zoo, found, floorplan, sheet, place: (p, at) => { flight.stop(); look(p, at); }, get camera() { return [R[0], R[1], R[2], R[3], R[4]]; }, get state() { return R; } }));
   /** Something added (../added.js), alone and held where it is, for its review */
   function portrait(a) { return lib?.portraitOf(a, { flat, field, sheet }) ?? null; }

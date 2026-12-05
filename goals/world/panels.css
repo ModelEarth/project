@@ -89,13 +89,32 @@ html.playMode #worldPanel.wp-play { opacity: 1; visibility: visible; pointer-eve
 .wp-eye circle { fill: #fff; stroke: #10253a; stroke-width: 1.6; }
 
 /* Things to add */
-.wp-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-.wp-card { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 6px; padding: 8px; border-radius: 12px; background: #ffffff0f; }
+.wp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 132px), 1fr)); gap: 8px; margin-top: 8px; } /* two across where they fit, so each card's ⋮ shows */
+.wp-card { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 6px; padding: 8px; border-radius: 12px; background: #ffffff0f; }
 .wp-card b { font-weight: 600; grid-column: 1; line-height: 1.25; }
 .wp-card span { grid-column: 1; color: #a9bccb; font-size: 11px; min-height: 15px; }
 .wp-card button { grid-column: 2; grid-row: 2 / span 2; padding: 3px 10px; border: 1px solid #ffffff38; border-radius: 12px; background: #ffffff14; }
 #worldPanel .wp-card button:hover:enabled { background: #1f7fb6; border-color: #8fe6ff; }
-.wp-card .wp-refine { grid-column: 1 / -1; grid-row: auto; justify-self: start; margin-top: 6px; padding: 2px 9px; font-size: 11px; }
+/* A card's ⋮ menu: review and refine, or delete */
+#worldPanel .wp-card .wp-dots { grid-area: auto; position: absolute; top: 4px; right: 4px; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 8px; background: none; color: #c9d8e4; cursor: pointer; }
+#worldPanel .wp-card .wp-dots svg { width: 14px; height: 14px; fill: currentColor; }
+#worldPanel .wp-card .wp-dots:is(:hover, :focus-visible, [aria-expanded=true]) { background: #ffffff24; color: #fff; }
+.wp-menu { position: absolute; z-index: 6; display: grid; min-width: 168px; max-width: 220px; padding: 5px; border: 1px solid #ffffff38; border-radius: 10px; background: #0b1824f2; box-shadow: 0 8px 24px #0009; }
+#worldPanel .wp-menu button { padding: 6px 9px; border: 0; border-radius: 7px; background: none; text-align: left; white-space: nowrap; }
+#worldPanel .wp-menu button:is(:hover, :focus-visible):enabled { background: #1f7fb6; outline: none; }
+#worldPanel .wp-menu button:disabled { color: #ffffff66; cursor: default; }
+.wp-menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid #ffffff22; }
+.wp-menu .wp-why { margin: 2px 9px 4px; color: #a9bccb; font-size: 11px; line-height: 1.3; }
+#worldPanel .wp-menu .wp-delete { color: #ffb4b4; }
+#worldPanel .wp-menu .wp-delete.sure { background: #8d2b2b; color: #fff; }
+.wp-notes { display: grid; gap: 5px; padding: 4px 4px 2px; }
+.wp-notes label { color: #a9bccb; font-size: 11px; }
+.wp-notes textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: 6px 8px; border: 1px solid #ffffff38; border-radius: 8px; background: #0006; color: inherit; font: inherit; font-size: 12px; }
+.wp-notes div { display: flex; gap: 5px; }
+#worldPanel .wp-notes button { padding: 3px 11px; border: 1px solid #ffffff38; border-radius: 12px; background: #ffffff14; }
+#worldPanel .wp-notes button[type=submit] { background: #1f7fb6; border-color: #8fe6ff; }
+#worldPanel .wp-back { margin-top: 8px; padding: 4px 11px; border: 1px solid #ffffff38; border-radius: 12px; background: #ffffff12; }
+#worldPanel .wp-back:hover { background: #ffffff2c; }
 .wp-art { grid-column: 1 / -1; display: grid; place-items: center; height: 54px; cursor: grab; touch-action: none; }
 .wp-art svg { width: 92px; height: 50px; pointer-events: none; }
 .wp-ghost { position: fixed; z-index: 5; width: 92px; pointer-events: none; transform: translate(-50%, -50%); }

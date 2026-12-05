@@ -8,13 +8,20 @@
      drawing   (id) => an SVG of it
      changed   called with those that are shown, after any change
      solid     (asset) => { at, r } of what the flight has to go around, or null
-     more      kinds made elsewhere (added.js), with their fields already set. More can be pushed onto kinds later. */
+     more      kinds made elsewhere (added.js), with their fields already set. More can be pushed onto kinds later.
+   drop(id) deletes a kind from the list (the Assets panel's menu), with those of it that were added. One the world has of its
+   own (a .csv's) is remembered as deleted, in localStorage <world>-deleted, and is in gone until restore brings it back. One
+   made by a person is forgotten by forget(kind), which added.js sets: it returns what to bring back, or null. */
 
 import { loadCsv } from "./csv.js";
 
 export async function worldAssets({ world, url, flight, spot, drawing, changed, solid, more = [] }) {
-  const KEY = world + "-assets";
-  const kinds = (await loadCsv(url)).map((k) => ({ ...k, short: k.short || k.name, scale: Number(k.scale) || 1, max: Number(k.max) || 4, moves: k.moves === "true", distance: Number(k.distance) || 12 })).concat(more);
+  const KEY = world + "-assets", OFF = world + "-deleted";
+  const every = (await loadCsv(url)).map((k) => ({ ...k, short: k.short || k.name, scale: Number(k.scale) || 1, max: Number(k.max) || 4, moves: k.moves === "true", distance: Number(k.distance) || 12 })).concat(more);
+  let off = []; try { off = JSON.parse(localStorage.getItem(OFF)) || []; } catch { } if (!Array.isArray(off)) off = [];
+  const kinds = every.filter((k) => !off.includes(k.id)), gone = every.filter((k) => off.includes(k.id));
+  const order = every.map((k) => k.id), rank = (k) => { const i = order.indexOf(k.id); return i < 0 ? order.length : i; };
+  const remember = () => { try { if (off.length) localStorage.setItem(OFF, JSON.stringify(off)); else localStorage.removeItem(OFF); } catch { } };
   const list = []; let count = 0;
   const kindOf = (id) => kinds.find((k) => k.id === id);
   function named() { // "Shark 2", when there are several. A name stays a thing's own while it's in the list
@@ -41,7 +48,7 @@ export async function worldAssets({ world, url, flight, spot, drawing, changed, 
   for (const o of Array.isArray(before) ? before : []) { const k = kindOf(o.id); if (k && [o.x, o.y, o.z].every(Number.isFinite)) make(k, [o.x, o.y, o.z, o.yaw], { seed: o.seed || 0, on: o.on !== false, n: o.n, name: o.n > 1 ? `${k.name} ${o.n}` : o.n ? k.name : "", short: o.n > 1 ? `${k.short} ${o.n}` : k.short }); }
   named();
   return {
-    kinds, drawing,
+    kinds, drawing, gone,
     /** What's been added, the unchecked ones too */
     placed: () => list,
     find: (key) => list.find((a) => a.key === Number(key)),
@@ -67,6 +74,23 @@ export async function worldAssets({ world, url, flight, spot, drawing, changed, 
     remove(name) {
       const out = /^all$/i.test(name) ? [...list] : list.filter((a) => a.name.toLowerCase() === String(name).toLowerCase());
       for (const a of out) { list.splice(list.indexOf(a), 1); a.on = false; } if (out.length) apply(...out); return out.length;
+    },
+    /** Deletes a kind from the list, with those of it that were added. Returns { kind, back }: back when it can be brought back
+        (restore), or null. */
+    drop(id) {
+      const k = kindOf(id); if (!k) return null;
+      const out = list.filter((a) => a.id === id); for (const a of out) { list.splice(list.indexOf(a), 1); a.on = false; }
+      kinds.splice(kinds.indexOf(k), 1);
+      const back = this.forget ? this.forget(k) : k;
+      if (back) { gone.push(back); if (!off.includes(id)) off.push(id); remember(); }
+      apply(...out); return { kind: k, back };
+    },
+    /** Brings back what was deleted from the list: one by its id, or all of them. Returns those brought back. */
+    restore(id) {
+      const back = gone.filter((k) => id == null || k.id === id);
+      off = id == null ? [] : off.filter((x) => x !== id); remember();
+      for (const k of back) { gone.splice(gone.indexOf(k), 1); if (!kinds.some((x) => x.id === k.id)) kinds.push(k); }
+      kinds.sort((a, b) => rank(a) - rank(b)); return back;
     },
     save,
   };

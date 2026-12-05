@@ -138,9 +138,16 @@ and a last picture of how it is now. Its Stop button keeps it as it is; closing 
 world's captions.
 
 To refine one that's there, ask for it ("Refine the mermaid: a longer tail, and brighter scales"), which is
-`<world>_refine` with `name` and `notes`, or press Refine on its card in the Assets tab. Any one with a drawing can be
-refined, the defaults too: the revision is kept as an added one, by the same id, in place of the default. The person's
-notes go to the critic, which counts what isn't so as major, and to the designer, which keeps to them first.
+`<world>_refine` with `name` and `notes`, or open the ⋮ menu on its card in the Assets panel: **Review and refine** starts
+the card, and **Refine with notes…** asks what to change first. Any one with a drawing can be refined, the defaults too:
+the revision is kept as an added one, by the same id, in place of the default. The person's notes go to the critic, which
+counts what isn't so as major, and to the designer, which keeps to them first.
+
+The same menu's **Delete** (clicked twice) takes a kind off the list, with any of it that were added, and stops its
+review. One made here is forgotten: from the browser, and from the `added` folder, which the bridge moves to
+`added/deleted/<id>-<time>.json`. A default or one of the world's own models is remembered as deleted (localStorage
+`<world>-deleted`), with a revision of it forgotten, and **Bring back** below the cards, or asking for it by name, returns
+it as it was. The menu is in panels.js and the delete in assets.js (`drop`, `restore`), so every world with assets has it.
 
 1. **A picture** of it alone, held where it is: from both sides, three-quarters and above, and below that four moments of
    its motion. The talk circle's local bridge saves it beside the page, as `added/<id>-review-<round>.jpg`.
@@ -149,7 +156,8 @@ notes go to the critic, which counts what isn't so as major, and to the designer
 3. **A designer**, asked the same way with the critic's list and the description, writes the revised `<world>_add`. The
    page puts the revision in place of the old one, where it's listed and placed, and keeps it as before.
 
-One is reviewed at a time. `VoiceChat.consult(prompt, tools, { onText, signal })` streams each answer to the card and lets
+One is reviewed at a time. Something new that's added while another is being looked over, or before the talk circle
+is ready, waits its turn and starts on its own, so each new one gets its card. `VoiceChat.consult(prompt, tools, { onText, signal })` streams each answer to the card and lets
 Stop end it.
 
 It stops when the critic finds nothing above minor, after three rounds, or when the thing is removed. It needs the bridge
