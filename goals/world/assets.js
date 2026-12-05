@@ -61,6 +61,8 @@ export async function worldAssets({ world, url, flight, spot, drawing, changed, 
     set(key, on) { const a = this.find(key); if (a && a.on !== on) { a.on = on; apply(a); } },
     removeUnchecked() { const out = list.filter((a) => !a.on); for (const a of out) list.splice(list.indexOf(a), 1); apply(...out); },
     removeAll() { const out = list.splice(0); apply(...out); },
+    /** Shown again as they are, after a kind of theirs changed (added.js revise) */
+    refresh() { apply(...list); },
     /** By name ("Shark 2"), or "all". Returns how many. */
     remove(name) {
       const out = /^all$/i.test(name) ? [...list] : list.filter((a) => a.name.toLowerCase() === String(name).toLowerCase());

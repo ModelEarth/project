@@ -11,7 +11,7 @@
   font: 600 15px/1.4 system-ui, sans-serif; -webkit-user-select: none; user-select: none;
 }
 #fullscreen.earthShown > #gw-world { visibility: hidden; }
-#gw-world canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; transition: opacity 1.6s; }
+#gw-world canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: default; transition: opacity 1.6s; }
 #gw-world.l canvas, #gw-world.e canvas { opacity: 0; }
 #gw-world p { margin: 0; }
 #gw-load {

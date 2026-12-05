@@ -19,11 +19,15 @@
      leap      called with a point and where to look from it, to put the camera there at once (jump)
      rest      called with true to stop everything that moves in the world, and false to go on. Hovering over (or tapping)
                the play button offers it. The flight's own start ends it. Without it, it isn't offered
+     lens      (aspect) => half the view's height a meter away (the tangent of half its field of view), with the zoom.
+               Without it, .6 / zoom, as kelp and the three scenes have it
      sound     { name, on, play(on), level }: adds a button for the world's music or sound, with its level (0 to 1) on a slider
                while it's hovered over (or once it's tapped). The level is kept in this browser. Call showSound() when it
                changes otherwise
    Call click(once) for a click on the world, with what a single one does (mouse look). It's done a moment later, in case it's
-   a double-click, which stops everything, and the next goes on as it was, flying or not.
+   a double-click, which stops everything, and the next goes on as it was, flying or not. While it flies, a click isn't mouse
+   look but where it goes: toward what was clicked on, looking at it, until it's close (or something is in the way, or it's
+   steered), with a circle on it and the pointer still shown. Another click is somewhere else to go.
    map(hotspots) comes first: it joins the hotspots and the points at random where it's clear between them, and returns the
    names of hotspots it has no way to. loadHotspots(url) reads the list. add(hotspot) and remove(name) change it later (what
    assets.js places), and recheck() takes out the ways something new is on, or brings them back. A hotspot with moves: true
@@ -34,6 +38,7 @@ import { loadCsv, hotspotsFrom } from "./csv.js";
 const { sin, cos, abs, min, max, exp, hypot, random, PI } = Math;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI));
+const PAUSE = 3, EASE_IN = 3; // seconds still after a jump, and seconds to come back up to speed
 const CRUISE = 6.5, FAR = 46, WAYS = 36, SEE = 32; // meters per second, how far ways are looked along, ways tried, how far in view is open enough
 const USUAL = { kind: "to", distance: 14, height: 0, range: 60, speed: 1, weight: 1, tilt: 32 };
 const SPEED = [-1, 3], ZOOM = [.7, 4];
@@ -56,9 +61,11 @@ export function center(field, p) {
   return p;
 }
 
-export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees, leap, rest, sound }) {
+export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees, leap, rest, sound, lens }) {
   let still = false, flew = false, again = false, clicked = 0, on = false, speed = 1, zoom = 1, zoomNow = 1, steerX = 0, steerY = 0, v = 0, turnRate = 0, tiltRate = 0, seeTurn = 0, seeTilt = 0;
   let ty = 0, tp = 0, toYaw = 0, toPitch = 0, seeYaw = 0, seePitch = 0; // the way it flies, is turning to fly, and is turning to look
+  // After a jump: the camera holds still (frozen, seconds left), then its speed and turns ease back (easeIn, 0 to 1)
+  let frozen = 0, easeIn = 1;
   let look = 0, see = 0, wander = 0, held = 0, ahead = FAR, room = 12, place = -1, must = 0, since = 0, ox = 0, oy = 0, oz = 0, stuck = 0, hot = -1, inHot = false, told = -1;
   const score = new Float32Array(WAYS), wayYaw = new Float32Array(WAYS), wayPitch = new Float32Array(WAYS);
   const CELL = 12, G = 32, seen = new Uint16Array(G * G * G), at = (x, y, z) => (((x / CELL) | 0) + 16 & 31) + G * ((((y / CELL) | 0) + 16 & 31) + G * (((z / CELL) | 0) + 16 & 31));
@@ -70,9 +77,20 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
     return min(s, reach);
   };
   const head = (yaw, pitch) => { toYaw = yaw; toPitch = clamp(pitch, -1, 1); };
+  // A point that was clicked on (in mouse look, while flying): flown toward and looked at until it's close, for goalT seconds at most
+  let goal = null, goalT = 0, goalAt = 0;
+  const headAt = () => head(back() ? aim.yaw + PI : aim.yaw, back() ? -aim.pitch : aim.pitch); // after aim(): toward it, facing it
+  function toward(yaw, pitch) {
+    if (!on || steering || still) return false;
+    const far = clear(yaw, pitch, 160, .4), c = cos(pitch);
+    keep(); goal = [cam.x + sin(yaw) * c * far, cam.y + sin(pitch) * far, cam.z - cos(yaw) * c * far]; goalT = 6 + far / 4; goalAt = performance.now();
+    held = frozen = 0; wander = 9; aim(goal); headAt(); seeYaw = yaw; seePitch = pitch; see = .16;
+    return true;
+  }
   // A random choice among the open ways: wide (any side, at an obstacle) or only a little off the way it's going. Longer
   // ways, gentler turns and places not seen yet are likelier.
   function choose(wide) {
+    goal = null;
     let total = 0, best = 0, most = -1;
     for (let i = 0; i < WAYS; i++) {
       const u = random() * 2 - 1, yaw = ty + u * (wide ? PI : .95), pitch = clamp(tp * .4 + (random() + random() - 1) * (wide ? .8 : .4), -.85, .75), l = clear(yaw, pitch, FAR), c = cos(pitch) * min(l, 24);
@@ -183,6 +201,7 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
   }
   // Off to a hotspot (one at random, likelier the less it's been visited) and past or through it
   function leg(want = -1) {
+    goal = null;
     let near = nearest();
     if (near < 0 || !spots.length) return choose(false);
     ways(near);
@@ -211,10 +230,12 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
     if (!left) { if (random() < .12) return choose(false); return leg(); }
     place = route[--left]; must = musts[left]; aim(nodes[place]); head(aim.yaw, aim.pitch); wander = 6 + aim.far / 2.5;
   }
-  const keep = () => { toYaw = ty; toPitch = tp; drop(); };
+  const keep = () => { toYaw = ty; toPitch = tp; drop(); goal = null; };
   const back = () => speed < 0;
   function start() { if (on) return; setStill(false); again = false; on = true; ty = back() ? cam.yaw + PI : cam.yaw; tp = back() ? -cam.pitch : cam.pitch; keep(); seeYaw = cam.yaw; seePitch = cam.pitch; v = turnRate = tiltRate = seeTurn = seeTilt = stuck = since = look = see = 0; wander = 1; if (!speed) setSpeed(1); ox = cam.x; oy = cam.y; oz = cam.z; show(); changed?.(true); }
-  function stop() { again = false; if (!on) return; on = false; show(); changed?.(false); }
+  function stop() { again = false; frozen = 0; easeIn = 1; if (!on) return; on = false; if (!steering) follow(0, 0); show(); changed?.(false); }
+  // After a jump, a few seconds' look at where it landed (the world's fade into it too), then on again, slowly at first
+  function pause() { if (!on) return; frozen = PAUSE + .4; easeIn = 0; v = turnRate = tiltRate = seeTurn = seeTilt = 0; }
 
   // ---- Where the camera looks
   const ray = (yaw, pitch) => { // how far there's open view
@@ -227,6 +248,7 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
   const open = (yaw, pitch) => (ray(yaw, pitch) * .4 + (ray(yaw + .34, pitch) + ray(yaw - .34, pitch)) * .2 + (ray(yaw, pitch + .22) + ray(yaw, pitch - .22)) * .1) / SEE;
   const ahead2 = [0, 0, 0];
   function lookOn() {
+    if (goal && aim(goal) > 1) { seeYaw = aim.yaw; seePitch = aim.pitch; return; } // at what was clicked on
     // along the way it's going to go, a little ahead of the turn, or at the hotspot it's passing
     let yaw = back() ? toYaw + PI : toYaw, pitch = (back() ? -toPitch : toPitch) * (room > 10 ? .65 : .85), on_ = false;
     if (abs(toPitch) < .9) pitch = clamp(pitch, -.4, .5); // not down at the ground, except down a shaft
@@ -259,6 +281,14 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
     zoomNow += (zoom - zoomNow) * (1 - exp(-dt * 6));
     if (steering && !pad.matches(":hover, :focus")) unsteer(); // hidden under the pointer
     if (!on) return;
+    if (frozen > 0 && !steering) { // looking at where it jumped to, then on from there
+      frozen -= dt; v = turnRate = tiltRate = seeTurn = seeTilt = 0; follow(0, 0);
+      if (frozen <= 0) { easeIn = 0; ty = back() ? cam.yaw + PI : cam.yaw; tp = back() ? -cam.pitch : cam.pitch; keep(); seeYaw = cam.yaw; seePitch = cam.pitch; }
+      return;
+    }
+    if (steering) frozen = 0;
+    easeIn = steering ? 1 : min(1, easeIn + dt / EASE_IN);
+    const e = easeIn * easeIn * (3 - 2 * easeIn);
     const d = field(cam.x, cam.y, cam.z);
     if ((held -= dt) < 0) held = 0;
     if (steering) keep();
@@ -268,6 +298,7 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
       const c = at(cam.x, cam.y, cam.z); if (seen[c] < 60 && random() < .12) seen[c]++;
       if (!steering && !held && speed) {
         wander -= .12;
+        if (goal) { if ((goalT -= .12) < 0 || aim(goal) < clamp(room * .5, 3, 8) || clear(aim.yaw, aim.pitch, 6) < 3) leg(); else { headAt(); wander = 9; } }
         const turning = abs(wrap(toYaw - ty)) > .25 || abs(toPitch - tp) > .25;
         // on the way to a point: on past it when it's reached (in the middle of a passage, or near enough in the open), or
         // straight to the one after when that's in sight and this one needn't be flown by
@@ -277,7 +308,7 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
           else if (aim(p) < reach) onward(); else head(aim.yaw, aim.pitch);
         }
         const far = place >= 0 ? aim(nodes[place]) : 0, need = place >= 0 ? min(far - 1.2, 10) : clamp(room * .7, 6, 15) + (turning ? 0 : v * 1.3);
-        if ((turning || place >= 0 ? clear(toYaw, toPitch, 14, place >= 0 ? .7 : undefined) : ahead) < need) { if (place >= 0 && random() < (d < 4 ? .85 : .5)) leg(random() < .6 ? hot : -1); else choose(true); } // an obstacle: another way, or any open one
+        if (!goal && (turning || place >= 0 ? clear(toYaw, toPitch, 14, place >= 0 ? .7 : undefined) : ahead) < need) { if (place >= 0 && random() < (d < 4 ? .85 : .5)) leg(random() < .6 ? hot : -1); else choose(true); } // an obstacle: another way, or any open one
         else if (wander < 0) leg();
         // no progress: any way out, then somewhere else
         since += .12;
@@ -287,24 +318,25 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
     }
     if (see < 0 && !steering && !held) { see = .16; lookOn(); }
     const still = held || steering, k = 1 - exp(-dt * 2.6), zoomed = 1 / max(1, zoomNow), quick = (ahead < 9 || d < 4 ? 1.25 : .7) * max(1, abs(speed) ** .6);
-    turnRate += ((steering ? steerX * 1.1 * zoomed : still ? 0 : clamp(wrap(toYaw - ty) * 1.3, -quick, quick)) - turnRate) * k;
-    tiltRate += ((steering ? (back() ? steerY : -steerY) * .8 * zoomed : still ? 0 : clamp((toPitch - tp) * 1.3, -.5, .5)) - tiltRate) * k;
+    turnRate += ((steering ? steerX * 1.1 * zoomed : still ? 0 : clamp(wrap(toYaw - ty) * 1.3, -quick, quick) * e) - turnRate) * k;
+    tiltRate += ((steering ? (back() ? steerY : -steerY) * .8 * zoomed : still ? 0 : clamp((toPitch - tp) * 1.3, -.5, .5) * e) - tiltRate) * k;
     ty += turnRate * dt; tp = clamp(tp + tiltRate * dt, -1.2, 1.2);
     if (steering) { seeYaw = back() ? ty + PI : ty; seePitch = back() ? -tp : tp; }
     if (!held) {
       const fast = steering ? 2.2 : clamp(1.5 - room * .06, .75, 1.2), gain = steering ? 4 : clamp(2.4 - room * .1, 1.2, 1.9), ks = 1 - exp(-dt * (steering ? 8 : clamp(4 - room * .15, 2.2, 3.4)));
-      seeTurn += (clamp(wrap(seeYaw - cam.yaw) * gain, -fast, fast) - seeTurn) * ks; seeTilt += (clamp((seePitch - cam.pitch) * gain, -fast * .7, fast * .7) - seeTilt) * ks;
+      seeTurn += (clamp(wrap(seeYaw - cam.yaw) * gain, -fast, fast) * e - seeTurn) * ks; seeTilt += (clamp((seePitch - cam.pitch) * gain, -fast * .7, fast * .7) * e - seeTilt) * ks;
       cam.yaw += seeTurn * dt; cam.pitch = clamp(cam.pitch + seeTilt * dt, -1.2, 1.2);
     }
+    if (!steering) { const x = held ? 0 : clamp(seeTurn / 1.1, -1, 1), y = held ? 0 : clamp(-seeTilt / .8, -1, 1); follow(abs(x) < .02 ? 0 : x, abs(y) < .02 ? 0 : y); } // as the view turns
     // slower near things, so a cave isn't rushed
     const want = min(1 + min(ahead * .55, d * 2), CRUISE * min(abs(speed), .8 + room / 9) * (hot >= 0 && (inHot || aim(nodes[spots[hot].stops[0]]) < 15) ? spots[hot].speed : 1) * clamp(min(ahead / 11, .25 + d / 7), .16, 1));
-    v += (want - v) * (1 - exp(-dt * (want < v ? 5 : 1.2)));
+    v += (want * e - v) * (1 - exp(-dt * (want * e < v ? 5 : 1.2)));
     const c = cos(tp), x0 = cam.x, y0 = cam.y, z0 = cam.z, m = v * dt;
     cam.x += sin(ty) * c * m; cam.y += sin(tp) * m; cam.z -= cos(ty) * c * m;
     if (d > 0 && field(cam.x, cam.y, cam.z) < min(d, .7)) { cam.x = x0; cam.y = y0; cam.z = z0; v *= .5; } // never on into something
     const off = clamp(room * .16, 1.8, 4.5);
     if (d < off) { // a push off what's close by, farther in the open
-      const e = .6, gx = field(cam.x + e, cam.y, cam.z) - d, gy = field(cam.x, cam.y + e, cam.z) - d, gz = field(cam.x, cam.y, cam.z + e) - d, l = hypot(gx, gy, gz) || 1, q = (off - d) * 1.1 * min(dt, .05);
+      const e = .6, gx = field(cam.x + e, cam.y, cam.z) - d, gy = field(cam.x, cam.y + e, cam.z) - d, gz = field(cam.x, cam.y, cam.z + e) - d, l = hypot(gx, gy, gz) || 1, q = (off - d) * 1.1 * min(dt, .05) * (d < .8 ? 1 : e);
       cam.x += gx / l * q; cam.y += gy / l * q; cam.z += gz / l * q;
     }
   }
@@ -345,7 +377,7 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
   function twice() { const f = still ? flew : on; setStill(!still); if (still) flew = f; else if (f) start(); }
   function click(once) {
     if (clicked) { clearTimeout(clicked); clicked = 0; if (rest) twice(); return; }
-    clicked = setTimeout(() => { clicked = 0; if (again && !still) start(); once(); }, 260);
+    clicked = setTimeout(() => { clicked = 0; if (again && !still) start(); if (!aimAt()) once(); }, 260); // flying: where to go
   }
   stillB?.addEventListener("click", () => setStill(!still));
   if (stillB) beside(toggle.parentElement);
@@ -366,21 +398,39 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
   // The X closes the panel (the flight goes on), and the middle of the talk circle's swipe icon opens it again, even over
   // what's left of a conversation, until the next one
   const openPanel = () => { panel.classList.remove("closed"); panel.classList.add("asked"); };
+  // While the panel is closed (or set aside for Type to Claude), a round button left of the voice widget's ⚙ opens it again
+  const reveal = document.createElement("button");
+  Object.assign(reveal, { type: "button", id: "fly-show", title: "Show the fly-through controls" }); reveal.setAttribute("aria-label", reveal.title);
+  reveal.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
+  reveal.addEventListener("click", () => { openPanel(); $("#fly-close").focus(); });
+  const showReveal = () => reveal.classList.toggle("on", panel.classList.contains("closed") || (!!panel.parentElement?.matches(".voice-chat-ui[data-open]") && !panel.classList.contains("asked")));
+  new MutationObserver(showReveal).observe(panel, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(showReveal).observe(fullscreen, { attributes: true, attributeFilter: ["data-open"], subtree: true });
   $("#fly-close").addEventListener("click", () => { panel.classList.add("closed"); panel.classList.remove("asked"); unsteer(); });
   fullscreen.dataset.talkCenter = "Show the fly-through controls";
   document.addEventListener("talk-circle:center", openPanel);
   document.addEventListener("voice-chat:state", (e) => { if (["listening", "thinking", "speaking"].includes(e.detail?.state)) panel.classList.remove("asked"); }, true);
 
-  // Direction: steers while the pointer is over the pad (or held on it, by touch), more the farther from its middle
+  // Direction: steers while the pointer is over the pad or just around it (flythru.css), or held on it by touch, more the
+  // farther from its middle
   let steering = false;
+  // While it flies by itself, the inner circle shows how the view is turning and tilting: where it would be held to turn it
+  // that way (steer below, the other way round). Written only when it moves enough to see, and back in the middle when it stops.
+  let kx = 0, ky = 0;
+  function follow(x, y) {
+    if ((x || y) && abs(x - kx) + abs(y - ky) < .04) return;
+    kx = x; ky = y; knob.style.transform = x || y ? knobAt(x, y) : "";
+  }
+  // The ball is where the pointer is on the pad (x and y are -1 to 1 across it), as far as its rim
+  const knobAt = (x, y) => { const l = hypot(x, y) * 42, q = l > 33 ? 33 / l : 1; return `translate(${(x * 42 * q).toFixed(1)}px, ${(y * 42 * q).toFixed(1)}px)`; };
   function steer(x, y) {
     const l = hypot(x, y), q = l > 1 ? 1 / l : 1; x *= q; y *= q;
     steering = true; steerX = abs(x) < .16 ? 0 : x; steerY = abs(y) < .16 ? 0 : y;
-    knob.style.transform = `translate(${x * 24}px, ${y * 24}px)`; pad.classList.add("on");
+    knob.style.transform = knobAt(x, y); pad.classList.add("on");
     for (const a of arrows) a.classList.toggle("on", a.dataset.d === (abs(x) > abs(y) ? (x > 0 ? "right" : "left") : y > 0 ? "down" : "up") && l > .25);
     if (!on) start();
   }
-  function unsteer() { if (!steering) return; steering = false; steerX = steerY = 0; knob.style.transform = ""; pad.classList.remove("on"); for (const a of arrows) a.classList.remove("on"); keep(); wander = 3; }
+  function unsteer() { if (!steering) return; steering = false; steerX = steerY = 0; knob.style.transform = ""; kx = ky = 0; pad.classList.remove("on"); for (const a of arrows) a.classList.remove("on"); keep(); wander = 3; }
   const padAt = (e) => { if (still && e.type !== "pointerdown") return; const r = pad.getBoundingClientRect(); steer((e.clientX - r.left) / r.width * 2 - 1, (e.clientY - r.top) / r.height * 2 - 1); };
   hover(pad, padAt, unsteer);
   const held4 = new Set();
@@ -418,7 +468,57 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
   const find = (name) => spots.find((h) => h.name.toLowerCase() === String(name).toLowerCase());
   let ready = false; drawSpeed(); drawZoom(); show(); showStill(); showSound(); ready = true;
 
-  place_(fullscreen, panel);
+  place_(fullscreen, panel, reveal);
+  // A circle on the world, in two ways. While it flies, a click is where it goes (toward() above): the pointer stays as it is,
+  // the circle stays on what was clicked on as the view turns to it and the flight goes there, and another click is somewhere
+  // else to go. It's gone once it's there, or steered. Otherwise a click is mouse look, which locks the pointer and so hides it
+  // (until another click): the circle stands for the pointer, where the click was until the view moves (the mouse turning it,
+  // keys, the flight starting), then in the middle of what's looked at. The same in every world, since each locks it on its canvas.
+  const ring = document.createElement("div"); ring.id = "fly-ring"; ring.setAttribute("aria-hidden", "true"); document.body.append(ring);
+  let clickX = 0, clickY = 0, clickT = -1e9, clickOn = null, ringX = 0, ringY = 0, ringT = 0, glide = false, aimOn = null, looping = false;
+  // The camera's directions: forward, right and up, and the view's half height a meter away
+  const basis = () => { const y = cam.yaw, p = cam.pitch, cp = cos(p), sp = sin(p); return [sin(y) * cp, sp, -cos(y) * cp, cos(y), 0, sin(y), -sin(y) * sp, cp, cos(y) * sp]; };
+  const lensFor = (r) => (lens ? lens(r.width / max(1, r.height)) : .6 / zoomNow);
+  function fromScreen(x, y, r) { // the way [yaw, pitch] to a point on the canvas
+    const b = basis(), t = lensFor(r), h = r.height / 2, u = (x - r.left - r.width / 2) / h * t, w = -(y - r.top - h) / h * t;
+    const dx = b[0] + b[3] * u + b[6] * w, dy = b[1] + b[4] * u + b[7] * w, dz = b[2] + b[5] * u + b[8] * w;
+    return [Math.atan2(dx, -dz), Math.atan2(dy, hypot(dx, dz))];
+  }
+  function toScreen(p, r) { // where a point is on the canvas, or null when it's behind
+    const b = basis(), t = lensFor(r), h = r.height / 2, dx = p[0] - cam.x, dy = p[1] - cam.y, dz = p[2] - cam.z, f = dx * b[0] + dy * b[1] + dz * b[2];
+    if (f < .1) return null;
+    return [r.left + r.width / 2 + (dx * b[3] + dy * b[4] + dz * b[5]) / f / t * h, r.top + h - (dx * b[6] + dy * b[7] + dz * b[8]) / f / t * h];
+  }
+  const pose = [0, 0, 0, 0, 0], moved = () => abs(cam.x - pose[0]) + abs(cam.y - pose[1]) + abs(cam.z - pose[2]) > .002 || abs(wrap(cam.yaw - pose[3])) + abs(cam.pitch - pose[4]) > .0005;
+  const inside = (x, y, r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  addEventListener("pointerup", (e) => { if (document.pointerLockElement || e.pointerType === "touch") return; clickX = e.clientX; clickY = e.clientY; clickT = performance.now(); clickOn = e.target; }, true);
+  const placeRing = () => { ring.style.left = ringX.toFixed(1) + "px"; ring.style.top = ringY.toFixed(1) + "px"; };
+  const loop = () => { if (looping) return; looping = true; ringT = performance.now(); requestAnimationFrame(ringFrame); };
+  // A click while it flies (click() asks before it locks the pointer): somewhere to go. False when it isn't that.
+  function aimAt() {
+    const el = clickOn; if (el?.tagName !== "CANVAS" || document.pointerLockElement || performance.now() - clickT > 1500) return false;
+    const r = el.getBoundingClientRect(); if (!inside(clickX, clickY, r) || !toward(...fromScreen(clickX, clickY, r))) return false;
+    aimOn = el; ringX = clickX; ringY = clickY; placeRing(); ring.classList.add("on"); loop(); return true;
+  }
+  function ringFrame(t) {
+    const locked = document.pointerLockElement, dt = min(.1, (t - ringT) / 1000); ringT = t;
+    if (!locked && aimOn) { // on where it's going, while it goes there
+      const r = aimOn.getBoundingClientRect(), s = goal && toScreen(goal, r);
+      if (goal) { if (s) { ringX = s[0]; ringY = s[1]; placeRing(); } ring.classList.toggle("on", !!s && inside(ringX, ringY, r)); requestAnimationFrame(ringFrame); return; }
+      aimOn = null; ring.classList.remove("on");
+    }
+    if (!locked) { looping = false; return; }
+    const r = locked.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if (!glide) glide = on || moved();
+    if (glide && abs(cx - ringX) + abs(cy - ringY) > .3) { const k = 1 - exp(-dt * 7); ringX += (cx - ringX) * k; ringY += (cy - ringY) * k; if (abs(cx - ringX) + abs(cy - ringY) < .6) { ringX = cx; ringY = cy; } placeRing(); }
+    requestAnimationFrame(ringFrame);
+  }
+  document.addEventListener("pointerlockchange", () => {
+    const el = document.pointerLockElement; ring.classList.toggle("on", !!el); if (!el) return;
+    const r = el.getBoundingClientRect(), near = performance.now() - clickT < 1500 && inside(clickX, clickY, r);
+    aimOn = null; ringX = near ? clickX : r.left + r.width / 2; ringY = near ? clickY : r.top + r.height / 2; placeRing();
+    pose[0] = cam.x; pose[1] = cam.y; pose[2] = cam.z; pose[3] = cam.yaw; pose[4] = cam.pitch; glide = false; loop();
+  });
   return {
     map, add, remove, recheck, start, stop, step, setSpeed, setZoom, panel, openPanel, zoomTo(x) { zoom = zoomNow = x; drawZoom(); }, setStill, showSound, click,
     /** Puts the camera at a hotspot at once, looking at it. The flight goes on from there. */
@@ -427,7 +527,7 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
       if (h.moves) follow(h);
       if (!h.stops.length) return false;
       const n = nodes[h.stops[h.kind === "through" ? 0 : h.stops.length >> 1]], to = h.kind === "through" ? nodes[h.stops[1]] : h.at;
-      keep(); leap(n.slice(), to, h); return true;
+      keep(); leap(n.slice(), to, h); pause(); return true;
     },
     /** Puts the camera at once at the open place nearest a point of the floorplan (x east, z south), looking toward it, or
         the way it looked when that's where it lands. Returns whether there's a place. */
@@ -437,12 +537,13 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
       for (let i = 0; i < nodes.length; i++) { if (!links[i].length || free.includes(i)) continue; const n = nodes[i], d = hypot(n[0] - x, n[2] - z) + abs(n[1] - cam.y) * .25; if (d < least) { least = d; near = i; } }
       if (near < 0) return false;
       const n = nodes[near], at = hypot(n[0] - x, n[2] - z) > 3 ? [x, n[1], z] : [n[0] + sin(cam.yaw) * 10, n[1], n[2] - cos(cam.yaw) * 10];
-      keep(); leap(n.slice(), at, {}); return true;
+      keep(); leap(n.slice(), at, {}); pause(); return true;
     },
     /** Flies to a hotspot by name, or through it. Returns whether there's one. */
     visit(name) { const h = find(name); if (!h) return false; start(); leg(spots.indexOf(h)); return hot === spots.indexOf(h); },
     /** The person is turning the view: the flight goes on the way they look. */
-    hold() { if (on) { held = 1.2; ty = back() ? cam.yaw + PI : cam.yaw; tp = back() ? -cam.pitch : cam.pitch; keep(); wander = max(wander, 2.5); turnRate = tiltRate = seeTurn = seeTilt = 0; seeYaw = cam.yaw; seePitch = cam.pitch; } },
+    hold() { if (on) { if (goal && performance.now() - goalAt < 900) return; // the mouse's own move as it's clicked
+ held = 1.2; ty = back() ? cam.yaw + PI : cam.yaw; tp = back() ? -cam.pitch : cam.pitch; keep(); wander = max(wander, 2.5); turnRate = tiltRate = seeTurn = seeTilt = 0; seeYaw = cam.yaw; seePitch = cam.pitch; } },
     get on() { return on; }, get still() { return still; }, get zoom() { return zoomNow; }, get speed() { return speed; }, get velocity() { return v; }, get hotspot() { return hot < 0 ? null : spots[hot]; }, get inside() { return inHot; }, get spots() { return spots; }, get travel() { return [ty, tp]; }, nodes, links,
   };
 }
@@ -477,13 +578,41 @@ function hover(el, move, out) {
 }
 
 // Over the voice widget's row once it's on the page, if this widget has the slot
-function place_(fullscreen, panel) {
+function place_(fullscreen, panel, reveal) {
   const into = () => {
     const ui = document.querySelector(".voice-chat-ui"), slot = ui?.shadowRoot?.querySelector('slot[name="above"]');
     if (slot) { panel.slot = "above"; ui.append(panel); } else if (panel.parentElement !== fullscreen) fullscreen.append(panel);
     return !!ui;
   };
+  if (!into()) { const watch = new MutationObserver(() => { if (into()) watch.disconnect(); }); watch.observe(fullscreen, { childList: true }); watch.observe(document.body, { childList: true }); }
+  placeReveal(fullscreen, reveal);
+}
+// The button that shows the controls again: in the voice widget's row, in its slot before the ⚙ and after the talk circle's
+// icon (kept last there, as that icon comes and goes), on this page or, for a scene in a frame, the page around it. Without
+// a widget, in the lower right. It brings its own style, since the page around a frame doesn't have flythru.css.
+const REVEAL = `#fly-show { display: inline-flex; box-sizing: border-box; flex: none; align-items: center; justify-content: center; width: 38px; height: 38px; margin: 0; padding: 0;
+  border: 1px solid rgba(255,255,255,.16); border-radius: 50%; color: #f4f6fb; background: rgba(10,12,20,.5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); cursor: pointer; font: inherit; }
+#fly-show:hover { background: rgba(40,46,62,.7); } #fly-show:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#fly-show svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#fly-show:not(.on), html.playMode #fly-show, .earthShown #fly-show { display: none !important; }
+#fullscreen > #fly-show { position: absolute; right: 16px; bottom: 16px; z-index: 102; }`;
+function placeReveal(fullscreen, reveal) {
+  const docs = [document]; try { if (parent !== window && parent.document) docs.push(parent.document); } catch { } // a frame of another site's page: only this one
+  const into = () => {
+    for (const doc of docs) {
+      const ui = doc.querySelector(".voice-chat-ui"); if (!ui?.shadowRoot?.querySelector('slot[name="talk"]')) continue;
+      if (!doc.getElementById("fly-show-style")) { const st = doc.createElement("style"); st.id = "fly-show-style"; st.textContent = REVEAL; doc.head.append(st); }
+      reveal.slot = "talk";
+      const last = () => { const talk = [...ui.querySelectorAll(':scope > [slot="talk"]')]; if (talk.at(-1) !== reveal) ui.append(reveal); };
+      last(); new MutationObserver(last).observe(ui, { childList: true });
+      return true;
+    }
+    return false;
+  };
+  if (!document.getElementById("fly-show-style")) { const st = document.createElement("style"); st.id = "fly-show-style"; st.textContent = REVEAL; document.head.append(st); }
+  fullscreen.append(reveal);
   if (into()) return;
   const watch = new MutationObserver(() => { if (into()) watch.disconnect(); });
-  watch.observe(fullscreen, { childList: true }); watch.observe(document.body, { childList: true });
+  for (const doc of docs) watch.observe(doc.body, { childList: true, subtree: true });
+  setTimeout(() => watch.disconnect(), 30000); // a page without the widget keeps it in the lower right
 }

@@ -16,8 +16,9 @@ context: >-
   question about what I said. When I ask to add an animal, plant or
   anything else to the water, add it with the aquatic_add action, with what
   I said about it: how many, its color or its size. For one the world
-  doesn't have, first read project/goals/world/ADDED.md, then draw it in
-  the action's parts.
+  doesn't have, first read project/goals/world/ADDED.md and follow its
+  prompt: describe the real animal or plant, its shape, colors, texture
+  and motion, then draw that in the action's parts.
 
 questions:
   - text: "Which sea creature would you swim with?"

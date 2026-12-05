@@ -1,15 +1,42 @@
-# Adding things to a 3D world by describing them
+# Adding living things to a 3D world
 
-Any LLM can add an animal, plant or other thing to a world page by sending a short description in JSON. A person asks in the
-talk circle, such as "add five blue fish" or "add a seahorse", and the page draws it in the world, where it moves as that
-kind of thing does. `added.js` draws them, and `<world>_add` is the page action (`aquatic_add`; `canopy_add`, `meridian_add`
-and `mars_add` in the scenes).
+A person asks in the talk circle, such as "add five blue fish" or "add a palm by the water", and the LLM answering them
+designs it and adds it with the page action `<world>_add` (`aquatic_add`; `canopy_add`, `meridian_add` and `mars_add` in
+the scenes). `added.js` makes it a lit, textured solid and moves it in the world. Any other LLM can do the same with the
+description below.
 
-Each thing is described as a 2D drawing, a few polygons and circles, and made solid as it's added: each part is rounded
-out on both sides, more where it's wider, as a cut-out would be if it were blown up. A circle becomes a ball, a trunk a log,
-and a fin or a leaf stays thin. A part that lies on the first (a stripe, an eye) follows the first's surface. The GPU moves
-it in the world, as the underwater world's own fish are. Keep a drawing to what reads at a glance: an outline, a part or
-two of another color, and an eye.
+## The prompt
+
+You're adding something alive to a 3D world: an animal, a plant, or a thing as it would be found there. The person gave
+you a few words. Before you draw anything, elaborate them into the real thing, as a naturalist would describe it:
+
+- **Its silhouette** from the side (from above for a ray, a starfish or a crab), with true proportions: how long it is
+  for its height, where its fins, limbs, leaves or branches join and how far they reach.
+- **Its colors**, back to belly or crown to trunk, and the marks that tell it apart: a clownfish's three white bands, a
+  tang's yellow tail, a pine's tiers.
+- **Its surface:** scales, spots, stripes, mottled skin or leaves, bark, and how it takes the light, from matte bark to a
+  wet, glossy fish or eye.
+- **How it moves**, as it would in life. A fish's body waves more toward its tail and it banks into its turns, as
+  gracefully as the world's own shark. A ray's wings ripple, a jellyfish swells and sinks, a crab creeps, kelp and
+  trees bend more toward their tops. Choose its motion, speed and wave from the animal, never from a default.
+- **What the person said** about it: how many, how big, its color, where. Keep every one of those.
+
+Then draw that description as parts (below). Everything is procedural: you give outlines, colors, a texture and a shine,
+and the world makes the solid, its surface and its motion. No image, texture or model files.
+
+Priorities, in this order when they conflict:
+
+1. **It looks right at a glance:** a silhouette anyone would name, natural colors, a texture on each larger part, and an
+   eye on an animal.
+2. **It stays light:** at most 12 parts and 64 points a part. Spend points on the outline that shows, not on small detail.
+3. **It says no more than it needs:** leave out any field whose default is right.
+
+Before you send it, check that:
+
+- its head faces right (x near 100), and a standing thing stands on y = 100
+- no polygon's edges cross, and each part that lies on the body is listed after it
+- it fills most of the 100-unit box, and `size` is its real length or height in meters
+- the colors are `#rrggbb`, and the eye is the last part
 
 ## Three ways to add one
 
@@ -51,51 +78,74 @@ The drawing is in a 100 by 100 box, as an SVG's is: x across, **y down**, from 0
 - **Top view:** the head still at the right, its left and right sides above and below y = 50. A ray's wings flap there.
 - Use most of the box: it's the thing's size.
 
-Each part is a polygon or a circle, in a color, with an optional second color that it fades to at its bottom:
+Each part is made solid as it's added: rounded out on both sides, more where it's wider, as a cut-out would be if it were
+blown up. A circle becomes a ball, a trunk a log, and a fin or a leaf stays thin. A part that lies on the first (a band,
+an eye) follows the first's surface.
 
-```json
-{ "points": "4,28 18,50 4,72 24,57 40,68 62,71 80,64 95,51 80,36 62,29 40,32 24,43", "color": "#8fb8d8", "color2": "#e8f0f4" }
-{ "circle": "84,46,3", "color": "#111111" }
+| Part field | | |
+|---|---|---|
+| `points` or `circle` | | A polygon as `x,y x,y ...` (3 to 64 points, in order around it, edges not crossing), or a circle as `cx,cy,r` |
+| `color` | | `#rrggbb` |
+| `color2` | `color` | What it fades to at its bottom: a fish's pale belly |
+| `texture` | `smooth` | `scales`, `spots`, `stripes` (across it, waving a little), `mottled` (skin, coral, leaves) or `bark` (along it) |
+| `accent` | a darker `color` | The color of the texture's marks |
+| `shine` | 0.3 | From matte (0: bark, coral) to wet or glossy (1: an eye, a dolphin) |
+
+In a .csv, `parts` is one field: parts separated by `;`, each its color (or `color/color2`), then its texture (with
+`:accent`) and `shine:` if they're set, then its points, or `circle` and `cx,cy,r`:
+
 ```
-
-- A polygon has 3 to 64 points, in order around it. It may be concave, but its edges mustn't cross.
-- Up to 12 parts. Later parts are drawn over earlier ones: the body first, then markings, fins and an eye.
-- Colors are `#rrggbb`.
-
-In a .csv, `parts` is one field: parts separated by `;`, each its color (or `color/color2`), then its points, or `circle`
-and `cx,cy,r`:
-
-```
-"#ff7a1a/#ff9a3a 6,32 18,50 6,68 26,58 44,69 66,70 84,62 95,50 84,38 66,30 44,31 26,42; #ffffff 44,31 51,31 51,70 44,69; #111111 circle 86,46,2.5"
+"#8fb8d8/#e8f0f4 scales:#5f86a3 shine:.6 4,28 18,50 4,72 24,57 40,68 62,71 80,64 95,51 80,36 62,29 40,32 24,43; #111111 shine:1 circle 84,46,3"
 ```
 
 ## Examples
 
-A pufferfish, round with spines and a small tail:
+A pufferfish, puffed up, with spines and a small tail:
 
 ```json
-{ "name": "Pufferfish", "says": "a pufferfish, puffed up", "motion": "swim", "size": 0.3, "speed": 0.5, "count": 1, "wave": 0.3,
+{ "name": "Pufferfish", "says": "a pufferfish, puffed up", "motion": "swim", "size": 0.3, "speed": 0.5, "wave": 0.3,
   "parts": [
+    { "circle": "56,50,34", "color": "#e8c86a", "color2": "#f6eed0", "texture": "spots", "accent": "#8a6a2a", "shine": 0.6 },
     { "points": "4,38 16,50 4,62 22,56", "color": "#c9a24a" },
-    { "circle": "56,50,34", "color": "#e8c86a", "color2": "#f6eed0" },
     { "points": "56,14 60,4 62,16 76,22 84,14 82,28 90,40 98,38 90,50", "color": "#b08a3a" },
-    { "circle": "76,40,4", "color": "#111111" }
+    { "circle": "76,40,4", "color": "#111111", "shine": 1 }
   ] }
 ```
 
-A manta ray from above, its wings flapping:
+A manta ray from above, its wings rippling:
 
 ```json
 { "name": "Manta ray", "motion": "swim", "view": "top", "size": 4, "speed": 0.6, "wave": 0.8,
-  "parts": [ { "points": "96,50 80,40 58,6 40,30 14,46 0,50 14,54 40,70 58,94 80,60", "color": "#2c3440", "color2": "#1c222c" } ] }
+  "parts": [ { "points": "96,50 80,40 58,6 40,30 14,46 0,50 14,54 40,70 58,94 80,60", "color": "#2c3440", "color2": "#1c222c", "texture": "mottled", "accent": "#1a1f28", "shine": 0.4 } ] }
 ```
 
 A young oak in a scene:
 
 ```json
 { "name": "Oak", "motion": "sway", "size": 9, "count": 2, "wave": 0.25,
-  "parts": [ { "points": "45,100 55,100 54,60 46,60", "color": "#5a4028" }, { "circle": "50,38,32", "color": "#4a7a2a", "color2": "#2e5a1a" } ] }
+  "parts": [
+    { "points": "45,100 55,100 54,60 46,60", "color": "#5a4028", "texture": "bark", "accent": "#2e2014", "shine": 0.1 },
+    { "circle": "50,38,32", "color": "#4a7a2a", "color2": "#2e5a1a", "texture": "mottled", "accent": "#1e4214", "shine": 0.25 }
+  ] }
 ```
+
+## The review, on the developer's computer
+
+When something new is made from a description (not a default, and not one of the world's own models), the page has it
+looked over and refined in the background, up to three rounds, as the world's caption says ("Looking over the mermaid: 1
+of 3", "Refining…", "…is done"):
+
+1. **A picture** of it alone, held where it is: from both sides, three-quarters and above, and below that four moments of
+   its motion. The talk circle's local bridge saves it beside the page, as `added/<id>-review-<round>.jpg`.
+2. **A critic**, the talk circle's Claude asked unspoken (`VoiceChat.consult`), in a run of its own that knows nothing of
+   how it was made, reads only that picture and lists what's wrong, most important first, each MAJOR or MINOR.
+3. **A designer**, asked the same way with the critic's list and the description, writes the revised `<world>_add`. The
+   page puts the revision in place of the old one, where it's listed and placed, and keeps it as before.
+
+It stops when the critic finds nothing above minor, after three rounds, or when the thing is removed. It needs the bridge
+(engine/server/local-bridge.mjs, restarted since this was added) and a world that can render a picture of it: the
+underwater world does (`portrait` in `aquatic/flight.js`); the scenes and the Buzz plugin don't yet. The browser console
+shows each round's critique.
 
 ## In code
 
@@ -107,3 +157,21 @@ pageTools.find((t) => t.name === "aquatic_add").execute({ name: "Blue fish", lik
 
 Where WebMCP is on, a browser's own agent sees `aquatic_add` as a tool. In the Buzz plugin, the Goals episodes list it under
 Interaction.
+
+## Changing how they're made (added.js)
+
+For an agent changing `added.js` itself, not for describing one. It's WebGPU, in each world's own render pass, and
+procedural: no texture or model files. Each kind's mesh is made once; its motion and texture are in the shaders, and nothing
+is allocated or sent per frame.
+
+Priorities, in this order when they conflict:
+
+1. Visual quality: their light, textures and motion.
+2. Steady frames: the worlds' own target (`aquatic/prompt.md`), about 11 ms a frame at 2560×1440, with dozens of things
+   added.
+3. A small bundle: `added.js` is part of the Goals plugin.
+
+To check a change, render fixed views of what's added with the world's `sheet()` (`AbyssWorld.sheet(views, { zoom })`),
+and their motion over a few seconds, and give only those pictures to a critic that hasn't seen the code: it looks for
+shimmer, aliasing, popping, banding and anything that doesn't read as what it's meant to be. Fix what it finds until it
+reports nothing more than minor.

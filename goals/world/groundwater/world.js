@@ -545,7 +545,7 @@ function around(x, y, z) { // meters to what's nearest, for the flight
   }
   return d;
 }
-const flight = flyThru({ fullscreen, cam, field: around, sample: way, escape: () => flyAnew(), changed: (on) => { if (!on) return; setTour(false); cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; current = ""; for (const b of $("gw-viewlist").children) b.setAttribute("aria-pressed", "false"); }, sees: (h) => { if (h.says) caption(h.says); }, leap, rest: () => { quiet = 4; },
+const flight = flyThru({ lens: (asp) => lensAt(asp) * lens / flight.zoom, fullscreen, cam, field: around, sample: way, escape: () => flyAnew(), changed: (on) => { if (!on) return; setTour(false); cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; current = ""; for (const b of $("gw-viewlist").children) b.setAttribute("aria-pressed", "false"); }, sees: (h) => { if (h.says) caption(h.says); }, leap, rest: () => { quiet = 4; },
   sound: { name: "sound", get on() { return !!audio?.on; }, play(on) { api.mute(!on); }, get level() { return loud; }, set level(l) { loud = l; if (audio) audio.level(); } } });
 const center = (p) => toMiddle(around, p); // the cave's walls are roughened
 const WAYS = []; // points already taken, so they spread out

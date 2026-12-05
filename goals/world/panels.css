@@ -95,6 +95,7 @@ html.playMode #worldPanel.wp-play { opacity: 1; visibility: visible; pointer-eve
 .wp-card span { grid-column: 1; color: #a9bccb; font-size: 11px; min-height: 15px; }
 .wp-card button { grid-column: 2; grid-row: 2 / span 2; padding: 3px 10px; border: 1px solid #ffffff38; border-radius: 12px; background: #ffffff14; }
 #worldPanel .wp-card button:hover:enabled { background: #1f7fb6; border-color: #8fe6ff; }
+.wp-card .wp-refine { grid-column: 1 / -1; grid-row: auto; justify-self: start; margin-top: 6px; padding: 2px 9px; font-size: 11px; }
 .wp-art { grid-column: 1 / -1; display: grid; place-items: center; height: 54px; cursor: grab; touch-action: none; }
 .wp-art svg { width: 92px; height: 50px; pointer-events: none; }
 .wp-ghost { position: fixed; z-index: 5; width: 92px; pointer-events: none; transform: translate(-50%, -50%); }

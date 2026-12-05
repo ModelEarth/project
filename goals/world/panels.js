@@ -8,7 +8,7 @@
    One section is open at a time. The floorplan is the world's own file (floorplan.svg), with its viewBox in the world's
    meters (east across, south down), so a pin goes where its hotspot is.
 
-   worldPanels({ fullscreen, world, title, flight, camera, hotspots, plan, assets, episodes, found }) returns { tool, show, hide, refresh, say }
+   worldPanels({ fullscreen, world, title, flight, camera, hotspots, plan, assets, episodes, found }) returns { tool, show, hide, refresh, say, layer }
      world      the folder's name, which starts the names of its tools
      episodes   this world's story (cave, kelp...), for the Episodes tab. Another episode opens the world page at it
                 (its folder's page, episodes.js), or, in the Goals plugin, window.GoalsEpisodes goes there: { list, here, go(story, from),
@@ -183,6 +183,10 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
       const c = document.createElement("div"), n = assets.placed().filter((a) => a.id === k.id).length; c.className = "wp-card"; c.title = cap(k.says || k.name);
       c.innerHTML = `<div class="wp-art">${assets.drawing(k.id)}</div><b>${esc(k.name)}</b><span>${n ? n + " added" : ""}</span><button type="button" ${n >= k.max ? "disabled" : ""}>Add</button>`;
       c.querySelector("button").addEventListener("click", () => { const a = assets.add(k.id); say(a ? `${a.name} added` : `There's no room for a ${k.name.toLowerCase()} in view. Turn or move, or drag it onto the floorplan`); draw(); });
+      if (k.shape && assets.refine?.ok()) {
+        const r = document.createElement("button"); r.type = "button"; r.className = "wp-refine"; r.textContent = "Refine"; r.title = `Have the ${k.name.toLowerCase()} looked over and refined`; c.append(r);
+        r.addEventListener("click", () => { try { assets.refine(k.id); } catch (e) { say(e.message); } draw(); });
+      }
       dragCard(c, k); cards.append(c);
     }
     const list = assets.placed(), off = list.filter((a) => !a.on);
@@ -293,7 +297,7 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     });
     into.append(button("Run", () => { const input = {}; for (const [k, p, f] of fields) { if (f.value !== "") input[k] = p.type === "number" ? Number(f.value) : p.type === "boolean" ? f.value === "On" : f.value; } run(input); }));
   }
-  const api = { icons, tool, show, hide, say, refresh() { if (open) draw(); }, get open() { return open; }, get tab() { return open === "commands" ? tab : ""; } };
+  const api = { icons, layer: fullscreen, tool, show, hide, say, refresh() { if (open) draw(); }, get open() { return open; }, get tab() { return open === "commands" ? tab : ""; } };
   host?.attach?.({ panels: api, flight, world });
   return api;
 }

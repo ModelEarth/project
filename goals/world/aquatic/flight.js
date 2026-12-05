@@ -124,7 +124,8 @@ export async function begin({ root, fullscreen, views, api, inner: insides, keys
     for (let i = 0; i < 12; i++) { const p = [v[0] + r(8), v[1] + random() * 3, v[2] + r(8)]; if (field(...p) > 1.6) { R[0] = p[0]; R[1] = p[1]; R[2] = p[2]; break; } }
     R[3] += r(1); flight.start();
   }
-  flight = flyThru({ fullscreen, cam, field, sample: way, escape: () => { flight.stop(); through(takeOff); }, changed: (on) => { if (on) R[13] = R[14] = R[15] = 0; }, sees: (h) => { if (h.says) say(h.says); }, leap: (p, at, h) => { through(() => { look(p, at); flight.hold(); }); if (h.says) say(h.says); }, rest: inner.rest, sound: inner.sound });
+  let lens = 1; // the view's width, eased: a little wider while it flies
+  flight = flyThru({ lens: () => .6 * lens / flight.zoom, fullscreen, cam, field, sample: way, escape: () => { flight.stop(); through(takeOff); }, changed: (on) => { if (on) R[13] = R[14] = R[15] = 0; }, sees: (h) => { if (h.says) say(h.says); }, leap: (p, at, h) => { through(() => { look(p, at); flight.hold(); }); if (h.says) say(h.says); }, rest: inner.rest, sound: inner.sound });
   inner.heard(flight.showSound); inner.clicks(flight.click);
 
   const hotspots = await loadHotspots(new URL("hotspots.csv", import.meta.url)).catch((e) => { console.warn("aquatic", e.message); return []; });
@@ -149,7 +150,6 @@ export async function begin({ root, fullscreen, views, api, inner: insides, keys
   const shine = found?.mesh.length ? await foundThings({ gpu: inner.gpu, mesh: found.mesh }).catch((e) => { console.warn("aquatic", e.message); return null; }) : null;
 
   // ---- Each frame
-  let lens = 1;
   inner.on((dt, moving) => {
     if (moving) flight.stop();
     flight.step(dt);
@@ -167,8 +167,25 @@ export async function begin({ root, fullscreen, views, api, inner: insides, keys
   assets?.begin();
   const panels = worldPanels({ fullscreen, world: "aquatic", title: "Aquatic", flight, camera: () => [R[0], R[1], R[2], R[3]], hotspots, plan: new URL("floorplan.svg", import.meta.url), assets, episodes: "kelp", found: found?.list });
   worldTools({ world: "aquatic", what: "the underwater world", tool: panels.tool, flight, hotspots, assets, panels });
-  lib?.shapeTool({ world: "aquatic", what: "the underwater world", tool: panels.tool, assets, added, panels });
-  Object.defineProperties(api, Object.getOwnPropertyDescriptors({ flight, field, seabed, assets, added, panels, zoo, found, floorplan, sheet, place: (p, at) => { flight.stop(); look(p, at); }, get camera() { return [R[0], R[1], R[2], R[3], R[4]]; }, get state() { return R; } }));
+  lib?.shapeTool({ world: "aquatic", what: "the underwater world", tool: panels.tool, assets, added, panels, render: portrait, say });
+  Object.defineProperties(api, Object.getOwnPropertyDescriptors({ flight, field, seabed, assets, added, portrait, panels, zoo, found, floorplan, sheet, place: (p, at) => { flight.stop(); look(p, at); }, get camera() { return [R[0], R[1], R[2], R[3], R[4]]; }, get state() { return R; } }));
+  /** Something added (../added.js), alone and held where it is, for its review: from both sides, three-quarters and above,
+      then four moments of its motion from its side. A canvas of 4 × 2 views */
+  async function portrait(a) {
+    const s = a.kind.shape; if (!s || !flat) return null;
+    const up = s.motion === "sway" || (s.motion === "crawl" && s.view === "side") ? s.size * .45 : 0, c = [a.at[0], a.at[1] + up, a.at[2]];
+    const y = (a.seed % 1) * 2 * Math.PI, T = [cos(y), 0, sin(y)], S = [-T[2], 0, T[0]], d = s.size * 1.3 + .4; // close, so little comes between
+    const eye = (x, h, z) => { for (let k = 1; k > .25; k -= .15) { const p = [c[0] + x * d * k, c[1] + h * d * k, c[2] + z * d * k]; if (field(...p) > .3) return p; } return [c[0] + x * d * .3, c[1] + h * d * .3, c[2] + z * d * .3]; };
+    const side = eye(S[0], .12, S[2]), poses = [side, eye(-S[0], .12, -S[2]), eye((S[0] + T[0]) * .7, .4, (S[2] + T[2]) * .7), eye(S[0] * .25, 1.15, S[2] * .25)];
+    flat.focus(a.key);
+    try { // its motion: the same view at four points of its stroke (the layer's phase, so it doesn't wait for the world's clock)
+      const W = 420, H = 280, out = document.createElement("canvas"), x = out.getContext("2d"), o = { w: W, h: H, zoom: 1.7 };
+      out.width = 4 * W; out.height = 2 * H;
+      x.drawImage(await sheet(poses.map((p) => [p, c]), { ...o, cols: 4 }), 0, 0);
+      for (let i = 0; i < 4; i++) { flat.focus(a.key, i * Math.PI / 2); x.drawImage(await sheet([[side, c]], { ...o, cols: 1 }), i * W, H); }
+      return out;
+    } finally { flat.focus(null); }
+  }
   /** Renders views ([eye, at] each, or functions that return them) into one picture, for checking. Each is a canvas tile */
   async function sheet(views, { cols = 4, w = 480, h = 270, zoom = 1 } = {}) {
     flight.stop(); const keep = R.slice(0, 5), out = document.createElement("canvas"), x = out.getContext("2d"), c = inner.canvas; out.width = cols * w; out.height = Math.ceil(views.length / cols) * h;
