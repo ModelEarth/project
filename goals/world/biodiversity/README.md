@@ -19,7 +19,7 @@ Open `index.html` in Chrome (or another browser with WebGPU) and press **Start**
 | T | Guided tour (60 seconds) |
 | G | Rearrange: drag a thing to move it, drag its brass handle or turn the wheel to resize it |
 
-In the menu, night, the seasons, A Christmas Carol and sound keep it open, to try them. The guided tour, Rearrange and Start go back into the grounds, as do T, G, the viewpoint keys, moving, and a click around the menu's buttons.
+In the menu, night, the seasons and sound keep it open, to try them. A Christmas Carol, the guided tour, Rearrange and Start go back into the grounds, as do T, G, the viewpoint keys, moving, and a click around the menu's buttons.
 
 In Rearrange, the robots, bonsai, pedestals, lanterns, lampposts, garden beds and water towers each show a handle. Drag with the right button, or on empty ground, to look around.
 

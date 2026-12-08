@@ -172,10 +172,10 @@ async function boot() {
   $('go').onclick = () => closeMenu(true);
   $('ss').onclick = e => { const s = e.target.dataset.s; if (s !== undefined) { setMode(+s, S.night, 0); syncUI(); } };
   $('bn').onclick = () => { setMode(S.season, !S.night, S.holiday); syncUI(); };
-  $('bh').onclick = () => { setMode(S.season, S.night, !S.holiday); syncUI(); };
   // Into the world, out of the menu, without capturing the mouse (a click on the view does that): the guided tour, Rearrange,
-  // a viewpoint, moving, and a click on the menu's backdrop. Its season, night, Christmas and sound buttons keep it open.
+  // A Christmas Carol, a viewpoint, moving, and a click on the menu's backdrop. Its night, season and sound buttons keep it open.
   const enter = () => { if (menu) closeMenu(false); };
+  $('bh').onclick = () => { setMode(S.season, S.night, !S.holiday); syncUI(); enter(); };
   $('bt').onclick = () => { touring = !touring; if (touring) setEdit(0); syncUI(); enter(); };
   $('be').onclick = () => { setEdit(!S.edit); enter(); };
   $('m').addEventListener('click', e => { if (e.target === $('m')) enter(); });

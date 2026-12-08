@@ -131,9 +131,10 @@ try {
     await page.keyboard.press('Escape'); await wait(400); s = await st(); out['Esc opens the menu and frees the pointer'] = s.menu && !s.locked;
     await page.click('#ss [data-s="3"]'); await wait(200); out['menu: season button sets winter'] = await page.evaluate(() => HG.S.season === 3);
     await page.click('#bn'); await wait(100); out['menu: night button'] = await page.evaluate(() => HG.S.night === 1);
-    await page.click('#bh'); await wait(100); out['menu: Christmas Carol button'] = await page.evaluate(() => HG.S.holiday === 1);
-    await page.click('#bh'); await page.click('#bn'); await page.click('#ss [data-s="2"]');
-    await page.keyboard.press('Escape'); await wait(400); s = await st(); out['Esc closes the menu again'] = !s.menu;
+    await page.click('#bn'); await page.click('#ss [data-s="2"]'); await wait(100); out['menu: season and night keep the menu open'] = (await st()).menu; // back to an autumn day
+    await page.click('#bh'); await wait(400); s = await st(); out['menu: Christmas Carol button, and back into the grounds'] = await page.evaluate(() => HG.S.holiday === 1) && !s.menu;
+    await page.keyboard.press('Escape'); await wait(400); await page.click('#bh'); await wait(400); // off again, from the menu
+    await page.keyboard.press('Escape'); await wait(400); await page.keyboard.press('Escape'); await wait(400); s = await st(); out['Esc closes the menu again'] = !s.menu && await page.evaluate(() => HG.S.holiday === 0);
     await page.keyboard.press('t'); await wait(900); const t0 = await st(); await wait(600); const t1 = await st(); out['T starts the guided tour'] = t1.tour === 'true' && Math.hypot(t1.x - t0.x, t1.z - t0.z) > .3;
     await page.keyboard.press('g'); await wait(200); s = await st(); out['G enters rearrange (tour stops, pointer free)'] = s.edit === 1 && !s.locked && s.tour === 'false';
     await page.keyboard.press('3'); await wait(300);
