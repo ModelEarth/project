@@ -23,9 +23,17 @@
       if (typeof getTimelineChart !== 'function') throw new Error('getTimelineChart not found (earthscape.js did not load)');
       // Returns a promise: catch async failures (e.g. API errors) as well.
       getTimelineChart('state', 'UnemploymentRate_Person', '', 'showTop5', 'Unemployment Rate')
+        .then(showLegend)
         .catch(showTimelineError);
     } catch (error) {
       showTimelineError(error);
+    }
+    // earthscape.js builds a floating legend that this page doesn't have, so use Chart.js's own.
+    function showLegend() {
+      const chart = Chart.getChart('timelineChart');
+      if (!chart) return;
+      chart.options.plugins.legend.display = true;
+      chart.update();
     }
     function showTimelineError(error) {
       console.error('Jobs timeline failed:', error);
