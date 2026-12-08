@@ -4,6 +4,12 @@
 
 # Goal #1: Great Jobs
 
+<div id="timelineMsg" style="color:#d9443a"></div>
+<!-- getTimelineChart reads the chart title from this select -->
+<select id="chartVariable" hidden><option value="UnemploymentRate_Person" selected>Unemployment Rate</option></select>
+<div id="div1" style="max-width:900px"><canvas id="timelineChart"></canvas></div>
+<div style="height:0; overflow:hidden"><canvas id="lineAreaChart"></canvas></div>
+
 ## Data Commons API via Javascript
 
 [Timeline charts using the GDC Javascript API](/data-commons/docs/data/).
