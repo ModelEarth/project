@@ -1,0 +1,53 @@
+{
+ "when": "2026-12-07T02:59:13.445Z",
+ "headed": true,
+ "passed": true,
+ "failed": [],
+ "checks": {
+  "menu shown at start": true,
+  "Enter the grounds closes the menu": true,
+  "sound starts": true,
+  "pointer captured for mouse look": true,
+  "W moves forward": true,
+  "S moves back": true,
+  "A moves left": true,
+  "D moves right": true,
+  "E moves up": true,
+  "Q moves down": true,
+  "Shift moves faster": true,
+  "speeds": {
+   "walk": 3.02,
+   "fast": 10.86
+  },
+  "mouse look turns the view": true,
+  "1-6 jump to six different viewpoints": true,
+  "H shows stats": true,
+  "H hides stats": true,
+  "M mutes": true,
+  "M unmutes": true,
+  "Esc opens the menu and frees the pointer": true,
+  "menu: season button sets winter": true,
+  "menu: night button": true,
+  "menu: Christmas Carol button": true,
+  "Esc closes the menu again": true,
+  "T starts the guided tour": true,
+  "G enters rearrange (tour stops, pointer free)": true,
+  "rearrange: wheel resizes the thing under the pointer": true,
+  "rearrange: drag moves it": true,
+  "moved": {
+   "from": [
+    25.4,
+    15.8
+   ],
+   "to": [
+    24.46,
+    15.95
+   ],
+   "size": [
+    90.55,
+    91.17
+   ]
+  },
+  "G leaves rearrange": true
+ }
+}

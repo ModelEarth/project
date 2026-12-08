@@ -1,0 +1,87 @@
+<!--
+Heritage Grove: The Four-Season Robotic Estate. A procedural WebGPU landscape in one file: no engine, no textures, models or
+audio files. It follows the form of Abyssal Garden by Noniv, https://github.com/Noniv/abyssal-garden, and keeps its license:
+
+MIT License
+
+Copyright (c) 2026 Maksymilian Dendura
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Heritage Grove, 2026, under the same MIT License.
+-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Heritage Grove: The Four-Season Robotic Estate</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1b1410">
+<link rel="icon" href="data:,">
+<style>
+html { background: #1b1410 }
+body { position: fixed; inset: 0; margin: 0; overflow: hidden; background: radial-gradient(#4a3524, #1b1410 70%); font: 600 clamp(12px, .55vw + .8vh, 22px)/1.45 Georgia, 'Times New Roman', serif; color: #f6ecdc; -webkit-user-select: none; user-select: none }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; transition: filter .8s, opacity 1.5s }
+body.m canvas { filter: blur(.5vmax) brightness(.55) }
+body.l canvas { opacity: 0 }
+#m { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.1em; padding: 1em; text-align: center; background: radial-gradient(#1b141000 30%, #1b1410cc); transition: opacity .4s, visibility .4s; overflow: auto }
+body:not(.m) #m { opacity: 0; visibility: hidden }
+h1 { margin: 0; font: 400 3.2em/1 Georgia, serif; letter-spacing: .04em; color: #fff6e6; text-shadow: 0 .05em .3em #000a }
+h1 small { display: block; margin-top: .5em; font-size: .3em; letter-spacing: .32em; text-transform: uppercase; color: #e8c58f }
+p { margin: 0 }
+.r { display: flex; flex-wrap: wrap; gap: .5em; justify-content: center }
+button { font: inherit; color: inherit; padding: .5em 1.1em; border: 1px solid #e8c58f88; border-radius: 2em; background: #2a1f17cc; cursor: pointer }
+button:hover, button:focus-visible { background: #4a3524; outline: none; border-color: #e8c58f }
+button[aria-pressed=true] { background: #e8c58f; color: #241a12; border-color: #e8c58f }
+.sep { width: 2px; align-self: stretch; margin: .15em .35em; border-radius: 1px; background: #e8c58fcc }
+#k { display: grid; grid-template-columns: auto auto; gap: .15em 1.2em; text-align: left; font-size: .82em; color: #e9dcc6 }
+#k b { justify-self: end; color: #e8c58f; font-weight: 600 }
+#s { min-height: 1.5em; color: #e8c58f }
+#c { font-size: .75em; color: #cdbb9f }
+#c a { color: #e8c58f }
+#i { position: absolute; left: .6em; top: .6em; margin: 0; padding: .5em .7em; font: 12px/1.4 ui-monospace, Menlo, monospace; color: #fff; background: #0009; border-radius: .4em; white-space: pre; pointer-events: none }
+#i:empty { display: none }
+#e { position: absolute; left: 50%; bottom: 1em; transform: translateX(-50%); padding: .4em 1em; font-size: .8em; background: #0008; border-radius: 2em; pointer-events: none; transition: opacity .4s }
+body:not(.e) #e, body.m #e { opacity: 0 }
+body.e:not(.m) canvas { cursor: grab }
+</style>
+</head>
+<body class="l m">
+<canvas id="v" role="img" aria-label="A white farmhouse with a wrap-around porch, a bonsai garden tended by small robots, a stream and a lake, to fly through"></canvas>
+<pre id="i"></pre>
+<p id="e">Layout: drag a thing to move it, drag its brass handle or scroll over it to resize it. Right-drag looks around. G leaves.</p>
+<div id="m">
+  <h1>Heritage Grove<small>The Four-Season Robotic Estate</small></h1>
+  <p id="s" role="status">Planting the garden…</p>
+  <div class="r">
+    <button id="bn" aria-pressed="false">Night</button><span class="sep" aria-hidden="true"></span>
+    <div class="r" id="ss" role="group" aria-label="Season"><button data-s="0">Spring</button><button data-s="1">Summer</button><button data-s="2">Autumn</button><button data-s="3">Winter</button></div>
+  </div>
+  <div class="r">
+    <button id="bh" aria-pressed="false">A Christmas Carol</button><button id="bt" aria-pressed="false">Guided tour</button><button id="be" aria-pressed="false">Rearrange</button><button id="bs" aria-pressed="true">Sound</button><button id="go" hidden>Start</button>
+  </div>
+  <p id="k">
+    <b>W A S D</b><span>Move</span><b>Mouse</b><span>Look (click to capture)</span><b>Q / E</b><span>Down / up</span><b>Shift</b><span>Faster</span>
+    <b>1 – 6</b><span>Viewpoints</span><b>T</b><span>Guided tour</span><b>G</b><span>Rearrange and resize</span><b>Esc</b><span>Menu</span><b>M</b><span>Mute</span><b>H</b><span>Stats</span>
+  </p>
+  <p id="c">Everything is drawn from code in this one file. In the form of <a href="https://github.com/Noniv/abyssal-garden" target="_blank" rel="noopener">Abyssal Garden</a> by Noniv, MIT License.</p>
+</div>
+<script>/*__JS__*/</script>
+</body>
+</html>
