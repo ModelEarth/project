@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="content-type" content="text/html; charset=UTF-8">
-<title>Data Commons</title>
+<title>Clean Water</title>
 <link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
@@ -13,7 +13,30 @@
 loadMarkdown("index.md", "readmeDiv", "_parent");
 </script>
 
+<script type="module">
+// The charts' places are in index.md (<div id="withdrawalsChart">, <div id="topChart">, <div id="perPersonChart">).
+// waitForElm (localsite.js) waits for loadMarkdown to put them on the page.
+import { goalLines, goalTop } from "../goal-chart.js";
+
+const WITHDRAWALS = "Annual freshwater withdrawals, total (billion cubic meters)"; // the values are cubic meters
+const PER_PERSON = "Renewable internal freshwater resources per capita (cubic meters)";
+const PLACES = ["India", "China", "United States", "Brazil"];
+
+waitForElm("#withdrawalsChart").then((el) => goalLines(el, "data/annual-freshwater-withdrawals.csv", {
+  value: WITHDRAWALS, entities: PLACES, scale: 1e9, unit: "billion m³",
+  title: "Freshwater taken from rivers, lakes and aquifers each year",
+}));
+waitForElm("#topChart").then((el) => goalTop(el, "data/annual-freshwater-withdrawals.csv", {
+  value: WITHDRAWALS, scale: 1e9, unit: "billion m³", title: "Largest freshwater withdrawals, {year}",
+}));
+waitForElm("#perPersonChart").then((el) => goalLines(el, "data/per-capita-renewable-freshwater-resources.csv", {
+  value: PER_PERSON, entities: ["World", ...PLACES], unit: "m³ per person",
+  title: "Renewable freshwater per person",
+}));
+</script>
+
 <style>
+.goal-chart { height: 420px; margin: 12px 0 28px; }
 </style>
 </head>
 
