@@ -1090,6 +1090,30 @@ function initTabsIcon() {
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   sync();
 }
+// localsite puts the search filters' ⋯ toggle (#filterFieldToggleHolder, .filterToggleLone in addLoneFilterToggle())
+// and its menu (#filterFieldMenu) in #fullscreen's upper right. #fullscreen is fixed, so it's a layer of its own, and
+// #goalsPage paints over all of it, the menu included. So while the tabs show, they wait at the start of the header's
+// icons, where localsite puts them on a page without #fullscreen, and go back when the tabs are minimized. In the
+// Earth map's stack of controls (placeFilterToggle() in localsite.js) they're left where they are.
+async function initFilterToggle() {
+  const fs = $("fullscreen");
+  const header = $("headerIcons") || (typeof window.waitForElm === "function" && await window.waitForElm("#headerIcons")); // The header loads later
+  if (!fs || !header) return;
+  const place = () => {
+    const toggle = $("filterFieldToggleHolder"), closeX = $("filterFieldCloseX"), menu = $("filterFieldMenu");
+    if (!toggle?.classList.contains("filterToggleLone") || ![fs, header].includes(toggle.parentNode)) return;
+    const home = overlayHidden() ? fs : header;
+    if (toggle.parentNode === home) return;
+    const focused = document.activeElement === toggle;
+    if (home === header) header.prepend(toggle); else fs.append(toggle);
+    if (closeX) toggle.after(closeX);
+    if (menu) home.append(menu);
+    if (focused) toggle.focus();
+  };
+  new MutationObserver(place).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(place).observe(fs, { childList: true }); // localsite adds them once filter.html loads
+  place();
+}
 // When the tabs don't all fit, the last ones hide and "More" shows after the rest. It opens
 // every tab as a list covering the window below the header (where #goalsPage starts, or the
 // window's top once that's scrolled away). Choosing a tab clicks it; choosing the selected one
@@ -1591,6 +1615,7 @@ async function start() {
   setDataMode(hashParams().data, false);
   markTab(tabName(hashParams().tab)); // before the awaits below, so a #tab= link never flashes the hero
   initTabsIcon();
+  initFilterToggle();
   initMoreTabs();
   initSideToggles();
   placeSides(); // Again, for closed side columns
