@@ -1058,12 +1058,21 @@ function setSideShut(tab, shut, focus) {
 // triangle pointing left), and in the upper left the tabs icon.
 const TABS_ICON = '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 6.5h13M6 2.5v4M10.5 2.5v4" fill="none" stroke="currentColor" stroke-width="1.4"/>';
 const BACK_ICON = '<path d="M9.7 2 1.7 8l8 6z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>';
+// Minimized, it goes in #fullscreen's upper left row, which the talk circle's agents keep below (engine/js/talk-circle.js
+// topLeft), or in #goalsPage without #fullscreen.
+function topLeft() {
+  const fs = $("fullscreen");
+  if (!fs) return $("goalsPage");
+  let row = fs.querySelector(":scope > .talk-circle-topleft");
+  if (!row) { row = fs.appendChild(document.createElement("div")); row.className = "talk-circle-topleft"; row.dataset.wordsStay = ""; }
+  return row;
+}
 function initTabsIcon() {
   const bar = document.querySelector(".goals-tabs");
   if (typeof window.setMapOverlayHidden !== "function" || !bar) return;
   const btn = node("button", { type: "button", id: "goalsTabsIcon", class: "goals-tabs-icon" }, svgIcon(TABS_ICON));
   const sync = () => {
-    const hidden = overlayHidden(), text = hidden ? "Show the tabs" : "Hide the tabs", home = hidden ? $("goalsPage") : bar;
+    const hidden = overlayHidden(), text = hidden ? "Show the tabs" : "Hide the tabs", home = hidden ? topLeft() : bar;
     btn.title = text;
     btn.setAttribute("aria-label", text);
     btn.setAttribute("aria-expanded", String(!hidden));

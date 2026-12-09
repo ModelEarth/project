@@ -52,7 +52,11 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
   panel.id = "worldPanel"; panel.className = "hideInPlayMode"; panel.dataset.wordsStay = ""; panel.hidden = true; panel.setAttribute("role", "region"); panel.setAttribute("aria-labelledby", "worldPanel-title");
   panel.innerHTML = `<header><h2 id="worldPanel-title"></h2><div class="goals-tabs"><div class="goals-tabs-list" role="tablist" aria-label="${episodes ? "Episodes, interaction" : "Interaction"} and goals">${Object.entries(TABS).map(([n, t]) => `<button type="button" role="tab" id="wp-tab-${n}" data-tab="${n}" aria-controls="wp-side">${t}</button>`).join("")}</div></div><button type="button" id="worldPanel-close" title="Close" aria-label="Close">${CLOSE}</button></header>
     <div class="wp-body"><div class="wp-side" id="wp-side"></div><figure class="wp-plan" hidden></figure></div><p class="wp-say" role="status"></p>`;
-  fullscreen.append(icons, panel);
+  // The icons go in the upper left row that the talk circle's agents keep below (engine/js/talk-circle.js topLeft).
+  let topLeft = fullscreen.querySelector(":scope > .talk-circle-topleft");
+  if (!topLeft) { topLeft = fullscreen.appendChild(document.createElement("div")); topLeft.className = "talk-circle-topleft"; topLeft.dataset.wordsStay = ""; }
+  topLeft.append(icons);
+  fullscreen.append(panel);
   const $ = (s) => panel.querySelector(s), side = $(".wp-side"), figure = $(".wp-plan"), sayEl = $(".wp-say"), btn = (n) => icons.querySelector(`[data-section=${n}]`), tabs = [...panel.querySelectorAll("[role=tab]")];
   let open = "", timer = 0, sayT = 0, tab = Object.keys(TABS)[0], goals = null;
   const say = (t) => { sayEl.textContent = t; clearTimeout(sayT); sayT = setTimeout(() => { sayEl.textContent = ""; }, 6000); };

@@ -1,7 +1,7 @@
 /* The icons in the upper left of a 3D world page and their panel (panels.js): this page's commands, its hotspots beside its
    floorplan, and things to add to it. The icons look as project/goals/css/goals.css .goals-tabs-icon does. */
-#worldIcons { position: absolute; z-index: 6; top: 18px; left: 16px; display: flex; gap: 8px; transition: left .3s ease; }
-#fullscreen:has(> .talk-circle-dock[data-pos="upper-left"]:not([hidden])) > #worldIcons { left: 76px; }
+/* In the talk circle's upper left row (engine/css/talk-circle.css .talk-circle-topleft), which places them */
+#worldIcons { display: flex; gap: 8px; }
 .world-icon {
   display: grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; cursor: pointer; color: #f4f6fb; border-radius: 50%;
   border: 1px solid rgba(255, 255, 255, .3); background: rgba(10, 12, 20, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
@@ -11,7 +11,7 @@
 .world-icon:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .world-icon svg { width: 20px; height: 20px; }
 /* Out of the way while a panel of localsite's covers the page, or the Earth map the world */
-html:is(.beanPanelOpen, .pagetabsOpen) :is(#worldIcons, #worldPanel), #fullscreen.earthShown > :is(#worldIcons, #worldPanel), html.playMode #worldPanel:not(.wp-play) { display: none; }
+html:is(.beanPanelOpen, .pagetabsOpen) :is(#worldIcons, #worldPanel), #fullscreen.earthShown > .talk-circle-topleft > #worldIcons, #fullscreen.earthShown > #worldPanel, html.playMode #worldPanel:not(.wp-play) { display: none; }
 /* During a conversation (localsite's play mode) the icons stay, and a panel opened from them then stays in view too, though
    it has .hideInPlayMode: one left open from before steps aside for Claude's words */
 html.playMode #worldPanel.wp-play { opacity: 1; visibility: visible; pointer-events: auto; }
@@ -177,7 +177,8 @@ html.playMode #worldPanel.wp-play { opacity: 1; visibility: visible; pointer-eve
   .wp-side, #worldPanel[data-section=assets] .wp-side { flex: 0 0 auto; overflow: visible; padding: 8px 14px 12px; }
   .wp-plan { flex: 0 0 auto; padding: 0 10px; }
   .wp-plan > svg { max-height: 46vh; }
-  #worldIcons { top: 12px; left: 12px; gap: 6px; }
+  #worldIcons { gap: 6px; }
+  .talk-circle-topleft:has(> #worldIcons) { top: 12px; left: 12px; }
 }
 
 /* A found thing's card (found.js): what it is, and a link to its episode, low in the middle */

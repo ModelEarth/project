@@ -14,7 +14,8 @@ import { loadCsv } from "../world/csv.js";
 
 const at = (path) => new URL("../" + path, import.meta.url).href;
 
-// "short" is a shorter name to show under a square, where world.csv's is too long for one line.
+// "short" is a shorter name to show under a square, where world.csv's is too long for one line. "world" marks a goal whose
+// folder is a 3D world without being an episode (no Story in world.csv), for "Visualize" to go to as well.
 export const WORLD_ART = {
   0: { name: "groundwater", color: "#1f7fb6" },
   1: { name: "jobs", color: "#d9443a" },
@@ -27,7 +28,7 @@ export const WORLD_ART = {
   8: { name: "economy", color: "#a3234f" },
   9: { name: "innovation", color: "#4c55c9" },
   10: { name: "open", color: "#e3308a" },
-  11: { name: "biodiversity", color: "#b08a2e", short: "Biodiverse Dev" },
+  11: { name: "biodiversity", color: "#b08a2e", short: "Biodiverse Dev", world: true }, // Heritage Grove
   12: { name: "conservation", color: "#2e7d3a" },
   13: { name: "air", color: "#7c8fa6" },
   14: { name: "aquatic", color: "#0b6f8c" },
@@ -50,7 +51,8 @@ const DISPLAY = {
   grid: { label: "Grid", title: "Show all the goals in a row", next: "row" },
   row: { label: "Row", title: "Show only the goals you've checked", next: "" },
 };
-// Where "Visualize" goes: the episode of the first checked goal with a story, or else the first episode (cave, groundwater/)
+// Where "Visualize" goes: the 3D world of the first checked goal with one (a story's episode, or WORLD_ART's "world"), or
+// else the first episode (cave, groundwater/)
 
 function stored(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ?? fallback; } catch { return fallback; }
@@ -115,7 +117,7 @@ export async function worldGoals(world, { display: own } = {}) {
     rows.title = DISPLAY[display].title;
     rows.setAttribute("aria-pressed", String(!!display));
     style.value = checked.length ? world.dataset.style : "";
-    const goal = tiles.find((t) => t.story && checked.includes(t.name))?.name || "groundwater";
+    const goal = tiles.find((t) => t.world && checked.includes(t.name))?.name || "groundwater";
     go.hidden = !checked.length;
     go.href = at(`world/${goal}/`);
     let any = false;
@@ -159,7 +161,7 @@ export async function worldGoals(world, { display: own } = {}) {
       drawn = true;
       square.innerHTML = await fetch(at(`world/img/icons/${art.name}.svg`)).then((r) => (r.ok ? r.text() : "")).catch(() => ""); // This site's own file
     };
-    return { name: art.name, story, tile, box, draw };
+    return { name: art.name, story, world: !!(story || art.world), tile, box, draw };
   });
   world.hidden = !tiles.length; // No world.csv
   list.replaceChildren(...tiles.map((t) => t.tile));
