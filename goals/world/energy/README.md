@@ -5,7 +5,7 @@ Reviewable first scene for Goal 7. Everything changed is inside `goals/world/ene
 ## What is built
 
 - Dependency-free procedural WebGL neighborhood: eight homes with rooftop solar, thin solar parking canopies over cars, three wind turbines, an office datacenter, grid gateway, and a visible underground battery vault.
-- Three fox-like courier bots carry battery modules on a delivery route. No human inhabitants. Transport is narrative animation, not battery-inventory accounting.
+- Two yellow industrial quadrupeds use jointed legs and arm-mounted grippers to move battery packs from an underground exchange to the datacenter via twin freight lifts. Their delivery animation illustrates transport independently of the energy balance.
 - Day/night lighting, turbine animation, directional energy-flow particles, orbit/zoom controls, a six-stop camera tour, and an underground close-up.
 - Time slider, day presets, playback, wind and cloud controls, and four learning scenarios.
 - Deterministic microgrid with AC power balance, battery capacity/reserve and power limits, charging/discharging efficiency, grid imports/exports, and live explanations.

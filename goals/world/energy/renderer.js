@@ -41,7 +41,31 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
  box(-11,-.1,0,44,.35,52,C.grass);box(22,-.1,-11,22,.35,30,C.grass);
  box(22,-5.7,15,22,.35,22,'#415c5d');box(32,-3,15,.45,5.3,22,'#7e9080');box(22,-3,4,22,5.3,.45,'#627e76');
  // Battery vault: raised service deck, cabinets, bus and safety markings.
- for(let x=14;x<=29;x+=3){box(x,-3.8,15,2.1,3.4,3.3,'#a0bd9a');box(x,-3.7,16.68,1.6,2.5,.08,'#263e43');for(let j=0;j<4;j++)box(x,-4.5+j*.5,16.75,1.2,.13,.04,C.battery,.5);box(x,-1.95,15,1.8,.12,2.8,'#d1d0a7');}
+ // Removable packs: terminal posts, polarity marks, lift handles and a lightning badge.
+ function pack(g, x, y, z, scale) {
+   const part=(dx,dy,dz,w,h,d,color,glow=0)=>g.box(x+dx*scale,y+dy*scale,z+dz*scale,w*scale,h*scale,d*scale,color,glow);
+   part(0,.55,0,1.9,1.1,1.04,'#e8cc78',.17);
+   part(0,1.13,0,2.02,.17,1.13,'#28343a');
+   for(const sign of [-1,1]){
+     const xx=sign*.69;
+     g.cylinder(x+xx*scale,y+1.22*scale,z,.16*scale,.23*scale,sign>0?'#ec5546':'#263945');
+     part(xx,.82,.53,.25,.055,.035,'#24323a');
+     if(sign>0)part(xx,.82,.54,.055,.25,.035,'#24323a');
+     part(sign*.33,1.34,0,.1,.28,.16,'#586b70');
+   }
+   part(0,1.49,0,.76,.1,.16,'#45555c');
+   const face=(dx,dy)=>[x+dx*scale,y+dy*scale,z+.54*scale];
+   g.triangle(face(.13,.94),face(-.23,.48),face(.06,.48),'#293a38');
+   g.triangle(face(-.13,.15),face(.24,.62),face(-.05,.62),'#293a38');
+ }
+ for(const x of [14.3,29.5]){
+   box(x,-5.24,15,4.65,.45,5.4,'#263c42');
+   for(const z of [13.4,16.5])pack(world,x,-5,z,1.95);
+ }
+ const gauge=new Geometry();
+ gauge.box(0,0,0,.31,.48,.08,'#a9ef6d',1);
+ const gaugeMesh=upload(gauge);
+
  box(22,-5.45,21,18,.08,.2,C.solar);box(22,-5.45,9,18,.08,.2,C.solar);
  for(let x=13;x<31;x+=2){box(x,-5.42,21,1,.08,.35,'#e6c268');}
  box(11.5,-2.1,7,1.5,4.2,1.5,'#779994');box(11.5,.25,7,2.5,.5,2.5,C.metal);
@@ -92,11 +116,81 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
  for(const x of[-28,-17,-6,7]){cyl(x,.2,6,.075,4,'#8d9e91',.07,6);box(x,4.25,6,.8,.2,.5,C.metal);windows.box(x,4.1,6,.6,.08,.4,'#f7d38c',1);}
  // Low conduits in the visible vault and around its delivery port.
  box(22,-1.4,6,18,.12,.18,C.solar);box(11.5,-3.3,6,.13,4,.16,C.solar);
+ // Twin delivery lanes terminate at freight lifts beside the office.
+ for (const x of [19, 25]) {
+   for (const side of [-1, 1]) {
+     box(x + side * 1.45, -2.55, 6, .13, 6.1, .18, '#a2bac3');
+     box(x + side * 1.55, -5.45, 13, .09, .06, 13, '#eed263', .4);
+   }
+   box(x, .1, 3.95, 3.3, .24, 1.2, C.metal);
+   box(x, -5.1, 21.2, 2.2, .8, 1.8, '#577279');
+ }
  const staticMesh=upload(world),windowMesh=upload(windows);
  const blade=new Geometry();blade.quad([-.13,.4,0],[.35,.4,0],[.55,6.3,0],[.12,7.5,0],'#d6e1d5');blade.quad([.12,7.5,-.08],[.55,6.3,-.08],[.35,.4,-.08],[-.13,.4,-.08],'#afc3b9');const bladeMesh=upload(blade);
  const hub=new Geometry();hub.cylinder(0,0,0,.5,.35,'#edf2dd',.4,10);const hubMesh=upload(hub);
- const bot=new Geometry();bot.box(0,.8,0,1.1,.8,1.7,'#d9a775');bot.box(0,1.25,.85,.9,.75,.8,'#ead0a0');bot.roof(0,1.55,.8,.85,.5,.55,'#c38a5d');bot.box(-.27,1.35,1.28,.13,.12,.08,'#152f37',.5);bot.box(.27,1.35,1.28,.13,.12,.08,'#152f37',.5);bot.box(0,1.1,1.55,.4,.26,.5,'#b4bdac');bot.box(0,1.4,-.35,.8,.5,.8,C.battery);bot.box(0,1.55,-1,.38,.38,.9,'#d4c2a4');const botMesh=upload(bot);
- const leg=new Geometry();leg.box(0,0,0,.23,.7,.25,'#6e8076');const legMesh=upload(leg);
+ const yellow='#f1b721', rubber='#24313a', steel='#687c86';
+ const chassis=new Geometry();
+ chassis.box(0,1.1,0,1.05,.55,2.05,yellow,.17);
+ chassis.box(0,.88,0,.9,.24,1.86,rubber);
+ chassis.box(0,1.12,1.04,.89,.41,.18,rubber);
+ for(const side of [-1,1]){
+   chassis.box(side*.28,1.18,1.15,.14,.14,.08,'#81d9e0',.75);
+   for(let j=0;j<4;j++)chassis.box(side*.54,1.14,-.82+j*.13,.04,.19,.065,rubber);
+ }
+ chassis.cylinder(0,1.38,.27,.28,.14,rubber);
+ const bodyMesh=upload(chassis);
+ const segment=(w,d,color)=>{
+   const g=new Geometry();g.box(0,.5,0,w,1,d,color,.12);return upload(g);
+ };
+ const upperLeg=segment(.19,.22,yellow), lowerLeg=segment(.11,.13,rubber);
+ const boom=segment(.17,.20,rubber), joint=new Geometry();
+ joint.cylinder(0,-.12,0,.145,.24,steel,.145,10);
+ const jointMesh=upload(joint);
+ const payload=new Geometry();pack(payload,0,0,0,.77);const payloadMesh=upload(payload);
+ const platform=new Geometry();platform.box(0,-.09,0,3,.18,3.8,'#91a9ab');
+ platform.box(0,.01,1.75,2.9,.035,.14,yellow,.4);
+ const liftMesh=upload(platform);
+ // Each link is a unit beam along +Y. Place its ends at the two pivots.
+ function link(parent,mesh,start,end){
+   const delta=sub(end,start), direction=norm(delta);
+   const right=norm(cross(direction,[0,0,1]));
+   const forward=cross(right,direction);
+   const local=new Float32Array([...right,0,...delta,0,...forward,0,...start,1]);
+   draw(mesh,multiply(parent,local));
+ }
+ function courier(x,t){
+   const unit=v=>Math.min(1,Math.max(0,v));
+   const smooth=v=>{v=unit(v);return v*v*(3-2*v);};
+   // Grip at the exchange shelf, walk onto a lift, present the module at the
+   // surface dock, then return empty. The lift and robot share one height.
+   const outbound=smooth((t-3)/6), inbound=smooth((t-19)/6);
+   const lift=smooth((t-9)/3)-smooth((t-16)/3);
+   const z=19.8-13.8*(outbound-inbound);
+   const y=-5.48+5.72*lift;
+   const turn=smooth((t-1.8)/1.2)-smooth((t-25)/1.2);
+   const pose=transform(x,y,z,Math.PI*turn);
+   draw(liftMesh,transform(x,y,6));
+   draw(bodyMesh,pose);
+   const gait=Math.sin((outbound+inbound)*Math.PI*18);
+   for(const side of [-1,1])for(const end of [-1,1]){
+     const phase=side*end*gait;
+     const hip=[side*.52,1.08,end*.72],knee=[side*.62,.54,end*.72+.29+phase*.12];
+     const foot=[side*.65,.10+Math.max(0,phase)*.18,end*.72-.12+phase*.26];
+     link(pose,upperLeg,hip,knee);link(pose,lowerLeg,knee,foot);
+     for(const pt of [hip,knee,foot])draw(jointMesh,multiply(pose,transform(...pt)));
+   }
+   const reach=1-smooth((t-.8)/1)+smooth((t-12)/1)-smooth((t-14)/1)+smooth((t-26.2)/1);
+   const grip=[0,2.15-.36*reach,1.13+.29*reach];
+   const base=[0,1.46,.27],elbow=[0,2.69,.58],wrist=[0,grip[1]+.12,grip[2]];
+   link(pose,boom,base,elbow);link(pose,boom,elbow,wrist);
+   for(const pt of [base,elbow,wrist])draw(jointMesh,multiply(pose,transform(...pt)));
+   for(const side of [-1,1])link(pose,lowerLeg,[side*.21,grip[1]+.12,grip[2]],[side*.19,grip[1]-.15,grip[2]+.03]);
+   if(t>=.8 && t<13)draw(payloadMesh,multiply(pose,transform(0,grip[1]-1.14,grip[2])));
+   else if(t<.8 || t>19)draw(payloadMesh,transform(x,-4.83,21.22));
+   if(t>=13 && t<19)draw(payloadMesh,transform(x,.89,4.58,Math.PI));
+   return [x,y+1.1,z];
+ }
+ let leadCourier=[19,-4.38,19.8],following=false;
  const orb=new Geometry();orb.cylinder(0,-.12,0,.17,.24,'#eccc74',.12,6);const orbMesh=upload(orb);
  const paths=[{kind:'solar',a:[-15,4.85,20],b:[0,.4,8],c:[11.5,.5,7]},{kind:'wind',a:[-3,14,-25],b:[-3,.4,8],c:[0,.4,8]},{kind:'battery',a:[22,-4,15],b:[11.5,-4,7],c:[11.5,.5,7]},{kind:'grid',a:[-28,2.7,3.4],b:[-28,.5,8],c:[0,.5,8]},{kind:'homes',a:[0,.5,8],b:[-12,.5,6],c:[-12,1,0]}];
  const conduit=new Geometry();for(const p of paths)for(const[a,b]of[[p.a,p.b],[p.b,p.c]]){const d=sub(b,a),steps=Math.ceil(Math.hypot(...d));for(let i=0;i<steps;i++){const t=i/steps;conduit.box(a[0]+d[0]*t,a[1]+d[1]*t,a[2]+d[2]*t,.12,.12,.12,'#8c9b7d');}}const conduitMesh=upload(conduit);
@@ -110,10 +204,11 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
  canvas.addEventListener('wheel',e=>{e.preventDefault();onManual();destination=null;camera.distance=Math.min(140,Math.max(15,camera.distance*Math.exp(e.deltaY*.001)));},{passive:false});
  canvas.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return;e.preventDefault();onManual();destination=null;if(e.key==='ArrowLeft')camera.yaw-=.13;if(e.key==='ArrowRight')camera.yaw+=.13;if(e.key==='ArrowUp')camera.pitch=Math.min(1.3,camera.pitch+.08);if(e.key==='ArrowDown')camera.pitch=Math.max(.12,camera.pitch-.08);if(['+','='].includes(e.key))camera.distance=Math.max(15,camera.distance-4);if(e.key==='-')camera.distance=Math.min(140,camera.distance+4);});
  function project(p){const v=[...p,1],q=[0,0,0,0];for(let r=0;r<4;r++)for(let k=0;k<4;k++)q[r]+=vp[k*4+r]*v[k];const rect=canvas.getBoundingClientRect();return[q[0]/q[3]*rect.width/2+rect.left+rect.width/2,-q[1]/q[3]*rect.height/2+rect.top+rect.height/2,q[3]];}
- function pick(x,y){let best=null,dist=65;for(const[k,p]of Object.entries({solar:[-15,4.5,20],wind:[-3,13,-25],battery:[22,-3,15],bots:[20,3,0],grid:[-28,3,4]})){const q=project(p),d=Math.hypot(x-q[0],y-q[1]);if(q[2]>0&&d<dist){best=k;dist=d;}}if(best)onSelect(best);}
- const views={overview:{target:[0,0,0],distance:88,yaw:.54,pitch:.65},solar:{target:[-15,2,17],distance:34,yaw:.5,pitch:.65},wind:{target:[-3,7,-22],distance:48,yaw:.5,pitch:.35},battery:{target:[22,-3,15],distance:25,yaw:.2,pitch:.34},bots:{target:[19,2,4],distance:32,yaw:.8,pitch:.42},grid:{target:[-27,2,4],distance:31,yaw:.7,pitch:.42}};
- function visit(key){if(!views[key])return false;destination={...views[key],target:[...views[key].target]};if(reduced){camera=destination;destination=null;}return true;}
+ function pick(x,y){let best=null,dist=65;for(const[k,p]of Object.entries({solar:[-15,4.5,20],wind:[-3,13,-25],battery:[22,-3,15],bots:leadCourier,grid:[-28,3,4]})){const q=project(p),d=Math.hypot(x-q[0],y-q[1]);if(q[2]>0&&d<dist){best=k;dist=d;}}if(best)onSelect(best);}
+ const views={overview:{target:[0,0,0],distance:88,yaw:.54,pitch:.65},solar:{target:[-15,2,17],distance:34,yaw:.5,pitch:.65},wind:{target:[-3,7,-22],distance:48,yaw:.5,pitch:.35},battery:{target:[22,-3,15],distance:26,yaw:-.18,pitch:.55},bots:{target:[19,-3,14],distance:10,yaw:-.85,pitch:.38},grid:{target:[-27,2,4],distance:31,yaw:.7,pitch:.42}};
+ function visit(key){if(!views[key])return false;following=key==='bots';destination={...views[key],target:[...views[key].target]};if(following)destination.target=[...leadCourier];if(reduced){camera=destination;destination=null;}return true;}
  function render(state,dt){resize();motion+=reduced?0:dt;
+  if(following && destination)destination.target=[...leadCourier];
   if(destination){const f=1-Math.exp(-dt*3);for(const k of['yaw','pitch','distance'])camera[k]+=(destination[k]-camera[k])*f;camera.target=camera.target.map((v,i)=>v+(destination.target[i]-v)*f);}
   const day=Math.max(.04,state.sun),sky=[.055+day*.43,.11+day*.53,.16+day*.49];gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const cp=Math.cos(camera.pitch),eye=[camera.target[0]+Math.sin(camera.yaw)*camera.distance*cp,camera.target[1]+Math.sin(camera.pitch)*camera.distance,camera.target[2]+Math.cos(camera.yaw)*camera.distance*cp];
@@ -121,7 +216,12 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
   draw(staticMesh);draw(conduitMesh);
   gl.uniform1f(uniforms.Day,Math.max(day,.22));draw(windowMesh);gl.uniform1f(uniforms.Day,day);
   towers.forEach(([x,z,h],i)=>{const angle=motion*(state.wind>0?(.3+state.wind/12):0)+i;for(let j=0;j<3;j++)draw(bladeMesh,transform(x,h+.15,z+1.3,angle+j*TAU/3,'z'));draw(hubMesh,transform(x,h+.15,z+1.3));});
-  for(let i=0;i<3;i++){const t=(motion*.045+i/3)%1,a=t*TAU,x=17+Math.cos(a)*5,z=7+Math.sin(a)*2;const m=transform(x,.15,z,-a);draw(botMesh,m);for(const sx of[-.45,.45])for(const sz of[-.55,.55]){const local=transform(sx,.32+Math.sin(motion*7+sx*4+sz*3)*.12,sz);draw(legMesh,multiply(m,local));}}
+  leadCourier=courier(19,(motion+5)%28);
+  courier(25,(motion+19)%28);
+  for(const x of [14.3,29.5])for(let i=0;i<Math.round(state.soc*10);i++){
+    draw(gaugeMesh,transform(x-1.62+i*.36,-4.47,17.58));
+  }
+
   for(const p of paths){let power=0,reverse=false;if(p.kind==='solar')power=state.solar;if(p.kind==='wind')power=state.wind;if(p.kind==='homes')power=state.demand;if(p.kind==='grid'){power=Math.abs(state.grid);reverse=state.grid<0;}if(p.kind==='battery'){power=Math.max(state.charge,state.discharge);reverse=state.charge>0;}if(power<.15)continue;for(let i=0;i<5;i++){let t=(motion*.2+i/5)%1;if(reverse)t=1-t;const a=t<.5?p.a:p.b,b=t<.5?p.b:p.c,k=(t% .5)*2;draw(orbMesh,transform(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k+.13,a[2]+(b[2]-a[2])*k));}}
  }
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();document.getElementById('fallback').hidden=false;});

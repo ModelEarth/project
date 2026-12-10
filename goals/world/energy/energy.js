@@ -8,8 +8,8 @@ const copy={
  overview:['01 / THE NEIGHBORHOOD','An energy system you can explore.','Solar shade above. Stored sunlight below. A community connected.'],
  solar:['02 / SOLAR PARKING','A little shade. A lot of possibility.','Solar tarps shelter parked cars. Rooftops and canopies share 60 kW of illustrative capacity.'],
  wind:['03 / WIND RIDGE','The sun sets. The wind keeps its own time.','Three turbines complement solar. Adjust wind strength to explore their operating range.'],
- battery:['04 / UNDERGROUND ENERGY HUB','Stored sunlight, beneath your feet.','A cutaway reveals the 120 kWh battery vault. Follow the energy spine back to the neighborhood.'],
- bots:['05 / THE ENERGY COURIERS','Small paws. Important deliveries.','Animal-like bots carry battery modules to the datacenter. Their route is a conceptual animation.'],
+ battery:['04 / UNDERGROUND ENERGY HUB','The underground battery exchange','Green segments on the terminal-topped packs show the community battery’s charge. Try a different hour and watch the gauge change.'],
+ bots:['05 / THE ENERGY COURIERS','Ride the freight lift with a courier','Watch the arm grip a pack by its handle. The courier rides a lift to the datacenter dock and walks back empty.'],
  grid:['06 / THE GRID CONNECTION','Part of something bigger.','The grid supplies remaining shortfalls and receives surplus power. Watch its flow reverse.']};
 const f=v=>v.toFixed(1),kw=v=>`${f(v)} <small>kW</small>`;
 function announce(text){$('#announce').textContent=text;}

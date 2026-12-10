@@ -1,6 +1,6 @@
 name,short,kind,x,y,z,says
 Solar parking,Solar,to,-15,4,20,Solar tarps shade parked cars while contributing to local generation.
 Wind ridge,Wind,to,-3,13,-25,Wind complements solar when the weather allows.
-Battery vault,Storage,to,22,-3,15,The cutaway reveals the community battery and its energy connections.
-Energy couriers,Bots,to,19,2,4,Animal-like bots carry modules to the office datacenter in this conceptual animation.
+Battery vault,Storage,to,22,-3,15,Green segments on terminal-topped packs track the community battery charge.
+Energy couriers,Bots,to,19,-4,18,Follow a quadruped from the exchange shelf to the datacenter lift.
 Grid gateway,Grid,to,-28,3,4,The grid supplies remaining shortfalls and receives surplus electricity.
