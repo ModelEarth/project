@@ -26,7 +26,7 @@ test('flight moves, switches viewpoints, releases input, and supports touch', ()
     assert.equal(lockRequests, 1);
     down('KeyW');
     controls.update(.1);
-    assert.equal(controls.eye[2], 10.3);
+    assert.ok(Math.abs(controls.eye[2] - 10.3) < 1e-8);
     down('ShiftLeft');
     controls.update(.1);
     assert.ok(Math.abs(controls.eye[2] - 8.7) < 1e-8);
