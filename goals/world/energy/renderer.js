@@ -41,7 +41,8 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
  const draw=(mesh,model=baseModel)=>gpu.draw(mesh,model,light);
  const world=new Geometry(),windows=new Geometry();
  const box=(...v)=>world.box(...v),cyl=(...v)=>world.cylinder(...v);
- const solids=addTechSquare(world,windows);
+ const cover=new Geometry();
+ const solids=addTechSquare(world,windows,cover);
  function pack(g, x, y, z, scale) {
    const part=(dx,dy,dz,w,h,d,color,glow=0)=>g.box(x+dx*scale,y+dy*scale,z+dz*scale,w*scale,h*scale,d*scale,color,glow);
    part(0,.55,0,1.9,1.1,1.04,'#e8cc78',.17);
@@ -59,11 +60,10 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
    g.triangle(face(-.13,.15),face(.24,.62),face(-.05,.62),'#293a38');
  }
  // An illustrative service bay in the open lower level of the deck.
- const cover=new Geometry();
  cover.box(17.48,1.8,-43,.26,3.4,9,'#929891');
  const coverMesh=upload(cover);
  const room=new Geometry();
- room.box(16,.0,-43,7,.15,12,"#69757a");
+ room.box(18.55,.045,-43,2.50,.09,11.4,"#69757a");
  room.box(19.35,1.32,-43,.18,2.64,11,"#526471");
  room.box(17.8,.04,-43,1.1,.16,9,'#69757a');
  room.box(18.1,1.2,-46.2,.65,2.1,2.05,'#526d71');
@@ -212,7 +212,7 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
   overview,
   solar:{target:[24,5.5,-39],distance:25,yaw:-.83,pitch:.62},
   wind:{target:[111,5,-61],distance:35,yaw:-.5,pitch:.35},
-  gallery:{target:[17.8,1.25,-43],distance:14,yaw:-1.68,pitch:.20},
+  gallery:{target:[17.8,1.25,-43],distance:16,yaw:-1.70,pitch:.095},
   battery:{target:[18.2,1,-39.6],distance:8,yaw:-1.36,pitch:.24},
   bots:{target:loadingPosition,distance:3.05,yaw:-.5,pitch:.12},
   grid:{target:[46,1,-6],distance:25,yaw:.64,pitch:.42},
@@ -253,8 +253,7 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
   const cp=Math.cos(camera.pitch);
   const eye=flight.active?flight.eye:[camera.target[0]+Math.sin(camera.yaw)*camera.distance*cp,camera.target[1]+Math.sin(camera.pitch)*camera.distance,camera.target[2]+Math.cos(camera.yaw)*camera.distance*cp];
   vp=multiply(perspective(.65,canvas.width/canvas.height,.15,540),lookAt(eye,flight.active?flight.target:camera.target));
-  gpu.begin(vp,[Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35],sky,galleryOpen?roomMesh:staticMesh);
-  if(galleryOpen){light=Math.max(day,.82);draw(roomMesh);}else{
+  gpu.begin(vp,[Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35],sky,staticMesh);
   draw(staticMesh);
   if(!galleryOpen)draw(coverMesh);
   light=Math.max(day,.22);draw(windowMesh);light=day;
@@ -287,8 +286,8 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
   }
   const shuttleX=((motion*1.9+59)%98)-60;
   draw(shuttleMesh,transform(shuttleX,.12,shuttleX*.02+.72,Math.PI/2));
-  }
   if(galleryOpen){
+    light=Math.max(day,.82);draw(roomMesh);
     for(let i=0;i<Math.round(state.soc*10);i++)draw(gaugeMesh,transform(17.57,1.68,-46.8+i*.135));
     const flow=state.charge-state.discharge;
     if(Math.abs(flow)>.05){

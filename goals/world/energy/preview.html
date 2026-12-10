@@ -1555,7 +1555,7 @@ function clipToMap(polygon) {
   return polygon;
 }
 
-function addTechSquare(world, lights) {
+function addTechSquare(world, lights, shell=world) {
   const pavement='#98968b', asphalt='#323e47', lawn='#607e4d', brick='#936357';
   const garageSolids=[];
   let recordGarage=false;
@@ -1750,8 +1750,23 @@ function addTechSquare(world, lights) {
   const deckX=(x0+x1)/2,deckZ=(z0+z1)/2;
   for(let level=3;level<=8;level++) {
     const y=(level-3)*floorSpacing;
-    box(deckX,y-.11,deckZ,x1-x0,.22,z1-z0,'#969791');
-    box(x0+.16,y+.22,deckZ,.2,.32,z1-z0,'#7e8787');
+    // The three lower stories share a removable section on the west frontage.
+    const zStart=-49,zEnd=-36.8,back=20;
+    if(level<=5){
+      for(const [lo,hi] of [[z0,zStart],[zEnd,z1]]){
+        box(deckX,y-.11,(lo+hi)/2,x1-x0,.22,hi-lo,'#969791');
+        box(x0+.16,y+.22,(lo+hi)/2,.2,.32,hi-lo,'#7e8787');
+      }
+      const mid=(zStart+zEnd)/2,span=zEnd-zStart;
+      box((back+x1)/2,y-.11,mid,x1-back,.22,span,'#969791');
+      const slab=level===3?world:shell;
+      slab.box((x0+back)/2,y-.11,mid,back-x0,.22,span,'#969791');
+      shell.box(x0+.16,y+.22,mid,.2,.32,span,'#7e8787');
+      garageSolids.push([x0,back,y-.22,y,zStart,zEnd],[x0+.06,x0+.26,y+.06,y+.38,zStart,zEnd]);
+    }else{
+      box(deckX,y-.11,deckZ,x1-x0,.22,z1-z0,'#969791');
+      box(x0+.16,y+.22,deckZ,.2,.32,z1-z0,'#7e8787');
+    }
     const eastEnd=level===8 || level===5 ? -31.2 : z1;
     const eastRail = (from,to)=>box(x1-.16,y+.22,(from+to)/2,.2,.32,to-from,'#7e8787');
     if(level===5) {
@@ -1759,7 +1774,14 @@ function addTechSquare(world, lights) {
       eastRail(-34.08,eastEnd);
     } else eastRail(z0,eastEnd);
   }
-  for(const x of [x0+.2,x1-.2])for(let z=z0+.4;z<z1;z+=3.1)box(x,deckLevel/2,z,.33,deckLevel,.33,'#b9b4a4');
+  for(const x of [x0+.2,x1-.2])for(let z=z0+.4;z<z1;z+=3.1){
+    if(x<x0+1 && z>-49 && z<-36.8){
+      const top=3*floorSpacing;
+      shell.box(x,top/2,z,.33,top,.33,'#b9b4a4');
+      box(x,(top+deckLevel)/2,z,.33,deckLevel-top,.33,'#b9b4a4');
+      garageSolids.push([x-.165,x+.165,0,top,z-.165,z+.165]);
+    }else box(x,deckLevel/2,z,.33,deckLevel,.33,'#b9b4a4');
+  }
   for(const z of [-46,-39,-34]) {
     garageSolids.push([19,30,deckLevel+1.27,deckLevel+1.55,z-2.1,z+2.1]);
     for(const x of [19,30])for(const side of [-1,1])cyl(x,deckLevel,z+side*2.05,.065,1.55,'#879b9a',.05,7);
@@ -1905,7 +1927,8 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
  const draw=(mesh,model=baseModel)=>gpu.draw(mesh,model,light);
  const world=new Geometry(),windows=new Geometry();
  const box=(...v)=>world.box(...v),cyl=(...v)=>world.cylinder(...v);
- const solids=addTechSquare(world,windows);
+ const cover=new Geometry();
+ const solids=addTechSquare(world,windows,cover);
  function pack(g, x, y, z, scale) {
    const part=(dx,dy,dz,w,h,d,color,glow=0)=>g.box(x+dx*scale,y+dy*scale,z+dz*scale,w*scale,h*scale,d*scale,color,glow);
    part(0,.55,0,1.9,1.1,1.04,'#e8cc78',.17);
@@ -1923,11 +1946,10 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
    g.triangle(face(-.13,.15),face(.24,.62),face(-.05,.62),'#293a38');
  }
  // An illustrative service bay in the open lower level of the deck.
- const cover=new Geometry();
  cover.box(17.48,1.8,-43,.26,3.4,9,'#929891');
  const coverMesh=upload(cover);
  const room=new Geometry();
- room.box(16,.0,-43,7,.15,12,"#69757a");
+ room.box(18.55,.045,-43,2.50,.09,11.4,"#69757a");
  room.box(19.35,1.32,-43,.18,2.64,11,"#526471");
  room.box(17.8,.04,-43,1.1,.16,9,'#69757a');
  room.box(18.1,1.2,-46.2,.65,2.1,2.05,'#526d71');
@@ -2076,7 +2098,7 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
   overview,
   solar:{target:[24,5.5,-39],distance:25,yaw:-.83,pitch:.62},
   wind:{target:[111,5,-61],distance:35,yaw:-.5,pitch:.35},
-  gallery:{target:[17.8,1.25,-43],distance:14,yaw:-1.68,pitch:.20},
+  gallery:{target:[17.8,1.25,-43],distance:16,yaw:-1.70,pitch:.095},
   battery:{target:[18.2,1,-39.6],distance:8,yaw:-1.36,pitch:.24},
   bots:{target:loadingPosition,distance:3.05,yaw:-.5,pitch:.12},
   grid:{target:[46,1,-6],distance:25,yaw:.64,pitch:.42},
@@ -2117,8 +2139,7 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
   const cp=Math.cos(camera.pitch);
   const eye=flight.active?flight.eye:[camera.target[0]+Math.sin(camera.yaw)*camera.distance*cp,camera.target[1]+Math.sin(camera.pitch)*camera.distance,camera.target[2]+Math.cos(camera.yaw)*camera.distance*cp];
   vp=multiply(perspective(.65,canvas.width/canvas.height,.15,540),lookAt(eye,flight.active?flight.target:camera.target));
-  gpu.begin(vp,[Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35],sky,galleryOpen?roomMesh:staticMesh);
-  if(galleryOpen){light=Math.max(day,.82);draw(roomMesh);}else{
+  gpu.begin(vp,[Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35],sky,staticMesh);
   draw(staticMesh);
   if(!galleryOpen)draw(coverMesh);
   light=Math.max(day,.22);draw(windowMesh);light=day;
@@ -2151,8 +2172,8 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
   }
   const shuttleX=((motion*1.9+59)%98)-60;
   draw(shuttleMesh,transform(shuttleX,.12,shuttleX*.02+.72,Math.PI/2));
-  }
   if(galleryOpen){
+    light=Math.max(day,.82);draw(roomMesh);
     for(let i=0;i<Math.round(state.soc*10);i++)draw(gaugeMesh,transform(17.57,1.68,-46.8+i*.135));
     const flow=state.charge-state.discharge;
     if(Math.abs(flow)>.05){

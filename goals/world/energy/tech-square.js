@@ -49,7 +49,7 @@ export function clipToMap(polygon) {
   return polygon;
 }
 
-export function addTechSquare(world, lights) {
+export function addTechSquare(world, lights, shell=world) {
   const pavement='#98968b', asphalt='#323e47', lawn='#607e4d', brick='#936357';
   const garageSolids=[];
   let recordGarage=false;
@@ -244,8 +244,23 @@ export function addTechSquare(world, lights) {
   const deckX=(x0+x1)/2,deckZ=(z0+z1)/2;
   for(let level=3;level<=8;level++) {
     const y=(level-3)*floorSpacing;
-    box(deckX,y-.11,deckZ,x1-x0,.22,z1-z0,'#969791');
-    box(x0+.16,y+.22,deckZ,.2,.32,z1-z0,'#7e8787');
+    // The three lower stories share a removable section on the west frontage.
+    const zStart=-49,zEnd=-36.8,back=20;
+    if(level<=5){
+      for(const [lo,hi] of [[z0,zStart],[zEnd,z1]]){
+        box(deckX,y-.11,(lo+hi)/2,x1-x0,.22,hi-lo,'#969791');
+        box(x0+.16,y+.22,(lo+hi)/2,.2,.32,hi-lo,'#7e8787');
+      }
+      const mid=(zStart+zEnd)/2,span=zEnd-zStart;
+      box((back+x1)/2,y-.11,mid,x1-back,.22,span,'#969791');
+      const slab=level===3?world:shell;
+      slab.box((x0+back)/2,y-.11,mid,back-x0,.22,span,'#969791');
+      shell.box(x0+.16,y+.22,mid,.2,.32,span,'#7e8787');
+      garageSolids.push([x0,back,y-.22,y,zStart,zEnd],[x0+.06,x0+.26,y+.06,y+.38,zStart,zEnd]);
+    }else{
+      box(deckX,y-.11,deckZ,x1-x0,.22,z1-z0,'#969791');
+      box(x0+.16,y+.22,deckZ,.2,.32,z1-z0,'#7e8787');
+    }
     const eastEnd=level===8 || level===5 ? -31.2 : z1;
     const eastRail = (from,to)=>box(x1-.16,y+.22,(from+to)/2,.2,.32,to-from,'#7e8787');
     if(level===5) {
@@ -253,7 +268,14 @@ export function addTechSquare(world, lights) {
       eastRail(-34.08,eastEnd);
     } else eastRail(z0,eastEnd);
   }
-  for(const x of [x0+.2,x1-.2])for(let z=z0+.4;z<z1;z+=3.1)box(x,deckLevel/2,z,.33,deckLevel,.33,'#b9b4a4');
+  for(const x of [x0+.2,x1-.2])for(let z=z0+.4;z<z1;z+=3.1){
+    if(x<x0+1 && z>-49 && z<-36.8){
+      const top=3*floorSpacing;
+      shell.box(x,top/2,z,.33,top,.33,'#b9b4a4');
+      box(x,(top+deckLevel)/2,z,.33,deckLevel-top,.33,'#b9b4a4');
+      garageSolids.push([x-.165,x+.165,0,top,z-.165,z+.165]);
+    }else box(x,deckLevel/2,z,.33,deckLevel,.33,'#b9b4a4');
+  }
   for(const z of [-46,-39,-34]) {
     garageSolids.push([19,30,deckLevel+1.27,deckLevel+1.55,z-2.1,z+2.1]);
     for(const x of [19,30])for(const side of [-1,1])cyl(x,deckLevel,z+side*2.05,.065,1.55,'#879b9a',.05,7);
