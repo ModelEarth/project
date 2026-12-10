@@ -1,27 +1,49 @@
-<!DOCTYPE html>
-<html lang="en-us">
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta http-equiv="content-type" content="text/html; charset=UTF-8">
-<title>Data Commons</title>
-<link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
-<script type="text/javascript" src="https://model.earth/localsite/js/localsite.js?showheader=true&defaultlook=dark"></script>
-
-<script>
-loadMarkdown("index.md", "readmeDiv", "_parent");
-</script>
-
-<style>
-</style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore a renewable neighborhood: solar parking canopies, wind, underground batteries and animal-like energy couriers.">
+<meta name="theme-color" content="#101f24">
+<meta name="agent-guidance" content="Educational Clean Energy world. Use window.EnergyWorld.setTime, setWeather, preset, visit, tour, pause and state. All actions are available as ordinary page controls. Energy units: kW power and kWh storage; illustrative data, not measured.">
+<title>Clean Energy · ModelEarth</title>
+<link rel="icon" href="../img/icons/energy.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../panels.css"><link rel="stylesheet" href="../../css/world-goals.css"><link rel="stylesheet" href="energy.css">
 </head>
-
 <body>
-
-<div class="content contentpadding">
-  <div id="readmeDiv"></div>
+<a class="skip" href="#controls">Skip to energy controls</a>
+<header class="page-head"><a class="brand" href="../../#tab=goals"><span class="brand-mark">m<span>e</span></span> MODELEARTH <span class="divider">/</span> GOAL WORLDS</a><span class="tag">07 <span>CLEAN ENERGY</span></span><a class="back" href="../">Explore goals ↗</a></header>
+<main>
+<div class="intro"><div><p class="eyebrow">A SMALL NEIGHBORHOOD. A CONNECTED ENERGY SYSTEM.</p><h1>Where does the <em>solar power go?</em></h1><p>Follow the energy—from sun and wind to the batteries beneath our feet.</p></div><span class="draft">INTERACTIVE STUDY <i></i></span></div>
+<div class="workspace">
+<section class="world" id="fullscreen" aria-label="Interactive renewable neighborhood">
+<canvas id="scene" tabindex="0" aria-label="3D neighborhood. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom. Use the places below to explore objects." aria-describedby="camera-help"></canvas>
+<div class="scene-top"><div class="location"><span class="live-dot"></span> SUNHOLLOW COMMONS <small>Illustrative microgrid · 8 homes + datacenter</small></div><button id="full" class="glass" aria-label="Enter fullscreen">⛶</button></div>
+<div id="fallback" hidden role="status">The 3D view needs WebGL. You can still explore every scenario and energy metric using the controls.</div>
+<div class="scene-caption"><span id="view-label">01 / THE NEIGHBORHOOD</span><h2 id="view-title">Sunhollow Commons</h2><p id="view-copy">Explore the solar parking lot, then follow a battery to the datacenter.</p></div>
+<div id="gallery-reading" hidden></div>
+<div class="view-tools"><button class="glass" id="overview">↺ Overview</button><button class="glass" id="underground" aria-pressed="false">↓ Utility cutaway</button><button class="glass" id="delivery">Follow a battery</button><button class="glass" id="tour" aria-pressed="false">▷ Guided tour</button></div>
+<p id="camera-help" class="camera-help">DRAG TO ORBIT · SCROLL TO ZOOM · SELECT A PLACE BELOW</p>
+<div class="scene-legend"><span class="solar-dot">Solar</span><span class="wind-dot">Wind</span><span class="battery-dot">Storage</span><span class="grid-dot">Grid</span></div>
+<div class="mobile-shade"></div>
+</section>
+<aside class="controls" id="controls" aria-label="Energy simulation controls">
+<div class="control-head"><p class="eyebrow">YOUR NEIGHBORHOOD, RIGHT NOW</p><span class="model-tag">SIMULATED</span></div>
+<div class="clock-row"><div><span class="field-label">Time of day</span><output id="clock" for="time">14:00</output></div><button id="play" class="round" aria-label="Play day cycle" aria-pressed="false">▶</button></div>
+<label class="sr-only" for="time">Time of day in hours</label><input id="time" type="range" min="0" max="23.99" step="0.05" value="14"><div class="range-labels"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+<div class="time-presets" aria-label="Time presets"><button data-hour="6">Sunrise</button><button data-hour="10">10:00</button><button data-hour="12">Noon</button><button data-hour="18">Sunset</button><button data-hour="0">Midnight</button></div>
+<div class="weather"><label for="wind">Wind strength <output id="wind-out" for="wind">6 m/s</output></label><input id="wind" type="range" min="0" max="30" step="0.5" value="6"><label for="cloud">Cloud cover <output id="cloud-out" for="cloud">5%</output></label><input id="cloud" type="range" min="0" max="1" step="0.05" value="0.05"></div>
+<div class="energy-heading"><h2>Energy balance</h2><span>LIVE PREVIEW</span></div>
+<dl class="metrics"><div><dt><i class="solar-dot"></i>Solar</dt><dd id="solar">—</dd></div><div><dt><i class="wind-dot"></i>Wind</dt><dd id="wind-power">—</dd></div><div><dt>Neighborhood demand</dt><dd id="demand">—</dd></div></dl>
+<div class="battery-card"><div><span>COMMUNITY BATTERY</span><strong id="soc">—</strong></div><div class="battery-track"><span id="battery-fill"></span></div><div><small id="stored">—</small><small id="battery-mode">—</small></div></div>
+<div class="grid-row"><span id="grid-direction">Grid exchange</span><strong id="grid">—</strong></div>
+<p id="explanation" class="explanation"></p><p id="announce" class="sr-only" role="status" aria-live="polite"></p>
+<button id="reset" class="reset">↺ Reset neighborhood</button>
+</aside>
 </div>
-
-</body>
-</html>
+<section class="scenarios" aria-labelledby="scenario-title"><div><p class="eyebrow">CHANGE THE CONDITIONS</p><h2 id="scenario-title">One neighborhood. Different possibilities.</h2></div><div class="scenario-buttons"><button data-preset="sunny" aria-pressed="true"><span>☀</span><b>Sunny afternoon</b><small>Export the surplus</small></button><button data-preset="evening" aria-pressed="false"><span>◒</span><b>Evening demand</b><small>Put storage to work</small></button><button data-preset="windy" aria-pressed="false"><span>≋</span><b>Windy night</b><small>Power after sunset</small></button><button data-preset="calm" aria-pressed="false"><span>☁</span><b>Low renewables</b><small>See the grid step in</small></button></div></section>
+<section class="explore" aria-labelledby="explore-title"><div class="section-heading"><div><p class="eyebrow">LOOK A LITTLE CLOSER</p><h2 id="explore-title">Above ground. Beneath the surface.</h2></div><span>SELECT A STOP TO EXPLORE</span></div><div id="places" class="places"><button data-place="solar"><span>01 / GENERATE</span><b>Parking that powers</b><p>Solar tarps turn parking shade into a neighborhood power source.</p></button><button data-place="wind"><span>02 / COMPLEMENT</span><b>Catch the changing wind</b><p>Turbines contribute whenever conditions are right—even at night.</p></button><button data-place="battery"><span>03 / STORE</span><b>Inspect the battery packs</b><p>Look for the terminals, polarity marks and green charge gauge.</p></button><button data-place="bots"><span>04 / DELIVER</span><b>Meet the energy couriers</b><p>Follow a yellow quadruped from the underground exchange to the datacenter dock.</p></button><button data-place="grid"><span>05 / CONNECT</span><b>A resilient connection</b><p>The grid receives surplus power and supplies remaining shortfalls.</p></button></div></section>
+<details class="assumptions"><summary>How this simulation works · assumptions, units & limitations</summary><div><p>This is an educational model, not live neighborhood data or an engineering design. Solar: 60 kW total (36 kW rooftops, 24 kW parking canopies). Wind: 30 kW total, with illustrative cut-in/rated/cut-out speeds of 3/12/25 m/s. Battery: 120 kWh capacity, 35 kW charge/discharge limit, 10% minimum charge, 95% efficiency in each direction, 50% charge at midnight.</p><p>The fixed demand profile represents eight homes and a small office datacenter together. Time previews replay from midnight using the current wind and cloud settings, held constant throughout that day. Changing weather recomputes the whole day's history; it is not a weather forecast. Playback loops to the same starting conditions at midnight.</p><p>Renewables serve demand first. Surplus charges the battery, then exports to the grid. Shortfalls draw from storage, then the grid. Battery power is measured at the AC bus; losses affect stored energy. kW is power; kWh is energy. Courier movement is a storytelling animation and does not simulate battery inventory or datacenter workload. The underground vault is a conceptual cutaway, not a construction plan.</p><p>Historical timelines, ECharts, Buzz episode registration, and shared gesture integration are coordination follow-ups. This draft reuses the existing shared world panel and hotspot loader without changing shared files. No camera permission is requested.</p><p>This scene illustrates Goal 7 target 7.2 by showing how solar and wind supply electricity and how storage shifts some of that supply to later hours.</p><p><a href="https://sdgs.un.org/goals/goal7">About UN Goal 7 ↗</a> · <a href="https://model.earth/localsite/timeline/">Explore historical goal timelines ↗</a></p></div></details>
+</main><footer><span>MODELEARTH / CLEAN ENERGY</span><span>Designed for discovery. Built around connection.</span></footer>
+<noscript><p class="noscript">Enable JavaScript to run the scene. The assumptions and explanations below remain available.</p></noscript>
+<script type="module" src="energy.js"></script>
+</body></html>
