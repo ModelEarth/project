@@ -1,11 +1,19 @@
-import { deckBounds, landmarks, atlantaLines } from './tech-square-map.js';
+import { deckBounds, landmarks, atlantaLines, campusPaths } from './tech-square-map.js';
 
-export const deckLevel = 4.9;
-export const deliveryRoute = [
-  [25, deckLevel, -39], [25, deckLevel, -34], [25, deckLevel, -30],
-  [31.8, deckLevel, -30], [32, deckLevel, -24], [34.35, deckLevel, -24],
-];
-export const deliveryStart = deliveryRoute[0];
+// Street access is at Level 3, pedestrian access at Level 5 and the scenario pickup at Level 8.
+const floorSpacing = .98;
+export const deckLevel = 5*floorSpacing;
+export const crossingLevel = 2*floorSpacing;
+export const vehicleScale = .40;
+export const liftCenter = [32.24,-30.25];
+export const pickupBays = [[25,-39],[21.8,-46]];
+export const apartmentPath = [[32,-28.2],[36.9,-28.65],[38.35,-29.58]];
+export function routeFrom([x,z]) {
+  const [lx,lz]=liftCenter;
+  return [[x,deckLevel,z],[x,deckLevel,lz],[lx,deckLevel,lz],
+    [lx,crossingLevel,lz],[32,crossingLevel,-24],[34.35,crossingLevel,-24]];
+}
+export const deliveryStart = routeFrom(pickupBays[0])[0];
 export const trafficLanes = [
   ...[8,7].flatMap((count,i) => Array.from({length: count}, (_,lane) => ({
     line: i ? atlantaLines.eastCarriageway : atlantaLines.westCarriageway,
@@ -64,8 +72,12 @@ export function addTechSquare(world, lights) {
     for(const ring of rings) for(let j=0;j<ring.length;j++) {
       const [x,z]=ring[j],[ex,ez]=ring[(j+1)%ring.length];
       world.quad([x,0,z],[x,height,z],[ex,height,ez],[ex,0,ez],color,material);
-      if(height>15 && kind==='glass')
-        lights.quad([x,height-.12,z],[x,height,z],[ex,height,ez],[ex,height-.12,ez],'#d4ecf3',.82);
+      if(height>15 && kind==='glass') {
+        const len=Math.hypot(ex-x,ez-z);
+        const ox=(ez-z)/len*.045,oz=(x-ex)/len*.045;
+        lights.quad([x+ox,height-.14,z+oz],[x+ox,height,z+oz],
+          [ex+ox,height,ez+oz],[ex+ox,height-.14,ez+oz],'#d4ecf3',.82);
+      }
     }
     const pts=rings.flat();
     for(let j=0;j<roof.length;j+=3) {
@@ -78,6 +90,7 @@ export function addTechSquare(world, lights) {
     box(x,(h+3.4)/2,z,w,h-3.4,d,'#849ca8',-3);
     box(x,h+.12,z,w+.18,.25,d+.18,'#aab6b8');
     box(x,h+.48,z,w*.72,.72,d*.70,'#828b8d');
+    glow(x,h+.86,z,w*.74,.08,d*.72,'#c9eaff',.82);
   }
 
   // Ground and retaining walls follow the edges of the two mapped carriageways.
@@ -136,6 +149,7 @@ export function addTechSquare(world, lights) {
     lamp(x+2,x*.02+side*2.8);
   }
 
+  for(const path of campusPaths)ribbon(path,.48,.05,'#c2b9a2');
   // Plant the campus canopy along mapped paths visible in the overhead photograph.
   for(const [x,z] of [[-8,-5],[-18,-4],[-25,-5],[-30,3],[-37,4],[-44,-5],[-51,4],[-62,4],[-73,6],[-84,3],[-96,5],[-103,7],[-115,6],[-55,29],[-62,26],[-66,27],[-70,30],[-77,33]])tree(x,z,.05,1.37);
   // Street-level shopfronts, awnings, tables and planters.
@@ -202,17 +216,21 @@ export function addTechSquare(world, lights) {
   // Centergy's open-sided parking structure and roof-level solar tarps.
   const [x0,z0,x1,z1]=deckBounds;
   const deckX=(x0+x1)/2,deckZ=(z0+z1)/2;
-  for(let level=0;level<=4;level++) {
-    const y=level*deckLevel/4;
+  for(let level=3;level<=8;level++) {
+    const y=(level-3)*floorSpacing;
     box(deckX,y-.11,deckZ,x1-x0,.22,z1-z0,'#969791');
     box(x0+.16,y+.22,deckZ,.2,.32,z1-z0,'#7e8787');
-    const eastEnd=level===4?-31:z1;
-    box(x1-.16,y+.22,(z0+eastEnd)/2,.2,.32,eastEnd-z0,'#7e8787');
+    const eastEnd=level===8 || level===5 ? -31.2 : z1;
+    const eastRail = (from,to)=>box(x1-.16,y+.22,(from+to)/2,.2,.32,to-from,'#7e8787');
+    if(level===5) {
+      eastRail(z0,-34.85);
+      eastRail(-34.08,eastEnd);
+    } else eastRail(z0,eastEnd);
   }
   for(const x of [x0+.2,x1-.2])for(let z=z0+.4;z<z1;z+=3.1)box(x,deckLevel/2,z,.33,deckLevel,.33,'#b9b4a4');
   for(const z of [-46,-39,-34]) {
-    for(const x of [19,30])for(const side of [-1,1])cyl(x,deckLevel,z+side*2.05,.07,2.5,'#879b9a',.05,7);
-    function tarp(u,v,dy=0) { return [24.5+u*5.5,deckLevel+2.1+.34*u*v+.27*u*u+dy,z+v*2.1]; }
+    for(const x of [19,30])for(const side of [-1,1])cyl(x,deckLevel,z+side*2.05,.065,1.55,'#879b9a',.05,7);
+    function tarp(u,v,dy=0) { return [24.5+u*5.5,deckLevel+1.36+.10*u*v+.09*u*u+dy,z+v*2.1]; }
     for(let i=0;i<12;i++)for(let j=0;j<5;j++) {
       const u=i/6-1,v=j*.4-1;
       world.quad(tarp(u,v+.4),tarp(u+1/6,v+.4),tarp(u+1/6,v),tarp(u,v),'#a1c3c4');
@@ -221,34 +239,58 @@ export function addTechSquare(world, lights) {
     for(let i=0;i<7;i++)box(19.9+i*1.48,deckLevel+.025,z,.035,.025,3.9,'#d1c6a0');
   }
   // Loading vehicle with open rear doors. The large pack moves from its cargo floor.
-  box(25,deckLevel+.76,-40.85,2.1,.24,2.65,'#899b9c');
-  box(25,deckLevel+1.95,-40.98,2.12,.14,2.35,'#c1cbca');
-  box(25,deckLevel+1.22,-42.25,2.14,1.4,.35,'#aeb9b6');
-  box(25,deckLevel+1.36,-42.57,1.63,.46,.14,'#345865');
-  for(const side of [-1,1]) {
-    box(25+side*1.04,deckLevel+1.32,-41.1,.10,1.16,2.3,'#80979b');
-    box(25+side*1.18,deckLevel+1.28,-39.3,.1,1.14,.65,'#c1cbca');
-    for(const z of [-42,-40.05])box(25+side*.96,deckLevel+.37,z,.27,.72,.76,'#26333c');
+  function vehicleAt(x,z) {
+    return (dx,dy,dz,w,h,d,color)=>box(x+dx*vehicleScale,deckLevel+dy*vehicleScale,
+      z+dz*vehicleScale,w*vehicleScale,h*vehicleScale,d*vehicleScale,color);
   }
-  for(const [x,z,color] of [[20.5,-46,'#c19269'],[28.2,-46,'#778f9b'],[20.4,-35,'#878b9c'],[28.3,-34,'#8ca69d']]) {
-    box(x,deckLevel+.48,z,1.33,.67,2.6,color);
-    box(x,deckLevel+.93,z-.16,1.1,.36,1.34,'#426373');
-    for(const side of [-1,1])for(const dz of [-.83,.82])box(x+side*.63,deckLevel+.29,z+dz,.21,.51,.52,'#25313a');
+  for(const [x,z] of pickupBays) {
+    const van=vehicleAt(x,z);
+    van(0,.76,-1.85,2.1,.24,2.65,'#899b9c');
+    van(0,1.95,-1.98,2.12,.14,2.35,'#c1cbca');
+    van(0,1.22,-3.25,2.14,1.4,.35,'#aeb9b6');
+    van(0,1.36,-3.57,1.63,.46,.14,'#345865');
+    for(const side of [-1,1]) {
+      van(side*1.04,1.32,-2.1,.10,1.16,2.3,'#80979b');
+      van(side*1.18,1.28,-.3,.1,1.14,.65,'#c1cbca');
+      for(const dz of [-3,-1.05])van(side*.96,.37,dz,.27,.72,.76,'#26333c');
+    }
+  }
+  for(const [x,z,color] of [[19.9,-46,'#c19269'],[28.2,-46,'#778f9b'],[20.1,-35,'#878b9c'],[28.3,-34,'#8ca69d']]) {
+    const car=vehicleAt(x,z);
+    car(0,.48,0,1.33,.67,2.6,color);
+    car(0,.93,-.16,1.1,.36,1.34,'#426373');
+    for(const side of [-1,1])for(const dz of [-.83,.82])car(side*.63,.29,dz,.21,.51,.52,'#25313a');
   }
 
   // A covered breezeway from Level 5. Leave the turning and delivery clearances open.
   for(const side of [-1,1]) for(let z=-28.2;z<=-24;z+=1.05)
-    box(32+side*.64,deckLevel+.69,z,.055,1.38,.055,'#7f8d88');
-  box(32,deckLevel+1.43,-26.1,1.48,.105,4.45,'#cbd2c7');
+    box(32+side*.64,crossingLevel+.69,z,.055,1.38,.055,'#7f8d88');
+  box(32,crossingLevel+1.43,-26.1,1.48,.105,4.45,'#cbd2c7');
   // Mapped crossing and access stairs. Landings toward the apartment are simplified.
-  ribbon(atlantaLines.walkway,1.55,deckLevel,'#c0c5b6');
-  box(32,deckLevel-.14,-27,.96,.27,6.8,'#aeb8b6');
-  box(28.55,deckLevel-.14,-30,7.1,.27,1.5,'#aeb8b6');
-  box(33.15,deckLevel-.14,-24,2.6,.27,1.5,'#aeb8b6');
-  ribbon([[31.4,-29],[32,-28.2],[38.2,-28.55]],1.1,deckLevel,'#c0c5b6');
+  ribbon(atlantaLines.walkway,1.55,crossingLevel,'#c0c5b6');
+  box(32,crossingLevel-.14,-27,.96,.27,6.8,'#aeb8b6');
+  box(28.55,crossingLevel-.14,-30,7.1,.27,1.5,'#aeb8b6');
+  box(33.15,crossingLevel-.14,-24,2.6,.27,1.5,'#aeb8b6');
+  ribbon(apartmentPath,1.12,crossingLevel,'#c0c5b6');
+  box(38.09,crossingLevel+.37,-29.72,.12,.74,.83,'#516b70');
+  world.sign(38.0,crossingLevel+.88,-29.74,1.0,.23,10,-Math.PI/2);
+  world.sign(31.44,crossingLevel+.38,-31.65,.86,.23,9,Math.PI/2);
+  // Illustrative office receiving point at the south end of the delivery route.
+  box(34.19,crossingLevel+.34,-24.77,1.15,.69,.15,'#33454a');
+  world.sign(34.19,crossingLevel+.59,-24.68,1.11,.18,8);
+
+  // Mechanical guides on the east edge leave the two lift approaches unobstructed.
+  for(const x of [31.53,32.94])for(const z of [-30.89,-29.60])
+    box(x,(deckLevel+crossingLevel)/2,z,.055,deckLevel-crossingLevel+.46,.055,'#657671');
+  box(31.50,deckLevel-.07,-30.25,.36,.14,1.0,'#a9b2ac');
+  // Connect the mapped garage steps at the top and the access road at their foot.
+  box(31.57,crossingLevel-.055,-34.48,.64,.11,.62,'#b8b5a9');
+  ribbon([atlantaLines.stairs.at(-1),[33.65,-34.72]],.64,.10,pavement);
+  ribbon([atlantaLines.plazaStairs.at(-1),[34.62,-26.32]],1.02,.10,pavement);
+
   for(const side of [-1,1]) {
-    box(32+side*.63,deckLevel+.45,-26.6,.08,.12,4.5,'#e0dfc9');
-    for(let z=-28.7;z<-24.2;z+=.6)box(32+side*.63,deckLevel+.22,z,.08,.5,.08,'#838e8c');
+    box(32+side*.63,crossingLevel+.45,-26.6,.08,.12,4.5,'#e0dfc9');
+    for(let z=-28.7;z<-24.2;z+=.6)box(32+side*.63,crossingLevel+.22,z,.08,.5,.08,'#838e8c');
   }
   function railing(a,b,yA,yB) {
     const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -261,14 +303,14 @@ export function addTechSquare(world, lights) {
       cyl(a[0]+(b[0]-a[0])*f,yA+(yB-yA)*f,a[1]+(b[1]-a[1])*f,.026,.3,'#787e7a',.026,5);
     }
   }
-  for(const [path,width,reverse] of [[atlantaLines.stairs,.60,false],[atlantaLines.plazaStairs,.94,true]]) {
+  for(const [path,width,reverse] of [[atlantaLines.stairs,.60,false],[atlantaLines.plazaStairs,.94,false]]) {
     const line=reverse?[...path].reverse():path;
     const lengths=line.slice(1).map(([x,z],i)=>Math.hypot(x-line[i][0],z-line[i][1]));
     const total=lengths.reduce((a,b)=>a+b,0);
     let walked=0;
     for(let j=0;j<lengths.length;j++){
       const a=line[j],b=line[j+1],length=lengths[j],steps=Math.ceil(length/.14);
-      const height=t=>deckLevel*(1-(walked+length*t)/total);
+      const height=t=>crossingLevel*(1-(walked+length*t)/total);
       const nx=(b[1]-a[1])/length,nz=(a[0]-b[0])/length;
       const at=(f,side,y)=>[a[0]+(b[0]-a[0])*f+nx*width*side,y,a[1]+(b[1]-a[1])*f+nz*width*side];
       for(let i=0;i<steps;i++){
@@ -280,5 +322,11 @@ export function addTechSquare(world, lights) {
       walked+=length;
     }
   }
-  for(const z of [-28.93,-27.99])railing([32.5,z],[38.15,z],deckLevel,deckLevel);
+  for(let i=1;i<apartmentPath.length;i++){
+    const a=apartmentPath[i-1],b=apartmentPath[i],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    for(const sign of [-1,1]){
+      const ox=(b[1]-a[1])/length*.53*sign,oz=(a[0]-b[0])/length*.53*sign;
+      railing([a[0]+ox,a[1]+oz],[b[0]+ox,b[1]+oz],crossingLevel,crossingLevel);
+    }
+  }
 }

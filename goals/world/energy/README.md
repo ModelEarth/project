@@ -2,7 +2,7 @@
 
 A procedural WebGPU scene of Fifth Street in Midtown Atlanta. The tour connects Georgia Tech’s campus west of I-75/I-85, the Fifth Street green bridge, and Tech Square on the east side. Street traffic and illuminated Midtown tower crowns become especially visible in the evening.
 
-Wheeled couriers operate on the Centergy Parking Deck north of Centergy One. **Follow a battery** watches the lead courier collect a large pack from a vehicle beneath the simulated photovoltaic tarps, follow the elevated route, and lower it at an office receiving bay. **Sixth Street walkway** shows the crossing, the northwest garage approach, the northeast branch toward Square on Fifth, and deck access stairs.
+Wheeled couriers operate on the Centergy Parking Deck north of Centergy One. **Follow a battery** watches the lead courier alternate between two parked vehicles beneath the simulated photovoltaic tarps, collect a large pack, descend on the proposed delivery lift to Level 5, follow the elevated route, and lower it at an office receiving bay. **Sixth Street walkway** shows the crossing, the northwest garage approach, the northeast branch toward Square on Fifth, and deck access stairs.
 
 ## Geographic references
 
@@ -11,6 +11,8 @@ Scene coordinates use east-positive X and south-positive Z, projected around 33.
 - Fifth Street ways [26800206](https://www.openstreetmap.org/way/26800206) and [233974204](https://www.openstreetmap.org/way/233974204) tie the campus and Midtown street network across Connector carriageways [560940890](https://www.openstreetmap.org/way/560940890) and [560940891](https://www.openstreetmap.org/way/560940891). Georgia Tech’s [development archive](https://westendhub.gatech.edu/archives/edev/TechSquareDoD.pdf#page=9) shows the landscaped bridge.
 - [Centergy Parking Deck](https://www.openstreetmap.org/way/42792919), [Centergy One](https://www.openstreetmap.org/way/42706826), and [Square on Fifth](https://www.openstreetmap.org/way/536884432) anchor the north block. The [garage operator’s exterior imagery](https://www.techsquareparking.com/) informed the open-sided concrete levels, roof and parking layout. [GTRI’s Centergy One exterior](https://gtri.gatech.edu/about/location/centergy-one-building) informed the brick and glass façade.
 - [Crossing](https://www.openstreetmap.org/way/1268388996), [deck stairs](https://www.openstreetmap.org/way/1453493456), and [plaza stairs](https://www.openstreetmap.org/way/1453493463) anchor the elevated and ground-access routes. Georgia Tech’s [directions](https://s1.commercialization.gatech.edu/about/location) identify the Level 5 walkway from Centergy Parking Deck to Building 75. Walkway branches, landings and the receiving bay are simplified for the walkthrough.
+
+Level 3 is the access-road datum. Level 5 is the covered pedestrian crossing. The upper pickup level follows the [Square on Fifth parking guidance](https://www.squareonfifth.com/faq). Floor spacing and the apartment threshold are approximate. The service lift is part of the proposed delivery operation.
 
 The solar tarps, delivery operation, utility equipment, turbines, and energy statistics are illustrative. The terrain and selected roofs use the bundled USDA NAIP orthophoto from [USGS The National Map](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer). The 1792 × 1148 pixel north-up export covers WGS84 bounds west −84.396733330, south 33.773912748, east −84.385666670, north 33.779847252. It is an aerial baseline and predates some modeled construction. It is available in the page’s **Compare with the real Tech Square** panel.
 
@@ -73,7 +75,7 @@ node --input-type=module --check < goals/world/energy/energy.js
 node --input-type=module --check < goals/world/energy/renderer.js
 ```
 
-Seventeen tests cover geographic mesh coverage, highway geometry, delivery pickup location, power balance over 1,728 time/weather combinations, battery limits and losses, renewable operating limits, deterministic scrubbing, presets, tour progression/interruption, playback, reset, invalid API input, and first-person keyboard, touch, and pointer-lock transitions. The automated tests exercise the simulation and scripted controls. The local scene is served by the loopback preview server. Hardware benchmarking and mobile verification remain follow-ups.
+Eighteen tests cover geographic mesh coverage, highway geometry, delivery pickup location, power balance over 1,728 time/weather combinations, battery limits and losses, renewable operating limits, deterministic scrubbing, presets, tour progression/interruption, playback, reset, invalid API input, and first-person keyboard, touch, and pointer-lock transitions. The automated tests exercise the simulation and scripted controls. The local scene is served by the loopback preview server. Hardware benchmarking and mobile verification remain follow-ups.
 
 ## Coordination follow-ups
 

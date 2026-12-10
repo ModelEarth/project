@@ -20,20 +20,20 @@ export async function createGpuScene(canvas, onLost) {
   device.queue.copyExternalImageToTexture({source:aerial},{texture:photo},[aerial.width,aerial.height]);
   aerial.close();
 
-  const labels=['BARNES & NOBLE','at Georgia Tech','Spring St NW','5th St NW','Technology Square','Centergy Parking','CAFÉ','Georgia Tech Hotel'];
+  const labels=['BARNES & NOBLE','at Georgia Tech','Spring St NW','5th St NW','Technology Square','Centergy Parking','CAFÉ','Georgia Tech Hotel','Datacenter receiving','L5  ·  Walkway','Square on Fifth'];
   const board=document.createElement('canvas');
-  board.width=512;board.height=512;
+  board.width=512;board.height=1024;
   const ink=board.getContext('2d');
   labels.forEach((label,row)=>{
-    ink.fillStyle=['#303e46','#eeeae0','#236550','#236550','#bd8d34','#32434c','#394d48','#3c4647'][row];
+    ink.fillStyle=['#303e46','#eeeae0','#236550','#236550','#bd8d34','#32434c','#394d48','#3c4647','#324950','#39453c','#36515c'][row];
     ink.fillRect(0,row*64,512,64);
     ink.fillStyle=row===1?'#354249':'#fff4df';
     ink.font=row===0?'bold 49px Georgia':'bold 42px Arial';
     ink.textAlign='center';ink.textBaseline='middle';
     ink.fillText(label,256,row*64+33,492);
   });
-  const signs=device.createTexture({size:[512,512],format:'rgba8unorm',usage:GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT});
-  device.queue.copyExternalImageToTexture({source:board},{texture:signs},[512,512]);
+  const signs=device.createTexture({size:[board.width,board.height],format:'rgba8unorm',usage:GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT});
+  device.queue.copyExternalImageToTexture({source:board},{texture:signs},[board.width,board.height]);
 
   // Orthographic sun projection encompassing the district, shared by both GPU passes.
   const sunProjection = `

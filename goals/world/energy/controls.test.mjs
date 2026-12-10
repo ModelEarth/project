@@ -8,7 +8,7 @@ function app(){
  class Element{constructor(){this.attrs={};this.events={};this.style={};this.dataset={};this.value=0;this.textContent='';}addEventListener(n,fn){this.events[n]=fn;}setAttribute(k,v){this.attrs[k]=v;}fire(n){this.events[n]?.();}}
  const elements=new Map(),select=s=>{if(!elements.has(s))elements.set(s,new Element());return elements.get(s);};
  const presets=Object.keys(PRESETS).map(k=>{const e=new Element();e.dataset.preset=k;return e;});
- const places=['solar','wind','battery','bots','grid','bridge','campus','walkway'].map(k=>{const e=new Element();e.dataset.place=k;return e;});
+ const places=['solar','wind','battery','bots','grid','bridge','corner','campus','walkway','stairs'].map(k=>{const e=new Element();e.dataset.place=k;return e;});
  const hours=[0,6,10,12,18].map(h=>{const e=new Element();e.dataset.hour=String(h);return e;});
  let frame,manual;const visits=[];
  const document={hidden:false,querySelector:select,querySelectorAll:s=>({'[data-preset]':presets,'[data-place]':places,'[data-hour]':hours}[s]||[]),addEventListener(){}};
@@ -55,7 +55,7 @@ test('the utility gallery follows actual carport output and signed storage flow'
 
 test('Tech Square landmarks are selectable and precede the delivery on the tour',()=>{
  const a=app();
- for(const key of ['bridge','campus','walkway']){
+ for(const key of ['bridge','corner','campus','walkway','stairs']){
    const stop=a.places.find(element=>element.dataset.place===key);
    stop.fire('click');
    assert.equal(a.api.state.place,key);

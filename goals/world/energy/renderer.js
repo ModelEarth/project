@@ -1,4 +1,4 @@
-import { addTechSquare, deckLevel, deliveryRoute, deliveryStart, highwayX, trafficLanes } from './tech-square.js';
+import { addTechSquare, deckLevel, crossingLevel, liftCenter, pickupBays, routeFrom, vehicleScale, deliveryStart, highwayX, trafficLanes } from './tech-square.js';
 import { createGpuScene } from './webgpu.js';
 import { createFlightControls } from './flight.js';
 // Small dependency-free WebGPU renderer. All geometry is generated locally; no models/CDNs.
@@ -28,7 +28,7 @@ class Geometry {
    const normal=[Math.sin(angle),0,Math.cos(angle)];
    for(const [u,v] of [[0,1],[1,1],[1,0],[0,1],[1,0],[0,0]]) {
      const dx=(u-.5)*w;
-     this.v.push(x+dx*Math.cos(angle),y+(.5-v)*h,z-dx*Math.sin(angle),...normal,u,(row+.03+.94*v)/8,0,-10);
+     this.v.push(x+dx*Math.cos(angle),y+(.5-v)*h,z-dx*Math.sin(angle),...normal,u,(row+.03+.94*v)/16,0,-10);
    }
  }
  roof(x,y,z,w,d,h,color){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c=[x+w/2,y,z+d/2],q=[x-w/2,y,z+d/2],r=[x-w/2,y+h,z],s=[x+w/2,y+h,z];this.quad(q,c,s,r,color);this.quad(b,a,r,s,color);this.triangle(a,q,r,color);this.triangle(c,b,s,color);}
@@ -81,7 +81,8 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
  }
  box(46,.46,-6,1.7,.9,.86,'#7b9098');
  box(46,.98,-6,1.9,.17,1,'#9db1b0');
- box(34.62,deckLevel+.21,-23.33,.25,.42,1.9,'#363e41');
+ // The receiving shelf meets the payload at the end of the route.
+ box(34.18,crossingLevel+.15,-24.36,.91,.30,.52,'#526667');
  const staticMesh=upload(world),windowMesh=upload(windows);
  const blade=new Geometry();blade.quad([-.10,.27,0],[.24,.27,0],[.36,4,0],[.09,4.7,0],'#d6e1d5');blade.quad([.09,4.7,-.08],[.36,4,-.08],[.24,.27,-.08],[-.10,.27,-.08],'#afc3b9');const bladeMesh=upload(blade);
  const hub=new Geometry();hub.cylinder(0,0,0,.5,.35,'#edf2dd',.4,10);const hubMesh=upload(hub);
@@ -122,33 +123,49 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
  }
  shuttle.box(0,.78,0,.66,.12,2.76,'#eee6cb');
  const shuttleMesh=upload(shuttle);
- const routeDistances=[0];
- for(let i=1;i<deliveryRoute.length;i++){
-   const [x,,z]=deliveryRoute[i], [previousX,,previousZ]=deliveryRoute[i-1];
-   routeDistances.push(routeDistances[i-1]+Math.hypot(x-previousX,z-previousZ));
- }
- const routeLength=routeDistances.at(-1);
+ const lift=new Geometry();
+ lift.box(0,-.08,0,1.56,.16,1.48,'#9ba8a3');
+ for(const side of [-1,1])lift.box(0,.015,side*.71,1.5,.03,.05,'#dab04e');
+ const liftMesh=upload(lift);
+ const routes=pickupBays.map(bay=>{
+   const points=routeFrom(bay),distances=[0];
+   for(let i=1;i<points.length;i++){
+     const [dx,dy,dz]=sub(points[i],points[i-1]);
+     distances.push(distances.at(-1)+Math.hypot(dx,dy,dz));
+   }
+   return {points,distances,length:distances.at(-1)};
+ });
  const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
- function routePose(distance){
+ function routePose(route,distance){
    let index=1;
-   while(index<routeDistances.length-1&&distance>routeDistances[index])index++;
-   const start=deliveryRoute[index-1],end=deliveryRoute[index];
-   const t=(distance-routeDistances[index-1])/(routeDistances[index]-routeDistances[index-1]);
-   return [start[0]+(end[0]-start[0])*t,start[1],start[2]+(end[2]-start[2])*t,
-     Math.atan2(end[0]-start[0],end[2]-start[2])];
+   while(index<route.distances.length-1 && distance>route.distances[index])index++;
+   const start=route.points[index-1],end=route.points[index];
+   const f=(distance-route.distances[index-1])/(route.distances[index]-route.distances[index-1]);
+   const [dx,dy,dz]=sub(end,start);
+   return [start[0]+dx*f,start[1]+dy*f,start[2]+dz*f,dy?Math.PI/2:Math.atan2(dx,dz)];
+ }
+ function fleetPose(x,y,z,yaw=0){
+   const pose=transform(x,y,z,yaw);
+   for(const i of [0,2,5,8,10])pose[i]*=vehicleScale;
+   return pose;
  }
  function rollingBot(x,y,z,yaw,travel){
-   const pose=transform(x,y,z,yaw);
+   const pose=fleetPose(x,y,z,yaw);
    draw(bodyMesh,pose);
-   const spin=transform(0,0,0,-travel/.38);
+   const spin=transform(0,0,0,-travel/(.38*vehicleScale));
    for(const side of [-1,1])for(const end of [-1,1]){
      draw(wheelMesh,multiply(pose,multiply(transform(side*.72,.39,end*.68,Math.PI/2,'z'),spin)));
    }
    return pose;
  }
- function courier(time){
-   const travel=routeLength*(smooth((time-5)/9)-smooth((time-19)/8));
-   const [x,y,z,yaw]=routePose(travel);
+ function courier(elapsed){
+   const cycle=Math.floor(elapsed/30),time=elapsed%30;
+   const bay=cycle%pickupBays.length,route=routes[bay];
+   const travel=route.length*(smooth((time-5)/9)-smooth((time-19)/8));
+   const [x,y,z,yaw]=routePose(route,travel);
+   draw(liftMesh,transform(liftCenter[0],y,liftCenter[1]));
+   const standby=pickupBays[1-bay];
+   draw(payloadMesh,fleetPose(standby[0],deckLevel+.88*vehicleScale,standby[1]-1.66*vehicleScale));
    const pose=rollingBot(x,y,z,yaw,travel);
    const pull=smooth((time-3)/2);
    const drop=smooth((time-14)/2);
@@ -156,14 +173,14 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
    draw(forkMesh,multiply(pose,transform(0,.68+.04*pull,-.52-reach)));
    if(time<16)draw(payloadMesh,multiply(pose,transform(.88*drop,.88-.12*pull+.02*drop,-.42-1.24*(1-pull))));
    else {
-     const [dockX,dockY,dockZ,dockYaw]=routePose(routeLength);
-     draw(payloadMesh,multiply(transform(dockX,dockY,dockZ,dockYaw),transform(.88,.78,-.42)));
-     if(time>27)draw(payloadMesh,transform(deliveryStart[0],deckLevel+.88,deliveryStart[2]-1.66));
+     const [dockX,dockY,dockZ,dockYaw]=routePose(route,route.length);
+     draw(payloadMesh,multiply(fleetPose(dockX,dockY,dockZ,dockYaw),transform(.88,.78,-.42)));
+     if(time>27)draw(payloadMesh,fleetPose(pickupBays[bay][0],deckLevel+.88*vehicleScale,pickupBays[bay][1]-1.66*vehicleScale));
    }
-   return [x,y+1.0,z];
+   return [x,y+.43,z];
  }
  let galleryOpen=false;
- const loadingPosition=[deliveryStart[0],deckLevel+1,deliveryStart[2]];
+ const loadingPosition=[deliveryStart[0],deckLevel+.43,deliveryStart[2]];
  let leadCourier=[...loadingPosition],following=false,deliveryClock=0;
  const orb=new Geometry();
  orb.cylinder(0,-.05,0,.095,.10,'#eccc74',.095,6);
@@ -194,12 +211,13 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
   wind:{target:[111,5,-61],distance:35,yaw:-.5,pitch:.35},
   gallery:{target:[17.8,1.25,-43],distance:14,yaw:-1.68,pitch:.20},
   battery:{target:[18.2,1,-39.6],distance:8,yaw:-1.36,pitch:.24},
-  bots:{target:loadingPosition,distance:6.5,yaw:-.45,pitch:.12},
+  bots:{target:loadingPosition,distance:3.05,yaw:-.5,pitch:.12},
   grid:{target:[46,1,-6],distance:25,yaw:.64,pitch:.42},
   corner:{target:[65,1.1,2.8],distance:15,yaw:-1.79,pitch:.012},
   bridge:{target:[8,1.1,-.8],distance:32,yaw:-.67,pitch:.32},
-  campus:{target:[-56,2,2],distance:62,yaw:-.45,pitch:.48},
-  walkway:{target:[32.7,4.1,-27.4],distance:9.6,yaw:.96,pitch:.28},
+  campus:{target:[-99,1.9,20],distance:32,yaw:.65,pitch:.42},
+  stairs:{target:[32,1.05,-35.05],distance:4.8,yaw:1.02,pitch:.28},
+  walkway:{target:[33,crossingLevel,-27.4],distance:9.2,yaw:1.48,pitch:.23},
  };
  function pick(x,y){
   let best=null,dist=56;
@@ -241,7 +259,7 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
     for(let j=0;j<3;j++)draw(bladeMesh,transform(x,h+.15,z+.75,angle+j*TAU/3,'z'));
     draw(hubMesh,transform(x,h+.15,z+.75));
   }
-  leadCourier=courier(reduced?0:(following?motion-deliveryClock:motion+4)%30);
+  leadCourier=courier(reduced?0:(following?motion-deliveryClock:motion+4));
   const staging=2.35*(smooth((motion%18-2)/4)-smooth((motion%18-10)/4));
   rollingBot(21.5,deckLevel,-35.1-staging,Math.PI,staging);
   for(let i=0;i<trafficLanes.length;i++){

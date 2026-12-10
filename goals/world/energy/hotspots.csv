@@ -6,5 +6,7 @@ Energy couriers,Bots,to,25,6,-39,Follow a wheeled courier from a vehicle to an o
 Grid gateway,Grid,to,46,1,-6,The grid supplies shortfalls and receives excess electricity.
 Utility gallery,Gallery,to,18,1,-43,Follow solar power and battery charge or discharge through the switchboard.
 Fifth Street Bridge,Bridge,to,6,0,0,The green bridge spans the Downtown Connector between campus and Tech Square.
-Campus quads,Campus,to,-56,2,2,Campus paths and red-brick academic buildings are west of the highway.
-Sixth Street walkway,Walkway,to,34,3,-27,The elevated crossing links the north parking area to Tech Square.
+Campus quads,Campus,to,-99,2,20,Campus paths and red-brick academic buildings are west of the highway.
+Sixth Street walkway,Walkway,to,34,2,-27,The elevated crossing links the north parking area to Tech Square.
+Fifth and Spring,Corner,to,65,1.1,2.8,Look past the bookstore toward the Biltmore.
+Garage access stairs,Stairs,to,32,1,-35,The steps descend beside the parking deck to the access road.
