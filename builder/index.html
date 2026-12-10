@@ -1416,12 +1416,20 @@ T.city = v => {
 };
 // The snow globe shows the page's location.
 const globePlace = v => v.location === 'none' ? 'a quiet winter village' : locLabel(v);
+// The snow globe floats in space at night and in a blue, cloudy sky by day.
+function globeSky(v) {
+  const night = 'At night it hangs in deep space: a dark sky full of stars, a faint band of the galaxy and a soft rim of light on the glass.';
+  const day = 'By day it hangs in a bright blue sky with slow-drifting clouds, some passing below the globe, and sunlight glinting on the glass.';
+  const n = v.light.includes('night'), d = v.light.includes('day');
+  return n && d ? `${night} ${day} The L key fades smoothly between them.` : d ? day : night;
+}
 T.globe = v => {
   const ga = v.location === 'georgia' || v.location === 'atlanta', named = v.location !== 'none';
   const base = { walnut: `a turned walnut base with ${named ? `an engraved brass band reading "${locLabel(v)}"` : 'a plain brass band'}`, marble: ga ? 'a polished Georgia white marble base with a carved peach-blossom border' : 'a polished white marble base with a carved border', pine: `a hand-carved pine base ${named ? `showing the outline of ${locLabel(v)}` : 'with a carved snowflake'}` }[v.globeBase];
   const entry = { ripple: 'a refraction ripple as the camera passes through the glass', dolly: 'a smooth dolly in while the world scales up around the viewer', frost: 'a soft frost wipe that clears to reveal the inside' }[v.globeEntry];
   const out = [`## Snow globe
 A large glass snow globe on ${base}. The glass is a thin, clear shell with Fresnel reflections, subtle edge refraction and a faint chromatic shimmer. It shows ${v.location === 'none' ? 'a quiet winter village' : 'the ' + locLabel(v) + ' landscape (see Location)'} as a detailed miniature world on its floor.
+Surroundings: the globe floats on its own in open sky, with no table under it and no room around it. ${globeSky(v)}
 Navigation: the camera starts outside and orbits the globe. Flying toward the glass lets the viewer enter the dome through ${entry}. Inside, the miniature becomes a full landscape to explore, and the curved glass sky stays faintly visible overhead.
 Weather: starts with ${v.globeWeather === 'snow' ? 'falling snow' : 'sunshine'}. Snow drifts down slowly at density ${v.snowDensity}%, swirling a little when the globe is shaken (G key) and settling on roofs and trees.${v.blur ? ` An optional dreamy blur (depth-of-field bokeh at ${v.blurAmt}% strength) softens out-of-focus flakes for tremendous beauty and tranquility. B toggles it.` : ''}${v.snowToggle ? '\nSunshine mode: the viewer can turn off the snow (N key). The snow clears and warm sunshine fills the globe, with light shafts, sparkling glass highlights and drifting golden motes.' : ''}`];
   if (v.miniBuild) {
@@ -1429,6 +1437,7 @@ Weather: starts with ${v.globeWeather === 'snow' ? 'falling snow' : 'sunshine'}.
 - File: snow-globe-asset.js, an ES module that exports createSnowGlobe(device, format, options) and returns { update(dt), encode(pass, viewProj), setSnow(on), setSunshine(on), setBlur(on), dispose() }.
 - Size: no more than 1/${v.miniRatio} of the full scene (gzip). It keeps the glass, base, weather and the landscape's main silhouettes with far fewer features (impostor towns, instanced trees, fewer particles).
 - Quality: renders at ${v.miniSS}x supersampling at small scale, so it stays crisp when the viewer moves close or enters it from a host scene.
+- No background: the asset draws only the globe, its base, the snow and the world inside, with a transparent surround, so it takes on whatever scene it is added to.
 - ${v.files === 'multi' ? 'A host scene that adds it later imports this module.' : "A host scene that adds it later inlines this file's contents, so the host stays a single index.html."}`);
   }
   return out.join('\n');
@@ -1447,7 +1456,7 @@ T.light = v => {
   const out = ['## Light and seasons'];
   v.light.forEach(l => out.push(LIGHT[l]));
   if (v.mist) out.push('Mist: low, soft mist pools over water, fields and hollows, drawn with a cheap height-fog pass and kept light enough that the scene stays clear.' + (v.light.includes('day') ? ' By day it glows gold in the low sun and slowly lifts as the morning goes on.' : '') + (v.light.includes('night') ? ' At night it catches streetlights, windows and bot lights as soft halos.' : ''));
-  if (v.light.length === 2) out.push('Both modes: include a day and night toggle (T key) with a smooth dusk transition.');
+  if (v.light.length === 2) out.push('Both modes: include a day and night toggle (L key, for light) with a smooth dusk transition.');
   const ss = v.season;
   ss.forEach(s => out.push(SEASONS[s]));
   if (ss.length > 1) out.push('Season selector: keys F1 to F4 or a small on-screen menu switch between the included seasons.');
@@ -1508,7 +1517,7 @@ ${tg.map(t => '- ' + t).join('\n') || '- Chrome stable with WebGPU'}
 - GPU frame time no more than ${v.gpuMs} ms on average, and no frame over 16.7 ms during the scripted fly-through.
 
 Controls
-WASD move, mouse look (pointer lock), Q/E down and up, Shift fast, 1-6 viewpoints, Esc menu, M mute, H stats. Touch: one-finger look, two-finger move, on-screen viewpoint buttons.
+WASD move, mouse look (pointer lock), Q/E down and up, Shift fast, 1-6 viewpoints, Esc menu, M mute, H stats, T tour (plays the scripted fly-through). Keep T for the tour in every scene. Touch: one-finger look, two-finger move, on-screen viewpoint buttons.
 
 Sound
 ${snd}
@@ -1559,7 +1568,7 @@ T.deliver = v => {
   const n = v.mockups ? 2 : 1;
   if (v.item.includes('snowglobe')) {
     out.push(`${n}. index.html${v.files === 'multi' ? ' and its files' : ''}, the full Snow Globe World scene.`);
-    if (v.miniBuild) out.push(`${n + 1}. snow-globe-asset.js, the snow-globe asset that other scenes can add later, generated after the full scene (no more than 1/${v.miniRatio} of its size), plus asset-demo.html that places it in a simple room.`);
+    if (v.miniBuild) out.push(`${n + 1}. snow-globe-asset.js, the snow-globe asset that other scenes can add later, generated after the full scene (no more than 1/${v.miniRatio} of its size), plus asset-demo.html that shows it floating against the same sky as the full scene (space at night, blue sky with clouds by day). That sky lives only in the demo page and is never part of the asset.`);
   } else if (it.kind === 'asset') {
     out.push(`${n}. ${v.folder}.js, the insertable asset module, plus index.html that shows it in a simple room with a free camera.`);
   } else {
