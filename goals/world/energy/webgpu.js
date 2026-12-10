@@ -195,7 +195,7 @@ export async function createGpuScene(canvas, onLost) {
     module:sunShader,entryPoint:'shadow',buffers:[{arrayStride:40,attributes:[{shaderLocation:0,offset:0,format:'float32x3'}]}]},
     primitive:{topology:'triangle-list'},depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less'}});
   const sunGroup=device.createBindGroup({layout:sunPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:sceneBuffer}}]});
-  let lastSun=null;
+  let lastCity=null,lastSun=null;
   const globals = device.createBindGroup({layout: sceneLayout, entries: [{binding: 0, resource: {buffer: sceneBuffer}}, {binding: 1, resource: photo.createView()}, {binding: 3, resource: signs.createView()}, {binding:4,resource:sunView}, {binding:5,resource:device.createSampler({compare:"less-equal",magFilter:"linear",minFilter:"linear"})}, {binding: 2, resource: device.createSampler({minFilter:"linear", magFilter:"linear"})}]});
   const objects = device.createBindGroup({layout: objectLayout, entries: [{binding: 0, resource: {buffer: objectBuffer, size: objectBytes}}]});
 
@@ -230,7 +230,7 @@ export async function createGpuScene(canvas, onLost) {
       sceneData.set(sun, 16);
       sceneData.set(sky, 20);
       encoder = device.createCommandEncoder();
-      if(!lastSun || sun.some((v,i)=>Math.abs(v-lastSun[i])>.002)){
+      if(city!==lastCity || !lastSun || sun.some((v,i)=>Math.abs(v-lastSun[i])>.002)){
         const shadow=encoder.beginRenderPass({colorAttachments:[],depthStencilAttachment:{
           view:sunView,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
         shadow.setPipeline(sunPipeline);
@@ -238,7 +238,7 @@ export async function createGpuScene(canvas, onLost) {
         shadow.setVertexBuffer(0,city.buffer);
         shadow.draw(city.count);
         shadow.end();
-        lastSun=[...sun];
+        lastCity=city;lastSun=[...sun];
       }
       pass = encoder.beginRenderPass({
         colorAttachments: [{view: context.getCurrentTexture().createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store'}],

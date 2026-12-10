@@ -1131,7 +1131,7 @@ async function createGpuScene(canvas, onLost) {
     module:sunShader,entryPoint:'shadow',buffers:[{arrayStride:40,attributes:[{shaderLocation:0,offset:0,format:'float32x3'}]}]},
     primitive:{topology:'triangle-list'},depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less'}});
   const sunGroup=device.createBindGroup({layout:sunPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:sceneBuffer}}]});
-  let lastSun=null;
+  let lastCity=null,lastSun=null;
   const globals = device.createBindGroup({layout: sceneLayout, entries: [{binding: 0, resource: {buffer: sceneBuffer}}, {binding: 1, resource: photo.createView()}, {binding: 3, resource: signs.createView()}, {binding:4,resource:sunView}, {binding:5,resource:device.createSampler({compare:"less-equal",magFilter:"linear",minFilter:"linear"})}, {binding: 2, resource: device.createSampler({minFilter:"linear", magFilter:"linear"})}]});
   const objects = device.createBindGroup({layout: objectLayout, entries: [{binding: 0, resource: {buffer: objectBuffer, size: objectBytes}}]});
 
@@ -1166,7 +1166,7 @@ async function createGpuScene(canvas, onLost) {
       sceneData.set(sun, 16);
       sceneData.set(sky, 20);
       encoder = device.createCommandEncoder();
-      if(!lastSun || sun.some((v,i)=>Math.abs(v-lastSun[i])>.002)){
+      if(city!==lastCity || !lastSun || sun.some((v,i)=>Math.abs(v-lastSun[i])>.002)){
         const shadow=encoder.beginRenderPass({colorAttachments:[],depthStencilAttachment:{
           view:sunView,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
         shadow.setPipeline(sunPipeline);
@@ -1174,7 +1174,7 @@ async function createGpuScene(canvas, onLost) {
         shadow.setVertexBuffer(0,city.buffer);
         shadow.draw(city.count);
         shadow.end();
-        lastSun=[...sun];
+        lastCity=city;lastSun=[...sun];
       }
       pass = encoder.beginRenderPass({
         colorAttachments: [{view: context.getCurrentTexture().createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store'}],
@@ -1215,7 +1215,7 @@ const viewpoints = ['solar', 'bridge', 'campus', 'walkway', 'bots', 'grid'];
 const clampFlight = (value, min, max) => Math.max(min, Math.min(max, value));
 
 function createFlightControls(canvas, {onManual, onChange, onStats, onSelect, spawn = [0, 2.2, 11],
-  bounds = [[-33, 33], [-4.8, 28], [-28, 30]]}) {
+  canOccupy = () => true, bounds = [[-33, 33], [-4.8, 28], [-28, 30]]}) {
   const events = new AbortController();
   const listen = (target, name, handler) => target.addEventListener(name, handler, {signal: events.signal});
   const keys = new Set();
@@ -1223,6 +1223,7 @@ function createFlightControls(canvas, {onManual, onChange, onStats, onSelect, sp
   const eye = [...spawn];
   const target = [eye[0], eye[1], eye[2]-1];
   let yaw = 0, pitch = 0, active = false, locked = false, stats = false;
+  let activeBounds=bounds, pace=1;
   let elapsed = 0, frames = 0;
 
   function stop() {
@@ -1231,11 +1232,21 @@ function createFlightControls(canvas, {onManual, onChange, onStats, onSelect, sp
     keys.clear();
     touches.clear();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
+    stats=false;
+    onStats('');
     onChange(false);
   }
 
-  function toggle() {
+  function toggle(entry) {
     if (active) return stop();
+    activeBounds=entry?.bounds ?? bounds;
+    pace=entry?.pace ?? 1;
+    if(entry){
+      eye.splice(0,3,...entry.eye);
+      const [dx,dy,dz]=entry.target.map((v,i)=>v-eye[i]);
+      yaw=Math.atan2(dx,-dz);
+      pitch=Math.atan2(dy,Math.hypot(dx,dz));
+    }
     active = true;
     onManual();
     onChange(true);
@@ -1255,9 +1266,15 @@ function createFlightControls(canvas, {onManual, onChange, onStats, onSelect, sp
 
   function move(forward, right, up) {
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
-    eye[0] = clampFlight(eye[0] + forward * sin + right * cos, ...bounds[0]);
-    eye[1] = clampFlight(eye[1] + up, ...bounds[1]);
-    eye[2] = clampFlight(eye[2] - forward * cos + right * sin, ...bounds[2]);
+    const delta=[forward*sin+right*cos,up,-forward*cos+right*sin];
+    // Substeps prevent a long frame or touch swipe from tunneling through a thin deck.
+    const steps=Math.max(1,Math.ceil(Math.hypot(...delta)/.12));
+    for(let step=0;step<steps;step++)for(let axis=0;axis<3;axis++) {
+      if(!delta[axis])continue;
+      const previous=eye[axis];
+      eye[axis]=clampFlight(previous+delta[axis]/steps,...activeBounds[axis]);
+      if(!canOccupy(eye))eye[axis]=previous;
+    }
   }
 
   listen(document, 'pointerlockchange', () => {
@@ -1304,7 +1321,7 @@ function createFlightControls(canvas, {onManual, onChange, onStats, onSelect, sp
     point[0] = event.clientX;
     point[1] = event.clientY;
     if (touches.size === 1) look(dx, dy);
-    else if (touches.size === 2) move(-dy * .018, dx * .018, 0);
+    else if (touches.size === 2) move(clampFlight(-dy,-100,100)*.018*pace, clampFlight(dx,-100,100)*.018*pace, 0);
   });
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     listen(canvas, event, pointer => touches.delete(pointer.pointerId));
@@ -1327,7 +1344,7 @@ function createFlightControls(canvas, {onManual, onChange, onStats, onSelect, sp
       const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
       const right = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
       const up = Number(keys.has('KeyE')) - Number(keys.has('KeyQ'));
-      const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 16 : 7) * dt;
+      const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 16 : 7) * dt * pace;
       const step = speed / Math.max(1, Math.hypot(forward, right, up));
       if (forward || right || up) move(forward * step, right * step, up * step);
       const horizontal = Math.cos(pitch);
@@ -1519,9 +1536,33 @@ function highwayX(line, z) {
   return x1 + (x2-x1)*t;
 }
 
+// Clip the paved surface, including shoulders, against the same extent as the aerial.
+const mapHalfWidth=128, mapHalfDepth=82;
+function clipToMap(polygon) {
+  for(const [axis,limit,sign] of [[0,-mapHalfWidth,-1],[0,mapHalfWidth,1],[2,-mapHalfDepth,-1],[2,mapHalfDepth,1]]) {
+    const input=polygon;
+    polygon=[];
+    for(let i=0;i<input.length;i++) {
+      const a=input[(i+input.length-1)%input.length], b=input[i];
+      const insideA=(a[axis]-limit)*sign<=0, insideB=(b[axis]-limit)*sign<=0;
+      if(insideA!==insideB) {
+        const t=(limit-a[axis])/(b[axis]-a[axis]);
+        polygon.push(a.map((v,j)=>j===axis?limit:v+t*(b[j]-v)));
+      }
+      if(insideB)polygon.push(b);
+    }
+  }
+  return polygon;
+}
+
 function addTechSquare(world, lights) {
   const pavement='#98968b', asphalt='#323e47', lawn='#607e4d', brick='#936357';
-  const box=(...args)=>world.box(...args);
+  const garageSolids=[];
+  let recordGarage=false;
+  function box(x,y,z,w,h,d,...finish) {
+    world.box(x,y,z,w,h,d,...finish);
+    if(recordGarage)garageSolids.push([x-w/2,x+w/2,y-h/2,y+h/2,z-d/2,z+d/2]);
+  }
   const glow=(...args)=>lights.box(...args);
   const cyl=(...args)=>world.cylinder(...args);
   function ribbon(line, width, y, color, offset=0) {
@@ -1531,7 +1572,8 @@ function addTechSquare(world, lights) {
       if(!length)continue;
       const dx=-(z2-z1)/length, dz=(x2-x1)/length;
       const edge=(x,z,side)=>[x+dx*(offset+side*width/2),y,z+dz*(offset+side*width/2)];
-      world.quad(edge(x1,z1,1),edge(x2,z2,1),edge(x2,z2,-1),edge(x1,z1,-1),color);
+      const paved=clipToMap([edge(x1,z1,1),edge(x2,z2,1),edge(x2,z2,-1),edge(x1,z1,-1)]);
+      for(let j=2;j<paved.length;j++)world.triangle(paved[0],paved[j-1],paved[j],color);
     }
   }
   function tree(x,z,y=0,size=1) {
@@ -1583,8 +1625,8 @@ function addTechSquare(world, lights) {
   }
 
   // Ground and retaining walls follow the edges of the two mapped carriageways.
-  const roadStations = [...new Set([-82,82,...[...atlantaLines.westCarriageway,...atlantaLines.eastCarriageway].map(p=>p[1]).filter(z=>Math.abs(z)<82)])].sort((a,b)=>a-b);
-  for(const [lanes,side,outer] of [[atlantaLines.westCarriageway,-1,-128],[atlantaLines.eastCarriageway,1,129]]){
+  const roadStations = [...new Set([-mapHalfDepth,mapHalfDepth,...[...atlantaLines.westCarriageway,...atlantaLines.eastCarriageway].map(p=>p[1]).filter(z=>Math.abs(z)<mapHalfDepth)])].sort((a,b)=>a-b);
+  for(const [lanes,side,outer] of [[atlantaLines.westCarriageway,-1,-mapHalfWidth],[atlantaLines.eastCarriageway,1,mapHalfWidth]]){
     const line=roadStations.map(z=>[highwayX(lanes,z),z]);
     const edge=line.map(([x,z])=>[x+4.12*side,z]);
     for(let i=1;i<edge.length;i++){
@@ -1703,6 +1745,7 @@ function addTechSquare(world, lights) {
     world.quad([96-span,y,1],[96-span+.05,y,1],[96+span,y+.52,1],[96+span-.05,y+.52,1],'#a39990');
   }
   // Centergy's open-sided parking structure and roof-level solar tarps.
+  recordGarage=true;
   const [x0,z0,x1,z1]=deckBounds;
   const deckX=(x0+x1)/2,deckZ=(z0+z1)/2;
   for(let level=3;level<=8;level++) {
@@ -1718,6 +1761,7 @@ function addTechSquare(world, lights) {
   }
   for(const x of [x0+.2,x1-.2])for(let z=z0+.4;z<z1;z+=3.1)box(x,deckLevel/2,z,.33,deckLevel,.33,'#b9b4a4');
   for(const z of [-46,-39,-34]) {
+    garageSolids.push([19,30,deckLevel+1.27,deckLevel+1.55,z-2.1,z+2.1]);
     for(const x of [19,30])for(const side of [-1,1])cyl(x,deckLevel,z+side*2.05,.065,1.55,'#879b9a',.05,7);
     function tarp(u,v,dy=0) { return [24.5+u*5.5,deckLevel+1.36+.10*u*v+.09*u*u+dy,z+v*2.1]; }
     for(let i=0;i<12;i++)for(let j=0;j<5;j++) {
@@ -1818,6 +1862,7 @@ function addTechSquare(world, lights) {
       railing([a[0]+ox,a[1]+oz],[b[0]+ox,b[1]+oz],crossingLevel,crossingLevel);
     }
   }
+  return garageSolids;
 }
 
 // Small dependency-free WebGPU renderer. All geometry is generated locally; no models/CDNs.
@@ -1860,7 +1905,7 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
  const draw=(mesh,model=baseModel)=>gpu.draw(mesh,model,light);
  const world=new Geometry(),windows=new Geometry();
  const box=(...v)=>world.box(...v),cyl=(...v)=>world.cylinder(...v);
- addTechSquare(world,windows);
+ const solids=addTechSquare(world,windows);
  function pack(g, x, y, z, scale) {
    const part=(dx,dy,dz,w,h,d,color,glow=0)=>g.box(x+dx*scale,y+dy*scale,z+dz*scale,w*scale,h*scale,d*scale,color,glow);
    part(0,.55,0,1.9,1.1,1.04,'#e8cc78',.17);
@@ -1881,12 +1926,16 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
  const cover=new Geometry();
  cover.box(17.48,1.8,-43,.26,3.4,9,'#929891');
  const coverMesh=upload(cover);
- box(17.8,.04,-43,1.1,.16,9,'#69757a');
- box(18.1,1.2,-46.2,.65,2.1,2.05,'#526d71');
- box(17.76,1.6,-46.2,.06,.78,.82,'#6a9aa1',.5);
- box(17.71,1.05,-44.4,.12,.14,2.8,'#dc9b44',.72);
- box(17.7,1.65,-41.6,.10,.14,6.1,'#8ed077',.66);
- for(const z of [-40,-38.6])pack(world,18.3,.24,z,.74);
+ const room=new Geometry();
+ room.box(16,.0,-43,7,.15,12,"#69757a");
+ room.box(19.35,1.32,-43,.18,2.64,11,"#526471");
+ room.box(17.8,.04,-43,1.1,.16,9,'#69757a');
+ room.box(18.1,1.2,-46.2,.65,2.1,2.05,'#526d71');
+ room.box(17.76,1.6,-46.2,.06,.78,.82,'#6a9aa1',.5);
+ room.box(17.71,1.05,-44.4,.12,.14,2.8,'#dc9b44',.72);
+ room.box(17.7,1.65,-41.6,.10,.14,6.1,'#8ed077',.66);
+ for(const z of [-40,-38.6])pack(room,18.3,.24,z,.74);
+ const roomMesh=upload(room);
  const gauge=new Geometry();
  gauge.box(0,0,0,.06,.12,.13,'#a9ef6d',1);
  const gaugeMesh=upload(gauge);
@@ -1902,6 +1951,7 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
  box(46,.98,-6,1.9,.17,1,'#9db1b0');
  // The receiving shelf meets the payload at the end of the route.
  box(34.18,crossingLevel+.15,-24.36,.91,.30,.52,'#526667');
+ box(22.44,deckLevel+.15,-42.17,.83,.30,.60,"#536768");
  const staticMesh=upload(world),windowMesh=upload(windows);
  const blade=new Geometry();blade.quad([-.10,.27,0],[.24,.27,0],[.36,4,0],[.09,4.7,0],'#d6e1d5');blade.quad([.09,4.7,-.08],[.36,4,-.08],[.24,.27,-.08],[-.10,.27,-.08],'#afc3b9');const bladeMesh=upload(blade);
  const hub=new Geometry();hub.cylinder(0,0,0,.5,.35,'#edf2dd',.4,10);const hubMesh=upload(hub);
@@ -1979,12 +2029,10 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
  }
  function courier(elapsed){
    const cycle=Math.floor(elapsed/30),time=elapsed%30;
-   const bay=cycle%pickupBays.length,route=routes[bay];
+   const bay=0,route=routes[bay];
    const travel=route.length*(smooth((time-5)/9)-smooth((time-19)/8));
    const [x,y,z,yaw]=routePose(route,travel);
    draw(liftMesh,transform(liftCenter[0],y,liftCenter[1]));
-   const standby=pickupBays[1-bay];
-   draw(payloadMesh,fleetPose(standby[0],deckLevel+.88*vehicleScale,standby[1]-1.66*vehicleScale));
    const pose=rollingBot(x,y,z,yaw,travel);
    const pull=smooth((time-3)/2);
    const drop=smooth((time-14)/2);
@@ -1998,7 +2046,7 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
    }
    return [x,y+.43,z];
  }
- let galleryOpen=false;
+ let galleryOpen=false,place="overview";
  const loadingPosition=[deliveryStart[0],deckLevel+.43,deliveryStart[2]];
  let leadCourier=[...loadingPosition],following=false,deliveryClock=0;
  const orb=new Geometry();
@@ -2006,7 +2054,7 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
  const orbMesh=upload(orb);
  const overview={target:[27,4,-8],distance:76,yaw:-1.23,pitch:.49};
  let camera={...overview,target:[...overview.target]},destination=null,vp=identity(),drag=null,motion=0;
- const flight=createFlightControls(canvas,{onManual:()=>{onManual();destination=null;following=false;},onChange:onFlightChange,onStats,onSelect,spawn:[43,1.85,3.0],bounds:[[-121,122],[.28,49],[-75,70]]});
+ const flight=createFlightControls(canvas,{canOccupy:([x,y,z])=>galleryOpen || !solids.some(([a,b,c,d,e,f])=>x>a-.07&&x<b+.07&&y>c-.07&&y<d+.07&&z>e-.07&&z<f+.07),onManual:()=>{onManual();destination=null;following=false;},onChange:onFlightChange,onStats,onSelect,spawn:[43,1.85,3.0],bounds:[[-121,122],[.28,49],[-75,70]]});
  const resize=()=>{
   const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.6);
   const width=Math.min(gpu.maxDimension,Math.max(1,Math.round(r.width*d)));
@@ -2049,12 +2097,13 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
  }
  function visit(key){
   if(!Object.hasOwn(views,key))return false;
+  place=key;
   flight.stop();
   galleryOpen=key==='gallery'||key==='battery';
   following=key==='bots';
   if(following)deliveryClock=motion;
   destination={...views[key],target:[...views[key].target]};
-  if(reduced){camera=destination;destination=null;}
+  if(reduced || galleryOpen){camera=destination;destination=null;}
   return true;
  }
  function render(state,dt){flight.update(dt);motion+=reduced?0:dt;
@@ -2068,7 +2117,8 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
   const cp=Math.cos(camera.pitch);
   const eye=flight.active?flight.eye:[camera.target[0]+Math.sin(camera.yaw)*camera.distance*cp,camera.target[1]+Math.sin(camera.pitch)*camera.distance,camera.target[2]+Math.cos(camera.yaw)*camera.distance*cp];
   vp=multiply(perspective(.65,canvas.width/canvas.height,.15,540),lookAt(eye,flight.active?flight.target:camera.target));
-  gpu.begin(vp,[Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35],sky,staticMesh);
+  gpu.begin(vp,[Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35],sky,galleryOpen?roomMesh:staticMesh);
+  if(galleryOpen){light=Math.max(day,.82);draw(roomMesh);}else{
   draw(staticMesh);
   if(!galleryOpen)draw(coverMesh);
   light=Math.max(day,.22);draw(windowMesh);light=day;
@@ -2079,8 +2129,15 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
     draw(hubMesh,transform(x,h+.15,z+.75));
   }
   leadCourier=courier(reduced?0:(following?motion-deliveryClock:motion+4));
-  const staging=2.35*(smooth((motion%18-2)/4)-smooth((motion%18-10)/4));
-  rollingBot(21.5,deckLevel,-35.1-staging,Math.PI,staging);
+  // The second courier unloads the north van and stages its pack at the rooftop rack.
+  const t=motion%22,out=smooth((t-3)/6)-smooth((t-14)/6);
+  const [bx,bz]=pickupBays[1],z=bz+4*out;
+  const bot=rollingBot(bx,deckLevel,z,0,4*out);
+  draw(forkMesh,multiply(bot,transform(0,.72,-.82)));
+  const load=smooth(t/3),release=smooth((t-9)/2);
+  const parked=t>=11;
+  draw(payloadMesh,fleetPose(bx+.64*release,deckLevel+.88*vehicleScale,
+    parked?bz+4-.42*vehicleScale:z-(1.66-1.24*load)*vehicleScale));
   for(let i=0;i<trafficLanes.length;i++){
     const {line,offset,heading}=trafficLanes[i];
     for(let j=0;j<6;j++){
@@ -2094,6 +2151,7 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
   }
   const shuttleX=((motion*1.9+59)%98)-60;
   draw(shuttleMesh,transform(shuttleX,.12,shuttleX*.02+.72,Math.PI/2));
+  }
   if(galleryOpen){
     for(let i=0;i<Math.round(state.soc*10);i++)draw(gaugeMesh,transform(17.57,1.68,-46.8+i*.135));
     const flow=state.charge-state.discharge;
@@ -2111,7 +2169,14 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
   }
   gpu.end();
  }
- return{render,visit,toggleFlight:flight.toggle,get camera(){return flight.active?{target:flight.eye,yaw:flight.yaw}:camera;},destroy(){orbitEvents.abort();flight.destroy();ro.disconnect();gpu.destroy();}};
+ return{render,visit,toggleFlight(){
+   if(flight.active)return flight.stop();
+   const v=destination||camera, t=v.target,cp=Math.cos(v.pitch);
+   let eye=[t[0]+Math.sin(v.yaw)*v.distance*cp,t[1]+Math.sin(v.pitch)*v.distance,t[2]+Math.cos(v.yaw)*v.distance*cp];
+   if(galleryOpen)eye=[14.2,1.25,t[2]];
+   if(place==="solar"||place==="bots")eye=[24,deckLevel+.55,-36.4];
+   flight.toggle({eye,target:t,pace:galleryOpen?.17:.65,bounds:galleryOpen?[[12.8,17.16],[.25,2.45],[-48,-37.7]]:undefined});
+ },get camera(){return flight.active?{target:flight.eye,yaw:flight.yaw}:camera;},destroy(){orbitEvents.abort();flight.destroy();ro.disconnect();gpu.destroy();}};
 }
 
 const $=s=>document.querySelector(s),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;

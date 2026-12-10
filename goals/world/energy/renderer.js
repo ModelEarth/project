@@ -41,7 +41,7 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
  const draw=(mesh,model=baseModel)=>gpu.draw(mesh,model,light);
  const world=new Geometry(),windows=new Geometry();
  const box=(...v)=>world.box(...v),cyl=(...v)=>world.cylinder(...v);
- addTechSquare(world,windows);
+ const solids=addTechSquare(world,windows);
  function pack(g, x, y, z, scale) {
    const part=(dx,dy,dz,w,h,d,color,glow=0)=>g.box(x+dx*scale,y+dy*scale,z+dz*scale,w*scale,h*scale,d*scale,color,glow);
    part(0,.55,0,1.9,1.1,1.04,'#e8cc78',.17);
@@ -62,12 +62,16 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
  const cover=new Geometry();
  cover.box(17.48,1.8,-43,.26,3.4,9,'#929891');
  const coverMesh=upload(cover);
- box(17.8,.04,-43,1.1,.16,9,'#69757a');
- box(18.1,1.2,-46.2,.65,2.1,2.05,'#526d71');
- box(17.76,1.6,-46.2,.06,.78,.82,'#6a9aa1',.5);
- box(17.71,1.05,-44.4,.12,.14,2.8,'#dc9b44',.72);
- box(17.7,1.65,-41.6,.10,.14,6.1,'#8ed077',.66);
- for(const z of [-40,-38.6])pack(world,18.3,.24,z,.74);
+ const room=new Geometry();
+ room.box(16,.0,-43,7,.15,12,"#69757a");
+ room.box(19.35,1.32,-43,.18,2.64,11,"#526471");
+ room.box(17.8,.04,-43,1.1,.16,9,'#69757a');
+ room.box(18.1,1.2,-46.2,.65,2.1,2.05,'#526d71');
+ room.box(17.76,1.6,-46.2,.06,.78,.82,'#6a9aa1',.5);
+ room.box(17.71,1.05,-44.4,.12,.14,2.8,'#dc9b44',.72);
+ room.box(17.7,1.65,-41.6,.10,.14,6.1,'#8ed077',.66);
+ for(const z of [-40,-38.6])pack(room,18.3,.24,z,.74);
+ const roomMesh=upload(room);
  const gauge=new Geometry();
  gauge.box(0,0,0,.06,.12,.13,'#a9ef6d',1);
  const gaugeMesh=upload(gauge);
@@ -83,6 +87,7 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
  box(46,.98,-6,1.9,.17,1,'#9db1b0');
  // The receiving shelf meets the payload at the end of the route.
  box(34.18,crossingLevel+.15,-24.36,.91,.30,.52,'#526667');
+ box(22.44,deckLevel+.15,-42.17,.83,.30,.60,"#536768");
  const staticMesh=upload(world),windowMesh=upload(windows);
  const blade=new Geometry();blade.quad([-.10,.27,0],[.24,.27,0],[.36,4,0],[.09,4.7,0],'#d6e1d5');blade.quad([.09,4.7,-.08],[.36,4,-.08],[.24,.27,-.08],[-.10,.27,-.08],'#afc3b9');const bladeMesh=upload(blade);
  const hub=new Geometry();hub.cylinder(0,0,0,.5,.35,'#edf2dd',.4,10);const hubMesh=upload(hub);
@@ -160,12 +165,10 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
  }
  function courier(elapsed){
    const cycle=Math.floor(elapsed/30),time=elapsed%30;
-   const bay=cycle%pickupBays.length,route=routes[bay];
+   const bay=0,route=routes[bay];
    const travel=route.length*(smooth((time-5)/9)-smooth((time-19)/8));
    const [x,y,z,yaw]=routePose(route,travel);
    draw(liftMesh,transform(liftCenter[0],y,liftCenter[1]));
-   const standby=pickupBays[1-bay];
-   draw(payloadMesh,fleetPose(standby[0],deckLevel+.88*vehicleScale,standby[1]-1.66*vehicleScale));
    const pose=rollingBot(x,y,z,yaw,travel);
    const pull=smooth((time-3)/2);
    const drop=smooth((time-14)/2);
@@ -179,7 +182,7 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
    }
    return [x,y+.43,z];
  }
- let galleryOpen=false;
+ let galleryOpen=false,place="overview";
  const loadingPosition=[deliveryStart[0],deckLevel+.43,deliveryStart[2]];
  let leadCourier=[...loadingPosition],following=false,deliveryClock=0;
  const orb=new Geometry();
@@ -187,7 +190,7 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
  const orbMesh=upload(orb);
  const overview={target:[27,4,-8],distance:76,yaw:-1.23,pitch:.49};
  let camera={...overview,target:[...overview.target]},destination=null,vp=identity(),drag=null,motion=0;
- const flight=createFlightControls(canvas,{onManual:()=>{onManual();destination=null;following=false;},onChange:onFlightChange,onStats,onSelect,spawn:[43,1.85,3.0],bounds:[[-121,122],[.28,49],[-75,70]]});
+ const flight=createFlightControls(canvas,{canOccupy:([x,y,z])=>galleryOpen || !solids.some(([a,b,c,d,e,f])=>x>a-.07&&x<b+.07&&y>c-.07&&y<d+.07&&z>e-.07&&z<f+.07),onManual:()=>{onManual();destination=null;following=false;},onChange:onFlightChange,onStats,onSelect,spawn:[43,1.85,3.0],bounds:[[-121,122],[.28,49],[-75,70]]});
  const resize=()=>{
   const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.6);
   const width=Math.min(gpu.maxDimension,Math.max(1,Math.round(r.width*d)));
@@ -230,12 +233,13 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
  }
  function visit(key){
   if(!Object.hasOwn(views,key))return false;
+  place=key;
   flight.stop();
   galleryOpen=key==='gallery'||key==='battery';
   following=key==='bots';
   if(following)deliveryClock=motion;
   destination={...views[key],target:[...views[key].target]};
-  if(reduced){camera=destination;destination=null;}
+  if(reduced || galleryOpen){camera=destination;destination=null;}
   return true;
  }
  function render(state,dt){flight.update(dt);motion+=reduced?0:dt;
@@ -249,7 +253,8 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
   const cp=Math.cos(camera.pitch);
   const eye=flight.active?flight.eye:[camera.target[0]+Math.sin(camera.yaw)*camera.distance*cp,camera.target[1]+Math.sin(camera.pitch)*camera.distance,camera.target[2]+Math.cos(camera.yaw)*camera.distance*cp];
   vp=multiply(perspective(.65,canvas.width/canvas.height,.15,540),lookAt(eye,flight.active?flight.target:camera.target));
-  gpu.begin(vp,[Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35],sky,staticMesh);
+  gpu.begin(vp,[Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35],sky,galleryOpen?roomMesh:staticMesh);
+  if(galleryOpen){light=Math.max(day,.82);draw(roomMesh);}else{
   draw(staticMesh);
   if(!galleryOpen)draw(coverMesh);
   light=Math.max(day,.22);draw(windowMesh);light=day;
@@ -260,8 +265,15 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
     draw(hubMesh,transform(x,h+.15,z+.75));
   }
   leadCourier=courier(reduced?0:(following?motion-deliveryClock:motion+4));
-  const staging=2.35*(smooth((motion%18-2)/4)-smooth((motion%18-10)/4));
-  rollingBot(21.5,deckLevel,-35.1-staging,Math.PI,staging);
+  // The second courier unloads the north van and stages its pack at the rooftop rack.
+  const t=motion%22,out=smooth((t-3)/6)-smooth((t-14)/6);
+  const [bx,bz]=pickupBays[1],z=bz+4*out;
+  const bot=rollingBot(bx,deckLevel,z,0,4*out);
+  draw(forkMesh,multiply(bot,transform(0,.72,-.82)));
+  const load=smooth(t/3),release=smooth((t-9)/2);
+  const parked=t>=11;
+  draw(payloadMesh,fleetPose(bx+.64*release,deckLevel+.88*vehicleScale,
+    parked?bz+4-.42*vehicleScale:z-(1.66-1.24*load)*vehicleScale));
   for(let i=0;i<trafficLanes.length;i++){
     const {line,offset,heading}=trafficLanes[i];
     for(let j=0;j<6;j++){
@@ -275,6 +287,7 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
   }
   const shuttleX=((motion*1.9+59)%98)-60;
   draw(shuttleMesh,transform(shuttleX,.12,shuttleX*.02+.72,Math.PI/2));
+  }
   if(galleryOpen){
     for(let i=0;i<Math.round(state.soc*10);i++)draw(gaugeMesh,transform(17.57,1.68,-46.8+i*.135));
     const flow=state.charge-state.discharge;
@@ -292,5 +305,12 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
   }
   gpu.end();
  }
- return{render,visit,toggleFlight:flight.toggle,get camera(){return flight.active?{target:flight.eye,yaw:flight.yaw}:camera;},destroy(){orbitEvents.abort();flight.destroy();ro.disconnect();gpu.destroy();}};
+ return{render,visit,toggleFlight(){
+   if(flight.active)return flight.stop();
+   const v=destination||camera, t=v.target,cp=Math.cos(v.pitch);
+   let eye=[t[0]+Math.sin(v.yaw)*v.distance*cp,t[1]+Math.sin(v.pitch)*v.distance,t[2]+Math.cos(v.yaw)*v.distance*cp];
+   if(galleryOpen)eye=[14.2,1.25,t[2]];
+   if(place==="solar"||place==="bots")eye=[24,deckLevel+.55,-36.4];
+   flight.toggle({eye,target:t,pace:galleryOpen?.17:.65,bounds:galleryOpen?[[12.8,17.16],[.25,2.45],[-48,-37.7]]:undefined});
+ },get camera(){return flight.active?{target:flight.eye,yaw:flight.yaw}:camera;},destroy(){orbitEvents.abort();flight.destroy();ro.disconnect();gpu.destroy();}};
 }

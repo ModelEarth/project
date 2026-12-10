@@ -30,9 +30,33 @@ export function highwayX(line, z) {
   return x1 + (x2-x1)*t;
 }
 
+// Clip the paved surface, including shoulders, against the same extent as the aerial.
+export const mapHalfWidth=128, mapHalfDepth=82;
+export function clipToMap(polygon) {
+  for(const [axis,limit,sign] of [[0,-mapHalfWidth,-1],[0,mapHalfWidth,1],[2,-mapHalfDepth,-1],[2,mapHalfDepth,1]]) {
+    const input=polygon;
+    polygon=[];
+    for(let i=0;i<input.length;i++) {
+      const a=input[(i+input.length-1)%input.length], b=input[i];
+      const insideA=(a[axis]-limit)*sign<=0, insideB=(b[axis]-limit)*sign<=0;
+      if(insideA!==insideB) {
+        const t=(limit-a[axis])/(b[axis]-a[axis]);
+        polygon.push(a.map((v,j)=>j===axis?limit:v+t*(b[j]-v)));
+      }
+      if(insideB)polygon.push(b);
+    }
+  }
+  return polygon;
+}
+
 export function addTechSquare(world, lights) {
   const pavement='#98968b', asphalt='#323e47', lawn='#607e4d', brick='#936357';
-  const box=(...args)=>world.box(...args);
+  const garageSolids=[];
+  let recordGarage=false;
+  function box(x,y,z,w,h,d,...finish) {
+    world.box(x,y,z,w,h,d,...finish);
+    if(recordGarage)garageSolids.push([x-w/2,x+w/2,y-h/2,y+h/2,z-d/2,z+d/2]);
+  }
   const glow=(...args)=>lights.box(...args);
   const cyl=(...args)=>world.cylinder(...args);
   function ribbon(line, width, y, color, offset=0) {
@@ -42,7 +66,8 @@ export function addTechSquare(world, lights) {
       if(!length)continue;
       const dx=-(z2-z1)/length, dz=(x2-x1)/length;
       const edge=(x,z,side)=>[x+dx*(offset+side*width/2),y,z+dz*(offset+side*width/2)];
-      world.quad(edge(x1,z1,1),edge(x2,z2,1),edge(x2,z2,-1),edge(x1,z1,-1),color);
+      const paved=clipToMap([edge(x1,z1,1),edge(x2,z2,1),edge(x2,z2,-1),edge(x1,z1,-1)]);
+      for(let j=2;j<paved.length;j++)world.triangle(paved[0],paved[j-1],paved[j],color);
     }
   }
   function tree(x,z,y=0,size=1) {
@@ -94,8 +119,8 @@ export function addTechSquare(world, lights) {
   }
 
   // Ground and retaining walls follow the edges of the two mapped carriageways.
-  const roadStations = [...new Set([-82,82,...[...atlantaLines.westCarriageway,...atlantaLines.eastCarriageway].map(p=>p[1]).filter(z=>Math.abs(z)<82)])].sort((a,b)=>a-b);
-  for(const [lanes,side,outer] of [[atlantaLines.westCarriageway,-1,-128],[atlantaLines.eastCarriageway,1,129]]){
+  const roadStations = [...new Set([-mapHalfDepth,mapHalfDepth,...[...atlantaLines.westCarriageway,...atlantaLines.eastCarriageway].map(p=>p[1]).filter(z=>Math.abs(z)<mapHalfDepth)])].sort((a,b)=>a-b);
+  for(const [lanes,side,outer] of [[atlantaLines.westCarriageway,-1,-mapHalfWidth],[atlantaLines.eastCarriageway,1,mapHalfWidth]]){
     const line=roadStations.map(z=>[highwayX(lanes,z),z]);
     const edge=line.map(([x,z])=>[x+4.12*side,z]);
     for(let i=1;i<edge.length;i++){
@@ -214,6 +239,7 @@ export function addTechSquare(world, lights) {
     world.quad([96-span,y,1],[96-span+.05,y,1],[96+span,y+.52,1],[96+span-.05,y+.52,1],'#a39990');
   }
   // Centergy's open-sided parking structure and roof-level solar tarps.
+  recordGarage=true;
   const [x0,z0,x1,z1]=deckBounds;
   const deckX=(x0+x1)/2,deckZ=(z0+z1)/2;
   for(let level=3;level<=8;level++) {
@@ -229,6 +255,7 @@ export function addTechSquare(world, lights) {
   }
   for(const x of [x0+.2,x1-.2])for(let z=z0+.4;z<z1;z+=3.1)box(x,deckLevel/2,z,.33,deckLevel,.33,'#b9b4a4');
   for(const z of [-46,-39,-34]) {
+    garageSolids.push([19,30,deckLevel+1.27,deckLevel+1.55,z-2.1,z+2.1]);
     for(const x of [19,30])for(const side of [-1,1])cyl(x,deckLevel,z+side*2.05,.065,1.55,'#879b9a',.05,7);
     function tarp(u,v,dy=0) { return [24.5+u*5.5,deckLevel+1.36+.10*u*v+.09*u*u+dy,z+v*2.1]; }
     for(let i=0;i<12;i++)for(let j=0;j<5;j++) {
@@ -329,4 +356,5 @@ export function addTechSquare(world, lights) {
       railing([a[0]+ox,a[1]+oz],[b[0]+ox,b[1]+oz],crossingLevel,crossingLevel);
     }
   }
+  return garageSolids;
 }

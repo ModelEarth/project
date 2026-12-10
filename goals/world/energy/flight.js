@@ -3,7 +3,7 @@ const viewpoints = ['solar', 'bridge', 'campus', 'walkway', 'bots', 'grid'];
 const clampFlight = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export function createFlightControls(canvas, {onManual, onChange, onStats, onSelect, spawn = [0, 2.2, 11],
-  bounds = [[-33, 33], [-4.8, 28], [-28, 30]]}) {
+  canOccupy = () => true, bounds = [[-33, 33], [-4.8, 28], [-28, 30]]}) {
   const events = new AbortController();
   const listen = (target, name, handler) => target.addEventListener(name, handler, {signal: events.signal});
   const keys = new Set();
@@ -11,6 +11,7 @@ export function createFlightControls(canvas, {onManual, onChange, onStats, onSel
   const eye = [...spawn];
   const target = [eye[0], eye[1], eye[2]-1];
   let yaw = 0, pitch = 0, active = false, locked = false, stats = false;
+  let activeBounds=bounds, pace=1;
   let elapsed = 0, frames = 0;
 
   function stop() {
@@ -19,11 +20,21 @@ export function createFlightControls(canvas, {onManual, onChange, onStats, onSel
     keys.clear();
     touches.clear();
     if (document.pointerLockElement === canvas) document.exitPointerLock();
+    stats=false;
+    onStats('');
     onChange(false);
   }
 
-  function toggle() {
+  function toggle(entry) {
     if (active) return stop();
+    activeBounds=entry?.bounds ?? bounds;
+    pace=entry?.pace ?? 1;
+    if(entry){
+      eye.splice(0,3,...entry.eye);
+      const [dx,dy,dz]=entry.target.map((v,i)=>v-eye[i]);
+      yaw=Math.atan2(dx,-dz);
+      pitch=Math.atan2(dy,Math.hypot(dx,dz));
+    }
     active = true;
     onManual();
     onChange(true);
@@ -43,9 +54,15 @@ export function createFlightControls(canvas, {onManual, onChange, onStats, onSel
 
   function move(forward, right, up) {
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
-    eye[0] = clampFlight(eye[0] + forward * sin + right * cos, ...bounds[0]);
-    eye[1] = clampFlight(eye[1] + up, ...bounds[1]);
-    eye[2] = clampFlight(eye[2] - forward * cos + right * sin, ...bounds[2]);
+    const delta=[forward*sin+right*cos,up,-forward*cos+right*sin];
+    // Substeps prevent a long frame or touch swipe from tunneling through a thin deck.
+    const steps=Math.max(1,Math.ceil(Math.hypot(...delta)/.12));
+    for(let step=0;step<steps;step++)for(let axis=0;axis<3;axis++) {
+      if(!delta[axis])continue;
+      const previous=eye[axis];
+      eye[axis]=clampFlight(previous+delta[axis]/steps,...activeBounds[axis]);
+      if(!canOccupy(eye))eye[axis]=previous;
+    }
   }
 
   listen(document, 'pointerlockchange', () => {
@@ -92,7 +109,7 @@ export function createFlightControls(canvas, {onManual, onChange, onStats, onSel
     point[0] = event.clientX;
     point[1] = event.clientY;
     if (touches.size === 1) look(dx, dy);
-    else if (touches.size === 2) move(-dy * .018, dx * .018, 0);
+    else if (touches.size === 2) move(clampFlight(-dy,-100,100)*.018*pace, clampFlight(dx,-100,100)*.018*pace, 0);
   });
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     listen(canvas, event, pointer => touches.delete(pointer.pointerId));
@@ -115,7 +132,7 @@ export function createFlightControls(canvas, {onManual, onChange, onStats, onSel
       const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
       const right = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
       const up = Number(keys.has('KeyE')) - Number(keys.has('KeyQ'));
-      const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 16 : 7) * dt;
+      const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 16 : 7) * dt * pace;
       const step = speed / Math.max(1, Math.hypot(forward, right, up));
       if (forward || right || up) move(forward * step, right * step, up * step);
       const horizontal = Math.cos(pitch);
