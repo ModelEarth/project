@@ -371,7 +371,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
             <label class="gap"><input type="checkbox" name="holidayAll" id="holidayAll">As a festival of lights</label>
           </div>
         </div>
-        <label class="tog"><span>Start with small mockups<small>Review designs before full render.</small></span><span class="sw"><input type="checkbox" name="mockups" id="mockupsChk" checked><i></i></span></label>
+        <label class="tog"><span>Start with small mockups<small>Review designs before full render. Mockups come first and can take 30 minutes or more. The full render after your pick often takes several hours.</small></span><span class="sw"><input type="checkbox" name="mockups" id="mockupsChk" checked><i></i></span></label>
         <label class="field"><span>Project / output folder name</span><input type="text" name="folder" value="georgia-snow-globe" maxlength="60"></label>
       </div>
     </aside>
@@ -562,6 +562,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
   <div class="grid">
     <div class="main card">
+      <p class="note" style="padding-bottom:10px">Timing: the mockups are the first stop and can take 30 minutes or more. After you pick, the full render with critic rounds often runs for several hours, and longer on a computer without a GPU.</p>
       <div class="filters">
         <label class="field grow"><span>Mockups explore</span>
           <select name="mockFocus"><option value="layout" selected>General layout</option><option value="light">Lighting and mood</option><option value="camera">Camera paths</option></select>
@@ -704,6 +705,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <span class="stat" id="diffCount"></span>
         <button class="btn sm" type="button" id="copyFull" style="margin-left:auto">Copy</button>
       </div>
+      <p class="note" style="padding-bottom:10px">Pasting this into claude.ai? It runs in a cloud sandbox without a GPU, so renders are slow and the frame times are not real. With Environment check on (Config), the prompt asks Claude to report this and wait for your go-ahead. Running Claude Code on your own computer (section 08) is faster.</p>
       <div id="v-output" hidden>
         <p class="note vnote">The prompt before any selections, from the default settings. Highlighted lines are the ones your selections change.</p>
         <div class="lines vlines" id="o-default"></div>
@@ -721,6 +723,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
     <aside class="side card">
       <h3>Include sections</h3>
       <div class="checks">
+        <label><input type="checkbox" name="envCheck" checked>Environment check<span class="hint">For pasting into claude.ai</span></label>
         <label><input type="checkbox" name="inc" value="scene" checked>Scene spec</label>
         <label><input type="checkbox" name="inc" value="georgia" checked>Location</label>
         <label><input type="checkbox" name="inc" value="globe" checked>Snow globe</label>
@@ -1465,11 +1468,22 @@ T.light = v => {
   return out.join('\n\n');
 };
 
+// Shown first, so a cloud session (such as claude.ai) reports its limits before starting a long build.
+T.env = v => `## Before you start: environment check
+Do this before any other work, and keep it short. Tell me where you are running, then wait for my go-ahead:
+- Is there a real GPU with WebGPU, or only software rendering (for example SwiftShader, llvmpipe or no adapter)?
+- Are there network blocks, time limits or session limits that could stop a long build?
+- A rough time estimate here for the ${v.mockups ? 'mockups and for the ' : ''}full build with ${rounds(v)} critic round${rounds(v) > 1 ? 's' : ''}.
+If this is a cloud sandbox without a real GPU, say so plainly and list the advantages of running on my own computer with Claude Code instead: GPU renders that make each critic round much faster, real frame-time numbers for the performance targets, no blocked sites, and files saved straight to my project folders. Then ask whether to continue here or stop so I can run it locally.
+Skip this check when you are running in Claude Code on my own computer, for example through the DreamStudio bridge.`;
+// The bridge runs Claude Code locally, so it never needs the environment check.
+const stripEnv = s => s.replace(/(#+ *)?Before you start: environment check\n[\s\S]*?through the DreamStudio bridge\.\n*/, '');
 T.mockups = v => {
   if (!v.mockups) return '(Mockups are off. Turn on "Start with small mockups" in Generate.)';
   const focus = { layout: 'the general layout', light: 'the lighting and mood', camera: 'the camera paths and viewpoints' }[v.mockFocus];
   const isGlobe = v.item.includes('snowglobe');
   return `## Mockups first
+Mockups are the first thing you deliver. Do only the minimum setup they need: no full-scene detail, critic rounds, benchmarks or size work until ${v.mockStop ? 'I pick' : 'they are done'}. Aim to have them ready within about 30 minutes. If they will take longer, tell me why before you continue.
 Before the full build, make a collection of ${v.mockCount} small mockups (${v.mockSize}) that explore ${focus}${isGlobe ? ' of the Snow Globe: how the landscape sits on the globe floor, the base style, and the path the camera takes into the dome' : ' of ' + buildName(v)}.
 - Each mockup is a tiny, flat-shaded procedural WebGPU render that uses the same code path as the final build, at under 15 KB each.
 - Vary one big decision per mockup (arrangement, scale, focal point, color balance) and label each one with what it tests.
@@ -1580,7 +1594,9 @@ T.deliver = v => {
 
 function fullPrompt(v) {
   const inc = new Set(v.inc);
-  const parts = [`# Build: ${buildName(v)}`, T.generate(v).split('\n').slice(1).join('\n')];
+  const parts = [`# Build: ${buildName(v)}`];
+  if (v.envCheck) parts.push(T.env(v));
+  parts.push(T.generate(v).split('\n').slice(1).join('\n'));
   const blend = v.theme.length > 1 && (BLEND[[...v.theme].sort().join('+')] || `Blend the ${v.theme.map(t => THEME_NAMES[t]).join(', ')} themes into one coherent ${themeTitle(v.theme).toLowerCase()} setting, giving each theme a clear presence.`);
   if (blend) parts.push(`## Theme: ${themeTitle(v.theme)}\n${blend}`);
   if (inc.has('scene')) parts.push(T.scene(v));
@@ -1888,7 +1904,7 @@ $('#sendClaude').onclick = () => {
   const v = read();
   log.textContent = 'Sending to Claude Code...\n';
   $('#mockPick').hidden = true;
-  streamBuild('/api/build', { method: 'POST', body: JSON.stringify({ prompt: $('#full').value, config: v, folder: v.folder, model: v.ccModel, permissionMode: v.ccPerm }) }, v.folder);
+  streamBuild('/api/build', { method: 'POST', body: JSON.stringify({ prompt: stripEnv($('#full').value), config: v, folder: v.folder, model: v.ccModel, permissionMode: v.ccPerm }) }, v.folder);
 };
 $('#stopClaude').onclick = async () => {
   try { await fetch(bridgeBase() + '/api/stop', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Scene-Builder': '1' }, body: JSON.stringify({ folder: activeFolder || read().folder }) }); } catch {}
