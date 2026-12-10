@@ -56,6 +56,7 @@ nav.chips::-webkit-scrollbar{display:none}
 .hero{padding:40px 0 30px;border-bottom:1px solid var(--line)}
 .hero h1{font:700 clamp(36px,5.2vw,66px)/.98 var(--display);letter-spacing:-.045em}
 .herorow{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;flex-wrap:wrap}
+h1 em{font-style:normal}
 .modes{display:flex;gap:26px;flex-wrap:wrap;padding-right:20px}
 .modes label{display:flex;align-items:center;gap:10px;font:600 18px var(--display);cursor:pointer;white-space:nowrap}
 .modes input{appearance:none;-webkit-appearance:none;flex:none;width:18px;height:18px;margin:0;border-radius:50%;border:1.5px solid var(--text);display:grid;place-items:center;cursor:pointer}
@@ -201,16 +202,28 @@ hr.sep{display:none}
 .ln.code{font:13px/1.6 var(--mono);white-space:pre-wrap}
 .ln.c{color:var(--dim)}
 .ln.chg{color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);padding-left:14px}
-#o-default{border-top:1px solid var(--line2);max-height:720px}
+.vnote{padding:0 0 10px}
+.vlines{border-top:1px solid var(--line2);max-height:720px}
 select.small{width:auto;padding:5px 34px 5px 14px;font-size:13px;background-position:calc(100% - 19px) 55%,calc(100% - 14px) 55%}
 .viewsw{display:inline-flex;gap:2px;padding:4px;border-radius:var(--pill);background:var(--track)}
 .viewsw button{appearance:none;border:0;background:transparent;color:var(--text);font:600 15px var(--display);padding:7px 18px;border-radius:var(--pill);cursor:pointer}
 .viewsw button.on{background:var(--on);color:var(--onText)}
+#mockNote{width:100%;resize:vertical;min-height:76px;background:var(--track);color:var(--text);border:0;border-radius:16px;padding:12px 18px;font:500 14.5px/1.5 var(--display);outline:none}
+#mockNote:focus{box-shadow:0 0 0 1px var(--accent)}
 textarea.full{width:100%;min-height:560px;resize:vertical;background:transparent;color:var(--text);border:0;border-top:1px solid var(--line2);border-bottom:1px solid var(--line);padding:16px 0;font:13.5px/1.65 var(--mono);outline:none}
 textarea.full:focus{border-top-color:var(--accent)}
 .stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px}
 .stat{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .stat b{color:var(--text)}
+.mockgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.mock{position:relative;display:flex;flex-direction:column;gap:8px;padding:8px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.mock input{position:absolute;opacity:0;pointer-events:none}
+.mock img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#0c0d10}
+.mock b{font:600 14px var(--display)}
+.mock small{color:var(--dim);font-size:12.5px}
+.mock.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.mock .ord{position:absolute;top:14px;left:14px;display:none;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font:600 12px var(--mono)}
+.mock.on .ord{display:grid}
 .log{font:12.5px/1.55 var(--mono);border-top:1px solid var(--line2);border-bottom:1px solid var(--line);padding:14px 0;min-height:120px;max-height:320px;overflow:auto;white-space:pre-wrap;color:var(--muted)}
 
 /* Brief: a row of figures divided by hairlines */
@@ -249,7 +262,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
 <form id="f" autocomplete="off" onsubmit="return false">
 
 <section class="hero">
-  <div class="herorow"><h1>Dream<span>Studio</span></h1><div class="modes" role="radiogroup" aria-label="What to make"><label><input type="radio" name="mode" value="scene" checked>Build Scene</label><label><input type="radio" name="mode" value="asset">Add Asset</label></div></div>
+  <div class="herorow"><h1><em id="brandWord">Dream</em><span>Studio</span></h1><div class="modes" role="radiogroup" aria-label="What to make"><label><input type="radio" name="mode" value="scene" checked>Build Scene</label><label><input type="radio" name="mode" value="asset">Add Asset</label></div></div>
   <p>Pick one or more themes, choose a scene or asset, tune the settings, and the text panels on the left update as you go. The shared technical spec lives in its own section and applies to every build. Copy or download the finished prompt, or send it to Claude Code on this computer.</p>
 </section>
 
@@ -274,7 +287,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       <div class="filters">
         <div class="field grow"><span>Choose a scene or asset to generate</span>
           <div class="checks hol" id="itemList">
-            <label><input type="checkbox" name="item" value="snowglobe" checked>Georgia Snow Globe World</label>
+            <label><input type="checkbox" name="item" value="snowglobe" checked>Snow Globe World</label>
             <label><input type="checkbox" name="item" value="tree">Decorated Christmas Tree with Presents</label>
             <label><input type="checkbox" name="item" value="kwanzaa">Kwanzaa Family Gathering</label>
             <label><input type="checkbox" name="item" value="reflective">World Citizen Reflective</label>
@@ -292,6 +305,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
           <div class="seg">
             <label><input type="checkbox" name="light" value="night" checked>Night scene</label>
             <label><input type="checkbox" name="light" value="day">Day scene</label>
+            <label><input type="checkbox" name="mist">Mist</label>
           </div>
         </div>
         <div class="field"><span class="lab">Seasons</span>
@@ -300,6 +314,20 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
             <label><input type="checkbox" name="season" value="summer">Summer</label>
             <label><input type="checkbox" name="season" value="autumn">Autumn</label>
             <label><input type="checkbox" name="season" value="winter" checked>Winter</label>
+          </div>
+        </div>
+      </div>
+      <div class="filters">
+        <div class="field grow" id="cityField"><span>City Features</span>
+          <div class="checks hol">
+            <label><input type="checkbox" name="city" value="solar" checked>Solar canopies and tarps placed over cars in parking lots</label>
+            <label><input type="checkbox" name="city" value="batteries" checked>Batteries moved by animal-like bots to office datacenters</label>
+            <label><input type="checkbox" name="city" value="ev">Curbside charging posts for cars and bots</label>
+            <label><input type="checkbox" name="city" value="greenroofs">Green roofs and rooftop gardens</label>
+            <label><input type="checkbox" name="city" value="wind">Small rooftop wind turbines</label>
+            <label><input type="checkbox" name="city" value="bike">Protected bike and scooter lanes</label>
+            <label><input type="checkbox" name="city" value="rain">Street trees and rain gardens</label>
+            <label><input type="checkbox" name="city" value="lights">Smart streetlights</label>
           </div>
         </div>
       </div>
@@ -341,17 +369,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
             <label class="gap"><input type="checkbox" name="holidayAll" id="holidayAll">As a festival of lights</label>
           </div>
         </div>
-        <div class="field" id="cityField"><span>City Features</span>
-          <div class="checks hol">
-            <label><input type="checkbox" name="city" value="solar" checked>Solar tarps placed over car parking lots</label>
-            <label><input type="checkbox" name="city" value="batteries" checked>Batteries moved by animal-like bots to office datacenters</label>
-          </div>
-        </div>
-        <label class="tog"><span>Start with small mockups<small>Default for the snow globe and other assets</small></span><span class="sw"><input type="checkbox" name="mockups" id="mockupsChk" checked><i></i></span></label>
-        <label class="tog" id="miniRow"><span>Place the mini snow globe<small>A small globe inside this scene</small></span><span class="sw"><input type="checkbox" name="miniGlobe" checked><i></i></span></label>
-        <label class="field" id="miniWhere"><span>Mini globe placement</span>
-          <select name="miniPlace"><option value="hero">Hero pedestal near the first viewpoint</option><option value="window">Window sill or mantel</option><option value="table">Table centerpiece</option><option value="hidden">Hidden easter egg</option></select>
-        </label>
+        <label class="tog"><span>Start with small mockups<small>Review designs before full render.</small></span><span class="sw"><input type="checkbox" name="mockups" id="mockupsChk" checked><i></i></span></label>
         <label class="field"><span>Project / output folder name</span><input type="text" name="folder" value="georgia-snow-globe" maxlength="60"></label>
       </div>
     </aside>
@@ -429,7 +447,11 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         </label>
         <div class="field"><span class="lab">Regions</span>
           <div class="seg">
+            <label><input type="checkbox" name="ga" value="okefenokee" checked>Okefenokee</label>
+            <label><input type="checkbox" name="ga" value="cumberland" checked>Cumberland Island</label>
             <label><input type="checkbox" name="ga" value="savannah" checked>Savannah coast</label>
+            <label><input type="checkbox" name="ga" value="augusta" checked>Augusta</label>
+            <label><input type="checkbox" name="ga" value="madison" checked>Madison</label>
             <label><input type="checkbox" name="ga" value="macon" checked>Macon music</label>
             <label><input type="checkbox" name="ga" value="atlanta" checked>Atlanta nights</label>
             <label><input type="checkbox" name="ga" value="mountains" checked>Georgia Mountains</label>
@@ -452,7 +474,6 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       <h3>More destinations</h3>
       <div class="seg" style="margin-bottom:14px">
         <label><input type="checkbox" name="gaX" value="driftwood">Driftwood Beach</label>
-        <label><input type="checkbox" name="gaX" value="okefenokee">Okefenokee Swamp</label>
         <label><input type="checkbox" name="gaX" value="peach">Peach orchards</label>
         <label><input type="checkbox" name="gaX" value="canyon">Providence Canyon</label>
         <label><input type="checkbox" name="gaX" value="amicalola" checked>Amicalola Falls</label>
@@ -490,35 +511,11 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <label class="tog"><span>Dreamy blur effect<small>Optional depth-of-field bokeh on the flakes</small></span><span class="sw"><input type="checkbox" name="blur" checked><i></i></span></label>
         <div class="duo"><label class="field"><span>Snow density <span class="rangeval" data-for="snowDensity"></span></span><input type="range" name="snowDensity" min="10" max="100" value="55" step="5"></label>
         <label class="field"><span>Blur strength <span class="rangeval" data-for="blurAmt"></span></span><input type="range" name="blurAmt" min="0" max="100" value="40" step="5"></label></div>
-        <label class="field"><span>Base style</span><select name="globeBase"><option value="walnut" selected>Turned walnut with a brass band</option><option value="marble">Georgia white marble</option><option value="pine">Hand-carved Georgia pine</option></select></label>
+        <label class="field"><span>Base style</span><select name="globeBase"><option value="walnut" selected>Turned walnut with a brass band</option><option value="marble">White marble</option><option value="pine">Hand-carved Georgia pine</option></select></label>
         <hr class="sep">
-        <label class="tog"><span>Generate the mini globe<small>Separate file, made after the full scene</small></span><span class="sw"><input type="checkbox" name="miniBuild" checked><i></i></span></label>
-        <div class="duo"><label class="field"><span>Mini size limit <span class="rangeval" data-for="miniRatio"></span></span><input type="range" name="miniRatio" min="3" max="10" value="10"></label>
-        <label class="field"><span>Mini supersampling <span class="rangeval" data-for="miniSS"></span></span><input type="range" name="miniSS" min="1" max="4" value="2"></label></div>
-      </div>
-    </aside>
-  </div>
-</section>
-
-<!-- 4b. MINI SNOW GLOBE (shown when the mini globe is placed in a whole scene) -->
-<section class="pair" id="s-mini" data-title="Mini globe" data-view="main">
-  <div class="phead"><span class="num">04</span><h2>Mini snow globe</h2><span class="tag">Shown when the mini globe is placed</span></div>
-  <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
-  <div class="grid">
-    <div class="main card">
-      <div class="filters">
-        <label class="field grow"><span>Reveal</span>
-          <select name="miniReveal"><option value="glow" selected>Glows and swirls as the viewer approaches</option><option value="sparkle">Sparkle and chime when found</option><option value="spotlight">Spotlight at the first viewpoint</option></select>
-        </label>
-      </div>
-      <div class="out"><button class="btn sm copy" type="button" data-copy="o-mini">Copy</button><div class="lines" id="o-mini"></div></div>
-    </div>
-    <aside class="side card">
-      <h3>Mini globe attributes</h3>
-      <div class="rows">
-        <label class="field"><span>Height in the scene (cm) <span class="rangeval" data-for="miniCm"></span></span><input type="range" name="miniCm" min="10" max="60" step="5" value="25"></label>
-        <label class="tog"><span>Snow falling inside<small>Off fills it with sunshine</small></span><span class="sw"><input type="checkbox" name="miniSnow" checked><i></i></span></label>
-        <label class="tog"><span>Viewer can enter it<small>Fly through the glass into the tiny world</small></span><span class="sw"><input type="checkbox" name="miniEnter" checked><i></i></span></label>
+        <label class="tog"><span>Also create the snow-globe asset<small>Separate file other scenes can add later</small></span><span class="sw"><input type="checkbox" name="miniBuild" checked><i></i></span></label>
+        <div class="duo"><label class="field"><span>Asset size limit <span class="rangeval" data-for="miniRatio"></span></span><input type="range" name="miniRatio" min="3" max="10" value="10"></label>
+        <label class="field"><span>Asset supersampling <span class="rangeval" data-for="miniSS"></span></span><input type="range" name="miniSS" min="1" max="4" value="2"></label></div>
       </div>
     </aside>
   </div>
@@ -605,7 +602,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
     <aside class="side card">
       <h3>Iterations</h3>
       <div class="rows">
-        <div class="duo"><label class="field"><span>Repeats, % of original <span class="rangeval" data-for="repeatPct"></span></span><input type="range" name="repeatPct" min="0" max="100" step="10" value="20"></label>
+        <div class="duo"><label class="field"><span>Repeats, % of original <span class="rangeval" data-for="repeatPct"></span></span><input type="range" name="repeatPct" min="0" max="100" step="10" value="30"></label>
         <label class="field"><span>Original critic rounds</span><input type="number" name="origRounds" min="1" max="20" value="6"></label></div>
         <p class="note" id="iterNote"></p>
         <hr class="sep">
@@ -640,7 +637,16 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <button class="btn sm ghost" type="button" id="stopClaude" disabled>Stop</button>
         <a class="btn sm ghost" id="openBuild" href="#" target="_blank" rel="noopener" hidden>Open result</a>
       </div>
-      <div class="log" id="claudeLog">To use this, run the bridge once: save bridge.mjs next to this index.html, run "node bridge.mjs", then open http://localhost:8787. Claude Code CLI must be installed and signed in.</div>
+      <div class="log" id="claudeLog">To use this, save bridge.mjs in your builder folder next to this index.html and run "node bridge.mjs". Then open http://localhost:8787, or this page on your own localhost site with the bridge address set to http://localhost:8787. Claude Code CLI must be installed and signed in.</div>
+      <div id="mockPick" hidden>
+        <h3 style="margin-top:18px">Pick mockups</h3>
+        <p class="note">Pick one or more. With several, the first one you pick sets the layout and the others add what they explore. The numbers show your order. Once one is picked, you can describe any changes or additions.</p>
+        <div class="mockgrid" id="mockGrid"></div>
+        <div class="filters" style="margin-top:12px">
+          <label class="field grow" id="changesField" hidden><span>Describe Changes</span><textarea id="mockNote" rows="3" maxlength="4000" placeholder="Describe any additions or changes for the full render, e.g. add a lantern-lit footbridge over the stream and make the evening sky warmer"></textarea></label>
+          <button class="btn sm primary" type="button" id="buildFromMock" disabled>Build full render from selected</button>
+        </div>
+      </div>
       <h3 style="margin-top:16px">Or run it yourself</h3>
       <div class="out"><button class="btn sm copy" type="button" data-copy="o-cli">Copy</button><div class="lines" id="o-cli"></div></div>
     </div>
@@ -650,9 +656,9 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <label class="tog"><span>Enable Claude Code<small>Off keeps this page fully offline</small></span><span class="sw"><input type="checkbox" name="ccOn" id="ccOn"><i></i></span></label>
         <label class="field"><span>Bridge address</span><input type="url" name="ccUrl" value="http://localhost:8787"></label>
         <label class="field"><span>Model</span><select name="ccModel"><option value="" selected>Claude Code default</option><option value="opus">Opus</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option></select></label>
-        <label class="field"><span>Permissions</span><select name="ccPerm"><option value="acceptEdits" selected>Accept file edits</option><option value="plan">Plan only, no changes</option><option value="default">Ask each time</option></select></label>
+        <label class="field"><span>Permissions</span><select name="ccPerm"><option value="acceptEdits" selected>Accept file edits</option><option value="plan">Plan only, no changes</option></select></label>
         <button class="btn sm" type="button" id="dlBridge">Download bridge.mjs</button>
-        <p class="note">The bridge only listens on this computer and only accepts requests from this page. Builds are written to <b>builds/&lt;folder&gt;</b> next to bridge.mjs.</p>
+        <p class="note">The bridge only listens on this computer and only accepts pages on localhost or *.localhost. Builds are written to <b>builder/&lt;folder&gt;</b>, and Claude Code can read the other scenes in <b>goals/world</b>. Builds may run node, npx and npm. A build keeps running if you close this page.</p>
       </div>
     </aside>
   </div>
@@ -675,14 +681,20 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <label class="field"><span>Format</span><select name="fmt" class="small"><option value="md" selected>Markdown</option><option value="plain">Plain text</option></select></label>
       </div>
       <div class="filters">
-        <div class="viewsw" id="viewSw"><button type="button" data-v="output" class="on">Output</button><button type="button" data-v="custom">Customized</button></div>
+        <div class="viewsw" id="viewSw"><button type="button" data-v="output">Unconfigured</button><button type="button" data-v="sel" class="on">Selections</button><button type="button" data-v="custom">Customized</button></div>
         <span class="stat" id="diffCount"></span>
         <button class="btn sm" type="button" id="copyFull" style="margin-left:auto">Copy</button>
       </div>
-      <div id="v-output">
-        <div class="lines" id="o-default"></div>
+      <div id="v-output" hidden>
+        <p class="note vnote">The prompt before any selections, from the default settings. Highlighted lines are the ones your selections change.</p>
+        <div class="lines vlines" id="o-default"></div>
+      </div>
+      <div id="v-sel">
+        <p class="note vnote">The prompt built from your selections, without your text edits. Highlighted lines differ from Unconfigured.</p>
+        <div class="lines vlines" id="o-sel"></div>
       </div>
       <div id="v-custom" hidden>
+        <p class="note vnote">Edit the text in any section here. Send to Claude uses this version. Changing a selection rebuilds it from Selections.</p>
         <textarea class="full" id="full" spellcheck="false"></textarea>
         <div class="stats" id="stats"></div>
       </div>
@@ -709,93 +721,274 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
 </div>
 <div class="toast" id="toast"></div>
 
-<script type="text/plain" id="bridge-src">// bridge.mjs: connects the Scene & Asset Builder page to the Claude Code CLI on this computer.
-// Usage: put this file next to index.html, run "node bridge.mjs", then open http://localhost:8787
+<script type="text/plain" id="bridge-src">// bridge.mjs: connects the DreamStudio page to the Claude Code CLI on this computer.
+// Usage: put this file next to index.html (in your "builder" folder) and run "node bridge.mjs".
+// Then open http://localhost:8787, or open the page from your own local site (http://localhost/...,
+// http://anything.localhost/...) with the page's Bridge address set to http://localhost:8787.
 // Needs Node 18+ and Claude Code CLI ("claude") installed and signed in.
+//
+// Settings (optional environment variables):
+//   OUT_DIR        where builds are written. Default: this folder if it is named "builder", otherwise ../builder
+//   WORLD_DIR      other scenes Claude Code may read and reuse. Default: ../goals/world
+//   ALLOWED_TOOLS  commands a build may run without asking, separated by commas. Default: node, npx and npm
+//   PORT           default 8787
+//   CLAUDE_BIN     path to the claude command. Default: claude
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, mkdir, writeFile, stat, readdir } from 'node:fs/promises';
+import { existsSync, createWriteStream, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
-const BUILDS = path.join(HERE, 'builds');
+const OUT = path.resolve(process.env.OUT_DIR || (path.basename(HERE) === 'builder' ? HERE : path.join(HERE, '..', 'builder')));
+const WORLD = path.resolve(process.env.WORLD_DIR || path.join(HERE, '..', 'goals', 'world'));
+const TOOLS = (process.env.ALLOWED_TOOLS || 'Bash(node *),Bash(npx *),Bash(npm *)').split(',').map(s => s.trim()).filter(Boolean);
 const CLAUDE = process.env.CLAUDE_BIN || 'claude';
 const WIN = process.platform === 'win32';
-const ALLOWED = new Set(['http://localhost:' + PORT, 'http://127.0.0.1:' + PORT]);
-const MODES = new Set(['acceptEdits', 'plan', 'default']);
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.md': 'text/markdown; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8' };
+const MAX_BODY = 10 * 1024 * 1024;
+const MODES = new Set(['acceptEdits', 'plan']);
+// Only local names: localhost, anything.localhost, 127.0.0.1 and [::1], on any port.
+const LOCAL = /^(localhost|([a-z0-9-]+\.)+localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+const originOk = o => { try { const u = new URL(o); return /^https?:$/.test(u.protocol) && LOCAL.test(u.host); } catch { return false; } };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.log': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
+const jobs = new Map(); // folder name -> { child, log, listeners, done }
 
 function send(res, code, body, type = 'application/json') {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 }
 function run(args, opts) {
-  const a = WIN ? args.map(x => (/[\s"]/.test(x) ? '"' + x.replace(/"/g, '') + '"' : x)) : args;
+  const a = WIN ? args.map(x => (/[\s"()*]/.test(x) ? '"' + x.replace(/"/g, '') + '"' : x)) : args;
   return spawn(CLAUDE, a, { ...opts, shell: WIN });
 }
+function stopJob(job) {
+  if (!job || job.done || !job.child.pid) return;
+  if (WIN) spawn('taskkill', ['/pid', String(job.child.pid), '/T', '/F']); // also stops what Claude Code started
+  else job.child.kill('SIGTERM');
+}
+
+// Turn Claude Code's stream-json events into short readable lines.
+const firstLine = c => (Array.isArray(c) ? c.map(x => x.text || '').join(' ') : String(c ?? '')).trim().split('\n')[0].slice(0, 160);
+function hint(i = {}) {
+  if (i.command) return ': ' + String(i.command).slice(0, 140);
+  if (i.file_path) return ': ' + path.basename(String(i.file_path));
+  if (i.description) return ': ' + String(i.description).slice(0, 100);
+  if (i.pattern) return ': ' + String(i.pattern).slice(0, 80);
+  return '';
+}
+function fmt(ev) {
+  if (ev.type === 'system' && ev.subtype === 'init') return `[claude] started${ev.model ? ' · ' + ev.model : ''}\n`;
+  if (ev.type === 'assistant') return (ev.message?.content || []).map(c => c.type === 'text' && c.text.trim() ? c.text.trim() + '\n' : c.type === 'tool_use' ? `→ ${c.name}${hint(c.input)}\n` : '').join('');
+  if (ev.type === 'user') return (ev.message?.content || []).filter(c => c.type === 'tool_result' && c.is_error).map(c => `  ✗ ${firstLine(c.content)}\n`).join('');
+  if (ev.type === 'result') {
+    const min = ev.duration_ms ? ` in ${Math.max(1, Math.round(ev.duration_ms / 60000))} min` : '';
+    const cost = typeof ev.total_cost_usd === 'number' ? ` · $${ev.total_cost_usd.toFixed(2)}` : '';
+    return `\n[claude] ${ev.subtype === 'success' ? 'done' : ev.subtype}${min}${cost}\n`;
+  }
+  return '';
+}
+
+// Starts Claude Code in the build folder. A follow-up (after mockups are picked) resumes the same session.
+function startJob(name, dir, stdinText, job, followUp = null) {
+  const worldOk = existsSync(WORLD);
+  const instruction = followUp ? followUp.instruction : 'Build what prompt.md describes, in this folder. The same text is on stdin and the form settings are in config.json.' +
+    (worldOk ? ` Other finished scenes are in ${WORLD}: read them for ideas and reusable modules, but do not change anything there.` : '');
+  const args = ['-p', instruction, '--output-format', 'stream-json', '--verbose',
+    '--permission-mode', MODES.has(job.permissionMode) ? job.permissionMode : 'acceptEdits'];
+  if (followUp) args.push(...(followUp.session ? ['--resume', followUp.session] : ['--continue']));
+  if (/^[a-z0-9.-]+$/i.test(job.model || '')) args.push('--model', job.model);
+  if (TOOLS.length) args.push('--allowedTools', ...TOOLS);
+  if (worldOk) args.push('--add-dir', WORLD);
+
+  const flags = followUp ? 'a' : 'w';
+  const file = createWriteStream(path.join(dir, 'build.log'), { flags });
+  const raw = createWriteStream(path.join(dir, 'build.jsonl'), { flags });
+  const state = { log: [], listeners: new Set(), done: false, child: null };
+  let lineStart = true;
+  const stamp = t => t.split(/(?<=\n)/).map(part => { const s = lineStart && part.trim() ? `[${clock()}] ${part}` : part; lineStart = part.endsWith('\n'); return s; }).join('');
+  const out = t => { if (!t) return; t = stamp(t); state.log.push(t); file.write(t); for (const r of state.listeners) r.write(t); };
+  const started = Date.now();
+  const phase = followUp ? 'final' : job.config && job.config.mockups && job.config.mockStop ? 'preview' : 'build';
+  jobs.set(name, state);
+  out(`${followUp ? '\n' : ''}[bridge] folder: ${dir}\n[bridge] ${worldOk ? 'can read: ' + WORLD : 'no world folder found at ' + WORLD}\n[bridge] claude ${args.slice(2).join(' ')}\n${followUp ? '[bridge] ' + instruction + '\n' : ''}\n`);
+
+  const child = state.child = run(args, { cwd: dir });
+  let buf = '';
+  child.stdout.on('data', d => {
+    buf += d;
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      raw.write(line + '\n');
+      let ev = null;
+      try { ev = JSON.parse(line); } catch { out(line + '\n'); continue; }
+      // Remember the session so a follow-up can resume it.
+      if (ev.type === 'system' && ev.subtype === 'init' && ev.session_id) writeFile(path.join(dir, 'session.txt'), String(ev.session_id)).catch(() => {});
+      out(fmt(ev));
+    }
+  });
+  child.stderr.on('data', d => out(String(d)));
+  child.stdin.on('error', () => {});
+  child.stdin.end(stdinText);
+  const finish = msg => {
+    if (state.done) return;
+    if (buf.trim()) { try { out(fmt(JSON.parse(buf))); } catch { out(buf + '\n'); } }
+    out(msg);
+    // Total time for this run, and for the preview and final runs together.
+    const ms = Date.now() - started;
+    const label = { preview: 'Preview (mockups) run', final: 'Final render run', build: 'Build' }[phase];
+    out(`[bridge] ${label} took ${duration(ms)}\n`);
+    let times = {};
+    try { times = JSON.parse(readFileSync(path.join(dir, 'timing.json'), 'utf8')); } catch {}
+    if (phase !== 'final') times = {};
+    times[phase] = ms;
+    try { writeFileSync(path.join(dir, 'timing.json'), JSON.stringify(times, null, 2)); } catch {}
+    if (phase === 'final' && times.preview) out(`[bridge] Total: preview ${duration(times.preview)} + final ${duration(ms)} = ${duration(times.preview + ms)}\n`);
+    state.done = true;
+    for (const r of state.listeners) r.end();
+    state.listeners.clear(); file.end(); raw.end();
+  };
+  child.on('error', e => finish('\n[bridge] could not start Claude Code: ' + e.message + '\n'));
+  child.on('close', (code, signal) => finish(signal || code === null ? '\n[bridge] Build stopped.\n' : '\n[bridge] Claude Code finished with code ' + code + '\n'));
+  return state;
+}
+function follow(res, state, name) {
+  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Build-Path': '/builds/' + name + '/' });
+  res.write(state.log.join(''));
+  if (state.done) return res.end();
+  state.listeners.add(res);
+  res.on('close', () => state.listeners.delete(res)); // closing the page no longer stops the build
+}
+async function readBody(req) {
+  const chunks = []; let size = 0;
+  for await (const c of req) { size += c.length; if (size > MAX_BODY) return null; chunks.push(c); }
+  return Buffer.concat(chunks).toString('utf8');
+}
+// Log times: each line starts with the local clock time, and every run ends with how long it took.
+const clock = () => new Date().toTimeString().slice(0, 8);
+function duration(ms) {
+  const t = Math.round(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = t % 60;
+  return h ? `${h} h ${m} min` : m ? `${m} min ${sec} s` : `${sec} s`;
+}
+const folderName = s => String(s || 'scene').replace(/[^a-z0-9_-]/gi, '-').slice(0, 60) || 'scene';
 
 http.createServer(async (req, res) => {
   try {
+    // Refuse any Host that is not local, which blocks DNS-rebinding pages from reading this server.
+    if (!LOCAL.test(req.headers.host || '')) return send(res, 403, { error: 'host not allowed' });
     const url = new URL(req.url, 'http://localhost:' + PORT);
     const p = decodeURIComponent(url.pathname);
+    // Local pages (localhost, *.localhost, any port) may also read build files such as mockups/mockups.json.
+    if (req.headers.origin && originOk(req.headers.origin) && p.startsWith('/builds/')) {
+      res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+      res.setHeader('Vary', 'Origin');
+    }
 
     if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
       return send(res, 200, await readFile(path.join(HERE, 'index.html')), TYPES['.html']);
     }
     if (req.method === 'GET' && p.startsWith('/builds/')) {
-      const file = path.resolve(HERE, '.' + p);
-      if (!file.startsWith(BUILDS + path.sep)) return send(res, 403, { error: 'forbidden' });
+      const file = path.resolve(OUT, '.' + p.slice('/builds'.length));
+      if (!file.startsWith(OUT + path.sep)) return send(res, 403, { error: 'forbidden' });
       const f = p.endsWith('/') ? path.join(file, 'index.html') : file;
       try { return send(res, 200, await readFile(f), TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream'); }
       catch { return send(res, 404, { error: 'not found' }); }
     }
     if (p.startsWith('/api/')) {
-      // Only this page may call the API: same origin plus a custom header (forces a CORS preflight we never approve).
+      // Pages on local names may call the API. Others are refused, and the custom header forces a CORS preflight.
       const origin = req.headers.origin;
-      if (origin && !ALLOWED.has(origin)) return send(res, 403, { error: 'origin not allowed' });
+      if (origin && !originOk(origin)) return send(res, 403, { error: 'origin not allowed' });
+      if (origin) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Expose-Headers', 'X-Build-Path');
+      }
+      if (req.method === 'OPTIONS') {
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Scene-Builder');
+        res.setHeader('Access-Control-Max-Age', '600');
+        if (req.headers['access-control-request-private-network']) res.setHeader('Access-Control-Allow-Private-Network', 'true');
+        res.writeHead(204); return res.end();
+      }
       if (req.headers['x-scene-builder'] !== '1') return send(res, 403, { error: 'missing header' });
     }
     if (req.method === 'GET' && p === '/api/health') {
       let out = '';
       const c = run(['--version'], {});
+      const reply = v => { if (!res.headersSent) send(res, 200, { ok: true, claude: v, out: OUT, world: existsSync(WORLD) ? WORLD : null, running: [...jobs].filter(([, j]) => !j.done).map(([n]) => n) }); };
       c.stdout.on('data', d => (out += d));
-      c.on('error', () => { if (!res.headersSent) send(res, 200, { ok: true, claude: null }); });
-      c.on('close', code => { if (!res.headersSent) send(res, 200, { ok: true, claude: code === 0 ? out.trim() : null }); });
+      c.on('error', () => reply(null));
+      c.on('close', code => reply(code === 0 ? out.trim() : null));
       return;
     }
-    if (req.method === 'POST' && p === '/api/build') {
-      let body = '';
-      for await (const chunk of req) { body += chunk; if (body.length > 2e6) return send(res, 413, { error: 'too large' }); }
+    if (req.method === 'GET' && p === '/api/attach') {
+      const name = folderName(url.searchParams.get('folder'));
+      const state = jobs.get(name);
+      if (state) return follow(res, state, name);
+      try { return send(res, 200, await readFile(path.join(OUT, name, 'build.log')), TYPES['.log']); }
+      catch { return send(res, 404, { error: 'no build log' }); }
+    }
+    if (req.method === 'POST' && p === '/api/stop') {
+      const body = await readBody(req);
+      let name = '';
+      try { name = folderName(JSON.parse(body || '{}').folder); } catch { return send(res, 400, { error: 'bad json' }); }
+      const state = jobs.get(name);
+      if (!state || state.done) return send(res, 404, { error: 'nothing running in ' + name });
+      stopJob(state);
+      return send(res, 200, { ok: true, stopping: name });
+    }
+    if (req.method === 'POST' && p === '/api/continue') {
+      // The viewer picked one or more mockups: resume the session and build the full render from them.
+      const body = await readBody(req);
+      if (body === null) return send(res, 413, { error: 'too large (10 MB limit)' });
       let job;
       try { job = JSON.parse(body); } catch { return send(res, 400, { error: 'bad json' }); }
-      const name = String(job.folder || 'scene').replace(/[^a-z0-9_-]/gi, '-').slice(0, 60) || 'scene';
-      const dir = path.join(BUILDS, name);
+      const name = folderName(job.folder), dir = path.join(OUT, name);
+      if (!existsSync(path.join(dir, 'prompt.md'))) return send(res, 404, { error: 'no build in ' + name });
+      if (jobs.get(name) && !jobs.get(name).done) return send(res, 409, { error: 'a build is already running in ' + name });
+      const ids = (Array.isArray(job.selected) ? job.selected : []).map(String).filter(s => /^[\w-]{1,20}$/.test(s)).slice(0, 12);
+      if (!ids.length) return send(res, 400, { error: 'pick at least one mockup' });
+      let note = String(job.note || '').slice(0, 4000).split(/[\r\n]+/).map(x => x.trim()).filter(Boolean).join('; ');
+      if (note && !/[.!?]$/.test(note)) note += '.';
+      const instruction = `The mockups are reviewed. Build the full version now from mockup ${ids[0]}` +
+        (ids.length > 1 ? `, keeping its layout, and bring in what mockups ${ids.slice(1).join(', ')} explore (see mockups/mockups.json)` : '') +
+        `.${note ? ' Also make these changes and additions from the review: ' + note : ''} Follow prompt.md for everything else.`;
+      let session = '';
+      try { session = (await readFile(path.join(dir, 'session.txt'), 'utf8')).trim(); } catch {}
+      if (!/^[\w-]{8,80}$/.test(session)) session = '';
+      await writeFile(path.join(dir, 'prompt-final.md'), '# Final render instruction\n\n' + instruction + '\n\nSelected mockups, in order: ' + ids.join(', ') + '\n' + (note ? '\n## Described changes\n\n' + String(job.note).slice(0, 4000).trim() + '\n' : ''));
+      return follow(res, startJob(name, dir, '', job, { instruction, session }), name);
+    }
+    if (req.method === 'POST' && p === '/api/build') {
+      const body = await readBody(req);
+      if (body === null) return send(res, 413, { error: 'too large (10 MB limit)' });
+      let job;
+      try { job = JSON.parse(body); } catch { return send(res, 400, { error: 'bad json' }); }
+      const name = folderName(job.folder);
+      if (jobs.get(name) && !jobs.get(name).done) return send(res, 409, { error: 'a build is already running in ' + name });
+      const dir = path.join(OUT, name);
+      // Never write into a folder that exists for another reason (only empty folders or earlier builds).
+      if (existsSync(dir) && (await stat(dir)).isDirectory() && !existsSync(path.join(dir, 'prompt.md'))) {
+        if ((await readdir(dir)).length) return send(res, 409, { error: name + ' already exists and is not a build folder. Choose another folder name.' });
+      }
       await mkdir(dir, { recursive: true });
       const prompt = String(job.prompt || '');
       await writeFile(path.join(dir, 'prompt.md'), prompt);
       await writeFile(path.join(dir, 'config.json'), JSON.stringify(job.config || {}, null, 2));
-      const args = ['-p', 'Build what prompt.md describes, in this folder. The same text is on stdin and the form settings are in config.json.',
-        '--permission-mode', MODES.has(job.permissionMode) ? job.permissionMode : 'acceptEdits'];
-      if (/^[a-z0-9.-]+$/i.test(job.model || '')) args.push('--model', job.model);
-      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Build-Path': '/builds/' + name + '/' });
-      res.write('[bridge] folder: ' + dir + '\n[bridge] claude ' + args.join(' ') + '\n\n');
-      const child = run(args, { cwd: dir });
-      child.stdin.on('error', () => {});
-      child.stdin.end(prompt);
-      child.stdout.on('data', d => res.write(d));
-      child.stderr.on('data', d => res.write(d));
-      child.on('error', e => { if (!res.writableEnded) res.end('\n[bridge] could not start Claude Code: ' + e.message + '\n'); });
-      child.on('close', code => { if (!res.writableEnded) res.end('\n[bridge] Claude Code finished with code ' + code + '\n'); });
-      res.on('close', () => { if (child.exitCode === null) child.kill(); });
-      return;
+      return follow(res, startJob(name, dir, prompt, job), name);
     }
     send(res, 404, { error: 'not found' });
   } catch (e) {
     if (!res.headersSent) send(res, 500, { error: String(e && e.message || e) });
   }
-}).listen(PORT, '127.0.0.1', () => console.log('Scene & Asset Builder: http://localhost:' + PORT));
+}).listen(PORT, '127.0.0.1', () => {
+  console.log('DreamStudio bridge: http://localhost:' + PORT);
+  console.log('Builds go to:   ' + OUT);
+  console.log('Scenes to read: ' + (existsSync(WORLD) ? WORLD : WORLD + ' (not found)'));
+});
 </script>
 
 <script>
@@ -808,7 +1001,7 @@ const KEY = 'sceneAssetBuilder.v1';
 
 /* ---------- Catalog ---------- */
 const ITEMS = {
-  snowglobe: { name: 'Georgia Snow Globe World', themes: ['holidays'], kind: 'asset', bots: ['caretakers'], folder: 'georgia-snow-globe' },
+  snowglobe: { name: 'Snow Globe World', themes: ['holidays'], kind: 'scene', bots: ['caretakers'], folder: 'snow-globe' },
   tree:      { name: 'Decorated Christmas Tree with Presents', themes: ['holidays'], kind: 'asset', bots: ['christmas'], folder: 'christmas-tree' },
   kwanzaa:   { name: 'Kwanzaa Family Gathering', themes: ['holidays'], kind: 'asset', bots: ['kwanzaa'], folder: 'kwanzaa-gathering' },
   hanukkah:  { name: 'Ancient Hanukkah World', themes: ['holidays', 'ancient'], kind: 'scene', bots: ['hanukkah'], folder: 'ancient-hanukkah' },
@@ -954,14 +1147,17 @@ const FINISH = {
   copper: 'copper with a blue-green verdigris patina and walnut trim'
 };
 const GA = {
+  okefenokee: 'Okefenokee Swamp (far southeast, near the Florida line): blackwater channels that mirror the sky, bald cypress trees with knees rising from the water, lily pads and golden-club blooms, floating peat prairies, and a gator-shaped canoe bot gliding along the water trails.',
+  cumberland: 'Cumberland Island (the southernmost barrier island): wild horse bots grazing among the dunes, a maritime forest of live oaks hung with Spanish moss, the stone ruins of the Dungeness mansion, and long, empty beaches.',
   savannah: 'Savannah coast: Southern magnolia trees with glossy leaves and big cream blooms, live oaks draped in Spanish moss, cobblestone riverfront streets, wrought-iron balconies around shaded garden squares, a tiered park fountain, and golden marsh grass where the land meets the tidal creeks.',
+  augusta: 'Augusta (on the Savannah River, east-central Georgia): a brick riverwalk along the Savannah River, the Augusta Canal with its towpath and old brick textile mill, and streets lined with blooming azaleas and dogwoods.',
+  madison: 'Madison (between Augusta and Atlanta): a small antebellum town of white-columned Greek Revival homes with deep porches, a courthouse on the town square, and quiet streets under old oaks and magnolias.',
   macon: 'Macon music scene: a Victorian downtown with a glowing theater marquee, warm music-hall windows, record-shop displays and murals of guitars. Animal bots play on a small stage: a raccoon bot on guitar, a bullfrog bot on bass and a songbird bot singing. In spring, the Yoshino cherry trees flood the streets with pink.',
   atlanta: 'Atlanta night life: a skyline of towers with lit crowns, tree-lined avenues glowing with taxi and streetcar light trails, a trail along an old rail line strung with lights and murals, a Ferris wheel turning above the park and rooftop terraces buzzing with light.',
   mountains: 'Georgia Mountains: folksy cabins with smoke curling from stone chimneys, quilt patterns hung on porch rails, apple orchards on the slopes, an alpine-style village and layered blue ridgelines fading into haze. A banjo-playing bear bot rocks on a porch.'
 };
 const GAX = {
   driftwood: 'Driftwood Beach: bleached, sculptural fallen trees on pale sand at the shoreline.',
-  okefenokee: 'Okefenokee Swamp: blackwater channels, cypress knees and lily pads, with a gator-shaped canoe bot.',
   peach: 'Peach orchards: neat rows of peach trees, blossoms in spring and fruit in summer.',
   canyon: 'Providence Canyon: layered pink, orange and purple soil walls.',
   amicalola: 'Amicalola Falls: a tall, ribboned waterfall cascading down the mountain region.',
@@ -1004,7 +1200,7 @@ function botFamilies(v) {
   hols(v).forEach(k => s.add({ carol: 'christmas', hanukkah: 'hanukkah', kwanzaa: 'kwanzaa', hajj: 'hajj', lunar: 'lunar' }[k]));
   return ['caretakers', 'christmas', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'].filter(b => s.has(b));
 }
-const lightNames = v => v.light.map(l => l === 'night' ? 'Night' : 'Day');
+const lightNames = v => [...v.light.map(l => l === 'night' ? 'Night' : 'Day'), ...(v.mist ? ['Mist'] : [])];
 
 /* ---------- Text builders ---------- */
 const T = {};
@@ -1021,7 +1217,7 @@ T.generate = v => {
     `Bots: ${botFamilies(v).map(b => ({ caretakers: 'animal caretakers', christmas: 'Christmas', hanukkah: 'Hanukkah', kwanzaa: 'Kwanzaa', hajj: 'Hajj helpers', lunar: 'Lunar New Year' })[b]).join(', ')}`,
     `Mockups first: ${v.mockups ? 'yes, ' + v.mockCount + ' small mockups' : 'no'}`,
   ];
-  if (it.kind === 'scene') lines.push(`Mini Georgia snow globe: ${v.miniGlobe ? $('select[name=miniPlace]').selectedOptions[0].text.toLowerCase() : 'not placed'}`);
+  if (v.item.includes('snowglobe')) lines.push(`Snow-globe asset: ${v.miniBuild ? 'yes, created after the scene so other scenes can add it later' : 'no'}`);
   lines.push(`Critic rounds: ${rounds(v)} (the original Heritage Grove prompt used up to ${v.origRounds})`);
   lines.push(`Output folder: ${v.folder}`);
   return lines.join('\n');
@@ -1042,8 +1238,8 @@ T.scene = v => {
   if (v.item.length > 1) out.push(`## Combined ${kd}s\nBuild ${list(pickNames(v))} together as ${kd === 'asset' ? 'a set of assets that share one style and can be placed side by side' : 'one connected world: each keeps its own area and look, and paths, sight lines or signals link them'}.`);
   for (const k of v.item) switch (k) {
     case 'snowglobe':
-      out.push(`## Georgia Snow Globe World (asset)
-A detailed snow globe world that gives a taste of Georgia. The full scene is built first. A small copy is then generated as a separate file so other scenes can place it. The globe, glass and weather are described under "Snow globe", and the landscape on its floor under "Location: Georgia".`);
+      out.push(`## Snow Globe World (whole scene)
+A detailed snow globe world that gives a taste of ${globePlace(v)}. The full scene is built first. A snow-globe asset is then generated as a separate file, so the globe can be added to other scenes later. The globe, glass and weather are described under "Snow globe", and the landscape on its floor under "Location".`);
       break;
     case 'tree': {
       const stage = { all: 'Presents appear in every stage of unwrapping: perfectly wrapped with crisp bows, ribbon loosened, paper half torn, a box open with tissue spilling out, and a gift fully revealed beside its crumpled paper.', early: 'Most presents are still perfectly wrapped, with one or two ribbons loosened and a single gift peeking out.', late: 'Most presents are opened: drifts of torn paper and curled ribbon, open boxes with tissue, revealed gifts, and one last wrapped box left.' }[v.unwrap];
@@ -1139,12 +1335,12 @@ World bounds: the edge stays hidden behind building lines, street trees and laye
 };
 
 T.georgia = v => {
-  const regions = v.ga.length ? v.ga : ['savannah', 'macon', 'atlanta', 'mountains'];
+  const regions = v.ga.length ? v.ga : ['okefenokee', 'cumberland', 'savannah', 'augusta', 'madison', 'macon', 'atlanta', 'mountains'];
   const layout = { geo: 'true to the map: the coast in the southeast, Macon in the middle, Atlanta to the north-west of center and the mountains along the north edge', ring: 'as a ring around a central rise, each region a slice that blends into the next', spiral: 'along a spiral path that climbs from the coast at sea level to the mountain summit' }[v.gaLayout];
   const out = [`## Location: Georgia
 A taste of Georgia that travels from the coast to the mountains. Arrange the regions ${layout}. Each region flows into the next without hard borders: magnolias give way to city lights, which give way to forested ridges.`];
   regions.forEach(r => out.push('- ' + GA[r]));
-  if (v.gaX.length) { out.push('Extra destinations:'); v.gaX.forEach(x => out.push('- ' + GAX[x])); }
+  if (v.gaX.length) { out.push('Extra destinations:'); v.gaX.filter(x => GAX[x]).forEach(x => out.push('- ' + GAX[x])); }
   if (v.gaFauna === 'yes') out.push('Local wildlife bots: a brown thrasher bot (the state bird), bobwhite quail bots in the fields, a gopher tortoise bot near the coast and a right whale bot breaching offshore.');
   if (v.gaMusic) out.push('Sound: near Macon, a procedural sound bed of blues and Southern rock riffs that fades with distance.');
   out.push('Seasonal flavor: magnolias stay evergreen in winter, and when snow falls it should feel like rare Georgia magic.');
@@ -1164,21 +1360,6 @@ Set the scene in Tech Square on 5th Street in Midtown Atlanta: modern glass and 
   out.push('Keep the geography true: Tech Square on 5th Street east of the highway, Georgia Tech to the west across the 75/85 green bridge.');
   return out.join('\n');
 };
-T.mini = v => {
-  const place = { hero: 'on a pedestal near the first viewpoint', window: 'on a window sill or mantel', table: 'as a table centerpiece', hidden: 'tucked away as an easter egg for the viewer to find' }[v.miniPlace];
-  const world = { georgia: 'a tiny Georgia, from Savannah magnolias and Macon music halls to Atlanta lights and the Georgia Mountains', atlanta: 'a tiny Georgia, from Savannah magnolias and Macon music halls to Atlanta lights and the Georgia Mountains', other: 'a tiny Georgia, from Savannah magnolias and Macon music halls to Atlanta lights and the Georgia Mountains' }[v.location === 'mediterranean' ? 'other' : v.location] || 'a tiny, quiet winter village';
-  const reveal = {
-    glow: 'Reveal: the globe rests quietly until the viewer comes near. Then it brightens softly from within and its snow begins to swirl, inviting a closer look.',
-    sparkle: 'Reveal: the globe stays easy to miss until the viewer is close. Then a ring of sparkles and a soft chime reveal it.',
-    spotlight: 'Reveal: a gentle spotlight picks out the globe at the first viewpoint, so it is the first thing the viewer notices.'
-  }[v.miniReveal];
-  const out = [`## Mini snow globe
-A small snow globe, about ${v.miniCm} cm tall, sits ${place} in this scene. Inside its glass is ${world}.`, reveal,
-    v.miniSnow ? 'Inside, gentle snow falls and settles. Shaking it (G key while near) stirs the flakes.' : 'Inside, warm sunshine fills the dome with light shafts and drifting golden motes.'];
-  if (v.miniEnter) out.push('Entering: flying into the glass passes through a refraction ripple, and the viewer arrives inside the tiny world at full scale. It renders at higher resolution than its small size suggests. Flying up through the dome, or Esc, returns to this scene.');
-  out.push('Build: inline the contents of snowglobe-georgia-mini.js so this scene stays one file. If that file does not exist yet, build a simplified mini globe within the same 1/10 size limit.');
-  return out.join('\n');
-};
 const locLabel = v => ({ georgia: 'Georgia', atlanta: 'Atlanta', mediterranean: 'Mediterranean' }[v.location] || (v.location === 'other' ? (v.locName.trim() || 'Other location') : 'None'));
 // The Hajj sites are only described when the scene is set in the region: the Mediterranean, or an Other location in the Middle East.
 const ME_PLACES = /\b(mecca|makkah|saudi|arabia|jeddah|medina|madinah|middle east|jordan|amman|israel|palestin\w*|jerusalem|lebanon|beirut|syria|damascus|iraq|baghdad|iran|tehran|kuwait|qatar|doha|bahrain|emirates|uae|dubai|abu dhabi|oman|muscat|yemen|egypt|cairo|turkey|t\u00fcrkiye|istanbul)\b/i;
@@ -1195,29 +1376,41 @@ Set the scene in ${n}. Use its real landmarks, landscape, architecture, plants a
 T.city = v => {
   if (!v.theme.includes('cities') || !v.city.length) return '';
   const out = ['## City features: clean energy'];
-  if (v.city.includes('solar')) out.push('Solar tarps (optional): lightweight solar-fabric canopies stretched on slim masts over car parking lots and the top of the parking deck, or draped directly over parked cars like fitted covers. They shade the cars while charging, ripple gently in the wind and show small charge lights at night.');
+  if (v.city.includes('solar')) out.push('Solar canopies and tarps (optional): lightweight solar canopies on slim masts over the cars in parking lots and on the top of the parking deck, and solar-fabric tarps draped directly over parked cars like fitted covers. They shade the cars while charging, ripple gently in the wind and show small charge lights at night.');
   if (v.city.includes('batteries')) {
-    out.push('Battery couriers: large battery packs are charged in the vehicles parked in the parking deck under the solar tarps, then carried out of the deck by wheeled delivery bots. The bots roll the packs along sidewalks and skybridges to office datacenters, slide them into the server racks and return with the empties. These delivery bots are the one exception to the no-large-wheels rule for bots.');
+    out.push('Battery couriers: large battery packs are charged in the vehicles parked in the parking deck (where some vehicles are under solar tarps), then carried out of the deck by wheeled delivery bots. The bots roll the packs along sidewalks and skybridges to office datacenters, slide them into the server racks and return with the empties. These delivery bots are the one exception to the no-large-wheels rule for bots.');
     out.push('Batteries: silver, flat rectangular packs 5 inches tall, 42 inches long and 19 inches wide, sized to slide into standard 19-inch server racks, with a brushed-aluminum finish, a recessed handle at each end and a small glowing charge bar.');
   }
+  const extra = {
+    ev: 'Curbside charging: slim charging posts along the curb with glowing status rings, where parked cars and the delivery bots top up.',
+    greenroofs: 'Green roofs: rooftop gardens with planter boxes, small trees, solar benches and pollinator beds, tended by caretaker bots.',
+    wind: 'Rooftop wind: small, quiet vertical-axis wind turbines spinning on the rooftops, catching the light as they turn.',
+    bike: 'Bike lanes: green-painted protected bike and scooter lanes with planters as dividers, and bike-share docks at the corners.',
+    rain: 'Rain gardens: street trees and planted rain gardens along the sidewalks that catch storm water, with stepping stones and small footbridges.',
+    lights: 'Smart streetlights: LED streetlights that brighten gently as bots or cars pass and dim when the street is quiet.'
+  };
+  Object.keys(extra).forEach(k => v.city.includes(k) && out.push(extra[k]));
   out.push('Energy bots: every energy-related bot has a friendly animal form, with rounded shapes, big expressive eyes and soft accent lights. Pack-mule and beaver bots carry the batteries, otter bots tug the solar tarps smooth, and a sleepy tortoise bot watches over the charging bays.');
   out.push('No exterior elevators: bots change levels only by ramps, stairs and elevators inside buildings.');
   if (v.location === 'atlanta') out.push('Tech Square: the bots ride the elevators inside the Centergy One Building, on the north side of the square, to reach the office datacenters.');
   return out.join('\n');
 };
+// The snow globe shows the page's location.
+const globePlace = v => v.location === 'none' ? 'a quiet winter village' : locLabel(v);
 T.globe = v => {
-  const base = { walnut: 'a turned walnut base with an engraved brass band reading "Georgia"', marble: 'a polished Georgia white marble base with a carved peach-blossom border', pine: 'a hand-carved Georgia pine base showing the outline of the state' }[v.globeBase];
+  const ga = v.location === 'georgia' || v.location === 'atlanta', named = v.location !== 'none';
+  const base = { walnut: `a turned walnut base with ${named ? `an engraved brass band reading "${locLabel(v)}"` : 'a plain brass band'}`, marble: ga ? 'a polished Georgia white marble base with a carved peach-blossom border' : 'a polished white marble base with a carved border', pine: `a hand-carved pine base ${named ? `showing the outline of ${locLabel(v)}` : 'with a carved snowflake'}` }[v.globeBase];
   const entry = { ripple: 'a refraction ripple as the camera passes through the glass', dolly: 'a smooth dolly in while the world scales up around the viewer', frost: 'a soft frost wipe that clears to reveal the inside' }[v.globeEntry];
   const out = [`## Snow globe
-A large glass snow globe on ${base}. The glass is a thin, clear shell with Fresnel reflections, subtle edge refraction and a faint chromatic shimmer. It shows the Georgia landscape (see Location) as a detailed miniature world on its floor.
+A large glass snow globe on ${base}. The glass is a thin, clear shell with Fresnel reflections, subtle edge refraction and a faint chromatic shimmer. It shows ${v.location === 'none' ? 'a quiet winter village' : 'the ' + locLabel(v) + ' landscape (see Location)'} as a detailed miniature world on its floor.
 Navigation: the camera starts outside and orbits the globe. Flying toward the glass lets the viewer enter the dome through ${entry}. Inside, the miniature becomes a full landscape to explore, and the curved glass sky stays faintly visible overhead.
 Weather: starts with ${v.globeWeather === 'snow' ? 'falling snow' : 'sunshine'}. Snow drifts down slowly at density ${v.snowDensity}%, swirling a little when the globe is shaken (G key) and settling on roofs and trees.${v.blur ? ` An optional dreamy blur (depth-of-field bokeh at ${v.blurAmt}% strength) softens out-of-focus flakes for tremendous beauty and tranquility. B toggles it.` : ''}${v.snowToggle ? '\nSunshine mode: the viewer can turn off the snow (N key). The snow clears and warm sunshine fills the globe, with light shafts, sparkling glass highlights and drifting golden motes.' : ''}`];
   if (v.miniBuild) {
-    out.push(`Mini globe (separate file, generated after the full scene is done and approved):
-- File: snowglobe-georgia-mini.js, an ES module that exports createSnowGlobe(device, format, options) and returns { update(dt), encode(pass, viewProj), setSnow(on), setSunshine(on), setBlur(on), dispose() }.
-- Size: no more than 1/${v.miniRatio} of the full scene (gzip). It keeps the glass, base, weather and the four region silhouettes with far fewer features (impostor towns, instanced trees, fewer particles).
+    out.push(`Snow-globe asset (separate file, generated after the full scene is done and approved, so the globe can be added to other scenes later):
+- File: snow-globe-asset.js, an ES module that exports createSnowGlobe(device, format, options) and returns { update(dt), encode(pass, viewProj), setSnow(on), setSunshine(on), setBlur(on), dispose() }.
+- Size: no more than 1/${v.miniRatio} of the full scene (gzip). It keeps the glass, base, weather and the landscape's main silhouettes with far fewer features (impostor towns, instanced trees, fewer particles).
 - Quality: renders at ${v.miniSS}x supersampling at small scale, so it stays crisp when the viewer moves close or enters it from a host scene.
-- Host scenes inline this file's contents so each host stays a single index.html.`);
+- A host scene that adds it later inlines this file's contents, so the host stays a single index.html.`);
   }
   return out.join('\n');
 };
@@ -1234,6 +1427,7 @@ No human figures anywhere. Every character is a bot with the features of an anim
 T.light = v => {
   const out = ['## Light and seasons'];
   v.light.forEach(l => out.push(LIGHT[l]));
+  if (v.mist) out.push('Mist: low, soft mist pools over water, fields and hollows, drawn with a cheap height-fog pass and kept light enough that the scene stays clear.' + (v.light.includes('day') ? ' By day it glows gold in the low sun and slowly lifts as the morning goes on.' : '') + (v.light.includes('night') ? ' At night it catches streetlights, windows and bot lights as soft halos.' : ''));
   if (v.light.length === 2) out.push('Both modes: include a day and night toggle (T key) with a smooth dusk transition.');
   const ss = v.season;
   ss.forEach(s => out.push(SEASONS[s]));
@@ -1248,11 +1442,12 @@ T.mockups = v => {
   const focus = { layout: 'the general layout', light: 'the lighting and mood', camera: 'the camera paths and viewpoints' }[v.mockFocus];
   const isGlobe = v.item.includes('snowglobe');
   return `## Mockups first
-Before the full build, make a collection of ${v.mockCount} small mockups (${v.mockSize}) that explore ${focus}${isGlobe ? ' of the Georgia Snow Globe: how the four regions sit on the globe floor, the base style, and the path the camera takes into the dome' : ' of ' + buildName(v)}.
+Before the full build, make a collection of ${v.mockCount} small mockups (${v.mockSize}) that explore ${focus}${isGlobe ? ' of the Snow Globe: how the landscape sits on the globe floor, the base style, and the path the camera takes into the dome' : ' of ' + buildName(v)}.
 - Each mockup is a tiny, flat-shaded procedural WebGPU render that uses the same code path as the final build, at under 15 KB each.
 - Vary one big decision per mockup (arrangement, scale, focal point, color balance) and label each one with what it tests.
 - Put them side by side on one page, mockups.html, with a short note under each.
-${v.mockStop ? '- Then STOP and wait for my review. Build the full version from the mockup I pick.' : '- Then pick the strongest mockup yourself, say why, and continue to the full build.'}`;
+- Also save each mockup as a PNG preview (about 640 x 360) in a mockups folder: mockups/mockup-1.png, mockups/mockup-2.png and so on. Write mockups/mockups.json as a list of { "id", "file", "title", "tests" } so the builder page can show the previews.
+${v.mockStop ? '- Then STOP and wait for my review. I will pick one or more mockups. With several, the first one I pick sets the layout and the others add what they explore.' : '- Then pick the strongest mockup yourself, say why, and continue to the full build.'}`;
 };
 
 T.tech = v => {
@@ -1299,19 +1494,21 @@ Sound
 ${snd}
 
 Verification
-- Visual critic: a fresh subagent each round that sees ONLY the pose renders and a fly-through strip. Iterate for up to ${r} round${r > 1 ? 's' : ''}. That is ${v.repeatPct}% of the original Heritage Grove limit of ${v.origRounds} rounds.
+- Visual critic: ${r} round${r > 1 ? 's' : ''}. Each round renders the poses and a fly-through strip, a fresh critic subagent reviews ONLY those images, and you make one pass of fixes from its review. ${r === 1 ? 'Round 1 reviews the first full render, and the fixed version is not reviewed again.' : `Round 1 reviews the first full render, and each later round reviews the version fixed in the round before. The version fixed after round ${r} is not reviewed again.`} That is ${v.repeatPct}% of the original Heritage Grove limit of ${v.origRounds} rounds.
 - Performance: GPU timestamp queries and a frame-time log from the scripted fly-through (average, p99, max), --bench --headed.
 - Speed-ups:
 ${sp.map(s => '  - ' + s).join('\n')}`;
 };
 
 // Sacred spaces stay free of figures, and the scene refuses placements inside them.
+// Sacred spaces guidance only when Pilgrimage to Mecca is checked (Winter Holidays theme).
+const sacredOn = v => v.theme.includes('holidays') && v.holiday.includes('hajj');
 T.sacred = v => {
   const out = ['## Sacred spaces',
     'Treat every sacred space in the scene (temple courts, shrines, sanctuaries, abbeys and holy sites) as a protected zone with a soft, invisible boundary.'];
   if (hols(v).includes('hajj') && hajjRegion(v)) out.push('Hajj: the mataf around the Kaaba, the Kaaba itself and the Jamarat walls in Mina stay free of all figures, bots and added assets. The circling of the Tawaf is shown only as rings of light.');
   out.push('Other sacred spaces keep only what the scene description puts there, such as lamp-tending bots, and nothing new may be added inside them.');
-  out.push('Placement guard: whenever the viewer places, drags or resizes an asset, bot or decoration (including the mini snow globe), check it against the protected zones. If it would land inside one, do not place it. Return it to its last allowed spot and show a short, polite notice, for example: "This is a sacred space, so nothing can be placed here. Try a spot along the paths outside it." The notice fades after a few seconds.');
+  out.push('Placement guard: whenever the viewer places, drags or resizes an asset, bot or decoration (including the snow-globe asset), check it against the protected zones. If it would land inside one, do not place it. Return it to its last allowed spot and show a short, polite notice, for example: "This is a sacred space, so nothing can be placed here. Try a spot along the paths outside it." The notice fades after a few seconds.');
   out.push('Assets inserted from code get the same check: the placement call returns that message instead of placing the asset.');
   out.push('Override: the notice also offers a small Place anyway button. Choosing it places the item where the viewer dropped it, and the choice applies only to that item. Overridden items get a faint outline in edit mode so they are easy to find, and Undo removes them. From code, the placement call accepts an allowSacred: true option that does the same.');
   return out.join('\n');
@@ -1320,11 +1517,11 @@ T.sacred = v => {
 T.deliver = v => {
   const it = pick(v);
   const out = ['## Done when', 'Visual, performance and advertised-control checks pass.', '', '## Deliver'];
-  if (v.mockups) out.push('1. mockups.html with the small mockups' + (v.mockStop ? ', then wait for my pick.' : '.'));
+  if (v.mockups) out.push('1. mockups.html with the small mockups, plus their PNG previews and mockups/mockups.json' + (v.mockStop ? ', then wait for my pick.' : '.'));
   const n = v.mockups ? 2 : 1;
   if (v.item.includes('snowglobe')) {
-    out.push(`${n}. index.html, the full Georgia Snow Globe World scene.`);
-    if (v.miniBuild) out.push(`${n + 1}. snowglobe-georgia-mini.js, the small insertable globe, generated after the full scene (no more than 1/${v.miniRatio} of its size), plus mini-demo.html that places it in a simple room.`);
+    out.push(`${n}. index.html, the full Snow Globe World scene.`);
+    if (v.miniBuild) out.push(`${n + 1}. snow-globe-asset.js, the snow-globe asset that other scenes can add later, generated after the full scene (no more than 1/${v.miniRatio} of its size), plus asset-demo.html that places it in a simple room.`);
   } else if (it.kind === 'asset') {
     out.push(`${n}. ${v.folder}.js, the insertable asset module, plus index.html that shows it in a simple room with a free camera.`);
   } else {
@@ -1345,14 +1542,13 @@ function fullPrompt(v) {
   else if (inc.has('georgia') && v.location === 'atlanta') parts.push(T.atlanta(v));
   else if (inc.has('georgia') && v.location === 'mediterranean') parts.push(T.mediterranean(v));
   else if (inc.has('georgia') && v.location === 'georgia' && v.item.includes('snowglobe')) parts.push(T.georgia(v));
-  else if (inc.has('georgia') && v.location === 'georgia') parts.push('## Location: Georgia\nAdd small Georgia touches where they fit: magnolias, peaches and Spanish moss.' + (kindOf(v) === 'scene' && v.miniGlobe ? ' The mini snow globe carries the full taste of Georgia.' : ''));
+  else if (inc.has('georgia') && v.location === 'georgia') parts.push('## Location: Georgia\nAdd small Georgia touches where they fit: magnolias, peaches and Spanish moss.');
   if (inc.has('scene') && T.city(v)) parts.push(T.city(v));
   if (inc.has('globe') && v.item.includes('snowglobe')) parts.push(T.globe(v));
-  if (inc.has('scene') && kindOf(v) === 'scene' && v.miniGlobe) parts.push(T.mini(v));
   if (inc.has('bots')) parts.push(T.bots(v));
   if (inc.has('light')) parts.push(T.light(v));
   if (inc.has('mockups') && v.mockups) parts.push(T.mockups(v));
-  if (inc.has('tech')) parts.push(T.tech(v), T.sacred(v));
+  if (inc.has('tech')) parts.push(T.tech(v)); if (inc.has('tech') && sacredOn(v)) parts.push(T.sacred(v));
   if (inc.has('deliver')) parts.push(T.deliver(v));
   let s = parts.join('\n\n');
   if (v.fmt === 'plain') s = s.replace(/^#+\s*/gm, '').replace(/\*\*/g, '');
@@ -1361,16 +1557,17 @@ function fullPrompt(v) {
 
 function cliText(v) {
   const m = v.ccModel ? ` --model ${v.ccModel}` : '';
-  return `# In an empty folder named ${v.folder}, save the prompt as prompt.md (use the prompt.md button), then run:
-claude -p "Build what prompt.md describes, in this folder." --permission-mode ${v.ccPerm}${m} < prompt.md
+  const flags = `--permission-mode ${v.ccPerm || 'acceptEdits'}${m} --allowedTools "Bash(node *)" "Bash(npx *)" "Bash(npm *)" --add-dir ../../goals/world`;
+  return `# In builder/${v.folder}, save the prompt as prompt.md (use the prompt.md button), then run:
+claude -p "Build what prompt.md describes, in this folder." ${flags} < prompt.md
 
 # Or start an interactive session and paste the prompt:
-claude${m}`;
+claude${m} --add-dir ../../goals/world`;
 }
 
 /* ---------- Render ---------- */
 let edited = false;
-const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // Show text one line per row, separated by hairlines. Headings become small labels and list markers are dropped.
 function show(el, text, code = false) {
   el.dataset.raw = text;
@@ -1404,6 +1601,8 @@ function syncItems(v) {
     if (!good && box.checked) { box.checked = false; changed = true; }
   }
   const visible = labels.filter(l => !l.hidden);
+  // Nothing listed for these themes: name the folder after the themes instead of the last scene.
+  if (!visible.length && changed) $('#mockupsChk').checked = want === 'asset';
   $('#modeNote').hidden = visible.length > 0 || !v.theme.length;
   $('#modeNote').textContent = `No ${want}s belong to these themes yet, so the build will be one original ${want} made from your themes, location and features.`;
   const key = visible.map(l => l.querySelector('input').value).join();
@@ -1415,9 +1614,25 @@ function syncItems(v) {
   lastVisible = key;
   return changed;
 }
+// The output folder follows the location and the first chosen scene, unless the user typed their own name.
+const slug = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function autoFolder(v) {
+  const loc = v.location === 'other' ? slug(v.locName || '') : v.location === 'none' ? '' : v.location;
+  const base = v.item.length ? ITEMS[v.item[0]].folder.replace(/^georgia-/, '') : slug(themeTitle(v.theme) || 'original') + '-' + kindOf(v);
+  return [loc, base].filter(Boolean).join('-');
+}
+let lastAutoFolder = '';
+const isAutoFolder = f => !f || f === lastAutoFolder || f === 'georgia-snow-globe' || Object.values(ITEMS).some(it => it.folder === f) || /-(scene|asset)$/.test(f);
+function syncFolder(v) {
+  const fld = $('input[name=folder]'), name = autoFolder(v);
+  if (fld.value === name || !isAutoFolder(fld.value)) return false;
+  fld.value = lastAutoFolder = name;
+  return true;
+}
 function render() {
   let v = read();
   if (syncItems(v)) v = read();
+  if (syncFolder(v)) v = read();
   // keep light valid
 
   const it = pick(v);
@@ -1431,9 +1646,6 @@ function render() {
   $$('.atl-only').forEach(el => (el.hidden = v.location !== 'atlanta'));
   $('#s-globe').hidden = !v.item.includes('snowglobe');
   $('#s-mockups').hidden = !v.mockups;
-  $('#s-mini').hidden = !(it.kind === 'scene' && v.miniGlobe);
-  $('#miniRow').hidden = $('#miniWhere').hidden = it.kind !== 'scene';
-  if (!v.miniGlobe) $('#miniWhere').hidden = true;
   // Themes: big tiles until one is picked, then a checkbox menu. Theme-specific parts stay hidden until then.
   const anyTheme = v.theme.length > 0;
   $('#tiles').hidden = anyTheme;
@@ -1446,9 +1658,11 @@ function render() {
   $('#pyField').hidden = v.hajjYear !== 'other';
   $('#cityField').hidden = !v.theme.includes('cities');
   $('#laptopNote').hidden = !v.target.includes('laptop');
+  // The hero title follows the themes: City, World, Garden, then Winter, in that order of preference.
+  $('#brandWord').textContent = [['cities', 'City'], ['ancient', 'World'], ['gardens', 'Garden'], ['holidays', 'Winter']].find(([t]) => v.theme.includes(t))?.[1] || 'Dream';
   $('#themesH').textContent = anyTheme ? 'Themes' : 'Choose a theme';
   ['#s-scene', '#s-bots', '#s-summary', '#s-full'].forEach(s => ($(s).hidden = !anyTheme));
-  if (!anyTheme) ['#s-georgia', '#s-globe', '#s-mini', '#s-mockups'].forEach(s => ($(s).hidden = true));
+  if (!anyTheme) ['#s-georgia', '#s-globe', '#s-mockups'].forEach(s => ($(s).hidden = true));
   $$('.rangeval').forEach(el => { const val = v[el.dataset.for]; el.textContent = el.dataset.for === 'miniRatio' ? '1/' + val : /Pct|Density|Amt|Scale/.test(el.dataset.for) ? val + '%' : el.dataset.for === 'miniSS' ? val + 'x' : val; });
   const r = rounds(v);
   $('#iterNote').innerHTML = `<b>${r} critic round${r > 1 ? 's' : ''}</b> at ${v.repeatPct}%. The original Heritage Grove prompt runs up to <b>${v.origRounds} rounds</b> of a fresh visual critic, each viewing 6 poses at 2560 × 1440 plus a 60 s fly-through.`;
@@ -1470,9 +1684,8 @@ function render() {
   else if (v.location === 'mediterranean') show($('#o-georgia'), T.mediterranean(v));
   if (v.item.includes('snowglobe')) show($('#o-globe'), T.globe(v));
   show($('#o-bots'), T.bots(v));
-  if (it.kind === 'scene' && v.miniGlobe) show($('#o-mini'), T.mini(v));
   show($('#o-mockups'), T.mockups(v));
-  show($('#o-tech'), T.tech(v) + '\n\n' + T.sacred(v));
+  show($('#o-tech'), T.tech(v) + (sacredOn(v) ? '\n\n' + T.sacred(v) : ''));
   show($('#o-cli'), cliText(v), true);
   if (!edited) $('#full').value = fullPrompt(v);
   showDiff(v);
@@ -1492,6 +1705,7 @@ function stats() {
 form.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'full') return;
+  if (edited) toast('Selections changed, so Customized was rebuilt');
   edited = false; // a settings change rebuilds the Customized prompt
   if (t.name === 'item' && t.checked) applyItem(t.value);
   render();
@@ -1508,25 +1722,39 @@ $('#viewSw').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   $$('button', $('#viewSw')).forEach(x => x.classList.toggle('on', x === b));
   $('#v-output').hidden = b.dataset.v !== 'output';
+  $('#v-sel').hidden = b.dataset.v !== 'sel';
   $('#v-custom').hidden = b.dataset.v !== 'custom';
+  showDiff(read());
 });
-// Output = the prompt from default settings. Lines that differ in the Customized prompt are highlighted.
-function showDiff(v) {
-  const def = fullPrompt({ ...DEFAULTS, fmt: v.fmt, inc: v.inc });
-  const a = def.split('\n'), b = $('#full').value.split('\n');
+// Three views: Unconfigured (default settings), Selections (built from the form), Customized (the editable text).
+function lcsKeep(a, b) { // indices of a that also appear, in order, in b
   const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
   const keep = new Set();
   for (let i = 0, j = 0; i < n && j < m;) { if (a[i] === b[j]) { keep.add(i); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
-  const el = $('#o-default');
-  show(el, def);
+  return keep;
+}
+function showMarked(el, text, other) { // render text, highlighting lines missing from other
+  const a = text.split('\n'), keep = lcsKeep(a, other.split('\n'));
+  show(el, text);
   const rows = [...el.children];
   let k = 0, changed = 0;
-  a.forEach((line, i) => { if (!line.trim()) return; const r = rows[k++]; if (!keep.has(i)) { r.classList.add('chg'); changed++; } });
-  const added = b.filter(l => l.trim()).length - a.filter(l => l.trim()).length;
-  $('#diffCount').innerHTML = changed || added > 0 ? `<b>${changed}</b> default line${changed === 1 ? '' : 's'} change in Customized${added > 0 ? ` · <b>${added}</b> added` : ''}` : 'Customized matches the default';
+  a.forEach((line, i) => { if (!line.trim()) return; const r = rows[k++]; if (r && !keep.has(i)) { r.classList.add('chg'); changed++; } });
+  return changed;
 }
-
+function showDiff(v) {
+  const def = fullPrompt({ ...DEFAULTS, fmt: v.fmt, inc: v.inc });
+  const sel = fullPrompt(v);
+  const nDef = showMarked($('#o-default'), def, sel);
+  const nSel = showMarked($('#o-sel'), sel, def);
+  const ed = $('#full').value.split('\n'), edKeep = lcsKeep(ed, sel.split('\n'));
+  const nEd = ed.filter((l, i) => l.trim() && !edKeep.has(i)).length;
+  const view = $('#viewSw .on')?.dataset.v || 'sel';
+  const pl = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
+  $('#diffCount').innerHTML = view === 'output' ? (nDef ? `${pl(nDef, 'line')} changed by your selections` : 'No selections changed yet')
+    : view === 'sel' ? (nSel ? `${pl(nSel, 'line')} from your selections` : 'Same as Unconfigured')
+    : (edited && nEd ? `${pl(nEd, 'line')} edited by you` : 'No text edits yet');
+}
 $$('.pair').forEach(p => p.querySelector('.tabs')?.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   p.dataset.view = b.dataset.tab;
@@ -1554,8 +1782,7 @@ function download(name, text, type = 'text/plain') {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) { const el = $('#' + b.dataset.copy); copy(el.dataset.raw || el.textContent); } });
 $('#copyAll').onclick = () => copy($('#full').value);
-// Copies whichever view is showing: the default Output or the Customized prompt.
-$('#copyFull').onclick = () => copy($('#v-custom').hidden ? $('#o-default').dataset.raw : $('#full').value);
+$('#copyFull').onclick = () => { const vw = $('#viewSw .on').dataset.v; copy(vw === 'custom' ? $('#full').value : $(vw === 'sel' ? '#o-sel' : '#o-default').dataset.raw); };
 $('#dlPrompt').onclick = () => download('prompt.md', $('#full').value, 'text/markdown');
 $('#dlConfig').onclick = () => download('config.json', JSON.stringify(read(), null, 2), 'application/json');
 $('#dlBridge').onclick = () => download('bridge.mjs', $('#bridge-src').textContent.trimStart(), 'text/javascript');
@@ -1577,42 +1804,84 @@ async function checkBridge() {
     const r = await fetch(bridgeBase() + '/api/health', { headers: { 'X-Scene-Builder': '1' } });
     const j = await r.json();
     bridgeOk = !!j.claude;
-    setStatus(bridgeOk, j.claude ? 'Connected · Claude Code ' + j.claude : 'Bridge running, but the claude command was not found');
+    setStatus(bridgeOk, j.claude ? 'Connected · Claude Code ' + j.claude + (j.out ? ' · builds go to ' + j.out : '') : 'Bridge running, but the claude command was not found');
+    const f = read().folder;
+    if (bridgeOk && !running && (j.running || []).includes(f)) { log.textContent = ''; streamBuild('/api/attach?folder=' + encodeURIComponent(f), { method: 'GET' }, f); }
+    else if (bridgeOk) loadMockups(f);
   } catch {
     bridgeOk = false;
-    setStatus(false, location.protocol === 'file:' ? 'Open this page from the bridge (http://localhost:8787)' : 'Bridge not reachable');
+    setStatus(false, location.protocol === 'file:' ? 'Open this page from the bridge (http://localhost:8787) or your localhost site' : 'Bridge not reachable');
   }
   render();
 }
 $('#checkBridge').onclick = checkBridge;
 $('#ccOn').addEventListener('change', e => { if (e.target.checked) checkBridge(); else { bridgeOk = false; setStatus(false, 'Claude Code is off'); $('#bridgeDot').className = 'okdot'; } });
-$('#sendClaude').onclick = async () => {
-  const v = read();
+// Streams a build's log into the page. Closing the page does not stop the build; it can be picked up again.
+let activeFolder = '';
+async function streamBuild(url, opts, folder) {
   running = new AbortController();
-  $('#sendClaude').disabled = true; $('#stopClaude').disabled = false; $('#openBuild').hidden = true;
-  log.textContent = 'Sending to Claude Code...\n';
+  activeFolder = folder;
+  $('#sendClaude').disabled = $('#buildFromMock').disabled = true; $('#stopClaude').disabled = false; $('#openBuild').hidden = true;
   try {
-    const r = await fetch(bridgeBase() + '/api/build', {
-      method: 'POST', signal: running.signal,
-      headers: { 'Content-Type': 'application/json', 'X-Scene-Builder': '1' },
-      body: JSON.stringify({ prompt: $('#full').value, config: v, folder: v.folder, model: v.ccModel, permissionMode: v.ccPerm })
-    });
+    const r = await fetch(bridgeBase() + url, { ...opts, signal: running.signal, headers: { 'Content-Type': 'application/json', 'X-Scene-Builder': '1' } });
     if (!r.ok) throw new Error((await r.text()) || r.statusText);
-    const p = r.headers.get('X-Build-Path');
-    if (p) { $('#openBuild').href = bridgeBase() + p; }
+    const p = r.headers.get('X-Build-Path') || '/builds/' + folder + '/';
+    $('#openBuild').href = bridgeBase() + p;
     const rd = r.body.getReader(), dec = new TextDecoder();
     for (;;) { const { done, value } = await rd.read(); if (done) break; log.textContent += dec.decode(value, { stream: true }); log.scrollTop = log.scrollHeight; }
-    if (p) $('#openBuild').hidden = false;
+    $('#openBuild').hidden = false;
   } catch (e) {
-    log.textContent += '\n' + (e.name === 'AbortError' ? 'Stopped.' : 'Error: ' + e.message) + '\n';
+    if (e.name !== 'AbortError') log.textContent += '\nError: ' + e.message + '\n';
   }
   running = null; $('#stopClaude').disabled = true; render();
+  loadMockups(folder);
+}
+$('#sendClaude').onclick = () => {
+  const v = read();
+  log.textContent = 'Sending to Claude Code...\n';
+  $('#mockPick').hidden = true;
+  streamBuild('/api/build', { method: 'POST', body: JSON.stringify({ prompt: $('#full').value, config: v, folder: v.folder, model: v.ccModel, permissionMode: v.ccPerm }) }, v.folder);
 };
-$('#stopClaude').onclick = () => running && running.abort();
+$('#stopClaude').onclick = async () => {
+  try { await fetch(bridgeBase() + '/api/stop', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Scene-Builder': '1' }, body: JSON.stringify({ folder: activeFolder || read().folder }) }); } catch {}
+};
+
+// Mockup previews: pick one or more, then build the full render from them.
+let picks = [];
+async function loadMockups(folder) {
+  try {
+    const r = await fetch(bridgeBase() + '/builds/' + encodeURIComponent(folder) + '/mockups/mockups.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error();
+    const list = (await r.json()).filter(m => m && m.id != null && m.file);
+    if (!list.length) throw new Error();
+    picks = [];
+    const base = bridgeBase() + '/builds/' + encodeURIComponent(folder) + '/mockups/';
+    $('#mockGrid').innerHTML = list.map(m => `<label class="mock" data-id="${esc(String(m.id))}"><input type="checkbox" value="${esc(String(m.id))}"><i class="ord"></i><img loading="lazy" alt="" src="${base + encodeURIComponent(String(m.file).split('/').pop())}"><b>${esc(String(m.id))}. ${esc(String(m.title || 'Mockup'))}</b><small>${esc(String(m.tests || ''))}</small></label>`).join('');
+    $('#mockPick').hidden = false;
+    syncPicks();
+  } catch { $('#mockPick').hidden = true; }
+}
+function syncPicks() {
+  $$('#mockGrid .mock').forEach(el => { const i = picks.indexOf(el.dataset.id); el.classList.toggle('on', i >= 0); $('.ord', el).textContent = i >= 0 ? i + 1 : ''; });
+  $('#buildFromMock').disabled = !picks.length || !!running;
+  $('#changesField').hidden = !picks.length;
+}
+$('#mockGrid').addEventListener('change', e => {
+  const id = e.target.value;
+  picks = e.target.checked ? [...picks, id] : picks.filter(x => x !== id);
+  syncPicks();
+});
+$('#buildFromMock').onclick = () => {
+  const v = read();
+  log.textContent += '\nBuilding the full render from mockup' + (picks.length > 1 ? 's ' : ' ') + picks.join(', ') + '...\n';
+  streamBuild('/api/continue', { method: 'POST', body: JSON.stringify({ folder: v.folder, selected: picks, note: $('#mockNote').value, model: v.ccModel, permissionMode: v.ccPerm }) }, v.folder);
+};
 
 /* ---------- Init ---------- */
 const saved = load();
 if (saved && !Array.isArray(saved.sound)) delete saved.sound;
+if (saved && saved.repeatPct === 20) delete saved.repeatPct; // the old default gave 1 critic round; the default is now 2
+if (saved && saved.ccPerm === 'default') delete saved.ccPerm; // headless builds cannot ask
 if (saved && !Array.isArray(saved.item)) delete saved.item; // older saved setting was a dropdown
 if (saved && !Array.isArray(saved.holiday)) delete saved.holiday;
 ['holiday', 'bots'].forEach(n => { if (saved && Array.isArray(saved[n])) saved[n] = saved[n].map(k => k === 'eid' ? 'hajj' : k); }); // older saved setting was a dropdown
