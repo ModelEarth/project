@@ -6,7 +6,8 @@ let config={...PRESETS.sunny},state=simulate(config.hour,config.wind,config.clou
 const stops=['overview','bridge','campus','solar','walkway','bots','gallery','battery','wind','grid'];
 const deliveryStopSeconds=18;
 const copy={
- overview:['MIDTOWN ATLANTA','Tech Square on 5th Street','Look west across the green bridge toward Georgia Tech, or follow a battery from the Centergy Parking Deck.'],
+ overview:['MIDTOWN ATLANTA','Tech Square on 5th Street','Looking east from Georgia Tech, follow Fifth Street over the Connector into Midtown.'],
+ corner:['FIFTH & SPRING','The bookstore corner','Look past the glass entrance and café awnings toward the Biltmore on West Peachtree Street.'],
  bridge:['5TH STREET BRIDGE','A park above the Connector','Fifth Street runs across I-75/I-85. Lawns, trees and benches separate the walkways from the street. Switch to evening to see the highway light trails.'],
  campus:['WEST OF THE CONNECTOR','Georgia Tech campus','Red-brick academic buildings and leafy paths frame the campus quads on the west side of the highway.'],
  solar:['CENTERGY PARKING DECK','Solar tarps over parked vehicles','The parking deck sits north of Centergy One. This scenario adds solar shade to its upper parking level.'],

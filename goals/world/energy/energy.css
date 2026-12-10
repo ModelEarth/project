@@ -819,3 +819,11 @@ footer {
 }
 .flight-help { top: 65px; }
 .flight-stats { top: 116px; }
+
+.reference figure { margin: .8rem 0; max-width: 68rem; }
+.reference img { display: block; width: 100%; height: auto; border-radius: .5rem; }
+.reference figcaption { margin: .7rem 0 1rem; line-height: 1.6; }
+@media (min-width: 701px) and (max-width: 1000px) {
+  .workspace { grid-template-columns: 1fr; }
+  .world { min-height: 520px; height: min(68vh, 650px); }
+}

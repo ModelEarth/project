@@ -4,7 +4,7 @@ import {readFile,stat} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const root=path.resolve(fileURLToPath(new URL('../../../../',import.meta.url)));
-const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.csv':'text/csv','.md':'text/plain','.json':'application/json'};
+const types={'.jpg':'image/jpeg','.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.csv':'text/csv','.md':'text/plain','.json':'application/json'};
 const server=createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://localhost'),pathname=decodeURIComponent(url.pathname);
  if(pathname==='/'){res.writeHead(302,{Location:'/project/goals/world/energy/'});return res.end();}

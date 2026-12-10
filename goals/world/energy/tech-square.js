@@ -1,4 +1,4 @@
-import { atlantaBuildings, atlantaLines } from './tech-square-map.js';
+import { deckBounds, landmarks, atlantaLines } from './tech-square-map.js';
 
 export const deckLevel = 4.9;
 export const deliveryRoute = [
@@ -7,12 +7,16 @@ export const deliveryRoute = [
 ];
 export const deliveryStart = deliveryRoute[0];
 export const trafficLanes = [
-  ...[-2.6,-1.3,0,1.3,2.6].map(offset => ({line:atlantaLines.westCarriageway, offset, heading:1})),
-  ...[-2.6,-1.3,0,1.3,2.6].map(offset => ({line:atlantaLines.eastCarriageway, offset, heading:-1})),
+  ...[8,7].flatMap((count,i) => Array.from({length: count}, (_,lane) => ({
+    line: i ? atlantaLines.eastCarriageway : atlantaLines.westCarriageway,
+    offset: (lane - (count-1)/2)*.91, heading: i ? -1 : 1,
+  }))),
 ];
 
 export function highwayX(line, z) {
-  const i = z < line[1][1] || line.length === 2 ? 0 : 1;
+  let i = line.findIndex(point => point[1] >= z) - 1;
+  if (i === -2) i = line.length-2;
+  else i = Math.max(0,i);
   const [x1,z1] = line[i], [x2,z2] = line[i+1];
   const t = Math.max(0, Math.min(1, (z-z1)/(z2-z1)));
   return x1 + (x2-x1)*t;
@@ -30,76 +34,91 @@ export function addTechSquare(world, lights) {
       if(!length)continue;
       const dx=-(z2-z1)/length, dz=(x2-x1)/length;
       const edge=(x,z,side)=>[x+dx*(offset+side*width/2),y,z+dz*(offset+side*width/2)];
-      world.quad(edge(x1,z1,-1),edge(x2,z2,-1),edge(x2,z2,1),edge(x1,z1,1),color);
+      world.quad(edge(x1,z1,1),edge(x2,z2,1),edge(x2,z2,-1),edge(x1,z1,-1),color);
     }
   }
   function tree(x,z,y=0,size=1) {
-    cyl(x,y,z,.12*size,1.6*size,'#61534a',.08*size,6);
-    cyl(x,y+1.15*size,z,.9*size,1.75*size,'#567754',.4*size,8);
-    cyl(x+.19*size,y+1.96*size,z,.72*size,1.2*size,'#789861',.08*size,8);
+    // Open-grown deciduous crowns have visible trunks and irregular, overlapping lobes.
+    cyl(x,y,z,.105*size,1.72*size,'#655443',.065*size,8);
+    const seed=x*3.13+z*1.73;
+    for(let j=0;j<6;j++) {
+      const angle=seed+j*2.4, reach=j===5?0:.72*size;
+      const cx=x+reach*Math.cos(angle),cz=z+reach*Math.sin(angle);
+      const base=y+(1.17+(j===5?.62:.12*Math.sin(angle)))*size;
+      const radius=(j===5?1.02:.91)*size;
+      const shade=['#526d40','#608148','#789452'][j%3];
+      cyl(cx,base,cz,radius*.45,.55*size,shade,radius,9);
+      cyl(cx,base+.55*size,cz,radius,.47*size,shade,radius*.89,9);
+      cyl(cx,base+1.02*size,cz,radius*.89,.27*size,shade,radius*.63,9);
+      cyl(cx,base+1.29*size,cz,radius*.63,.13*size,shade,radius*.28,9);
+    }
   }
   function lamp(x,z,y=0) {
     cyl(x,y,z,.055,1.65,'#415057',.035,6);
     box(x+.14,y+1.64,z,.31,.07,.19,'#415057');
     glow(x+.19,y+1.59,z,.16,.05,.13,'#ffe0a1',.85);
   }
-  function building(bounds,height,wall,glass,crown=false) {
-    const [x0,z0,x1,z1]=bounds;
-    const x=(x0+x1)/2,z=(z0+z1)/2,w=x1-x0,d=z1-z0;
-    box(x,height/2,z,w,height,d,wall);
-    box(x,height+.12,z,w+.15,.26,d+.15,'#737f83');
-    const rows=Math.floor(height/1.25);
-    for(let floor=0;floor<rows;floor++) {
-      const y=.78+floor*1.25;
-      for(let along=x0+.5, i=0;along<x1-.3;along+=1.12,i++) {
-        const lit=(i*13+floor*7)%17<5;
-        for(const face of [z0-.018,z1+.018]) {
-          box(along,y,face,.78,.72,.045,glass);
-          if(lit)glow(along,y,face+(face<z0?-.029:.029),.64,.56,.035,'#efc98e',.66);
-        }
-      }
-      for(let along=z0+.56, i=0;along<z1-.3;along+=1.24,i++) {
-        for(const face of [x0-.018,x1+.018]) {
-          box(face,y,along,.045,.72,.78,glass);
-          if((i*7+floor*11)%19<4)glow(face+(face<x0?-.029:.029),y,along,.035,.56,.64,'#f0cf93',.61);
-        }
-      }
+  const facades = {brick: ['#a77159',-2],glass: ['#758e9b',-3],apartments: ['#b5b2a6',-4],deck: ['#afa99a',-5]};
+  for(const [id,,height,kind,rings,roof] of landmarks) {
+    const [color,material]=facades[kind];
+    for(const ring of rings) for(let j=0;j<ring.length;j++) {
+      const [x,z]=ring[j],[ex,ez]=ring[(j+1)%ring.length];
+      world.quad([x,0,z],[x,height,z],[ex,height,ez],[ex,0,ez],color,material);
+      if(height>15 && kind==='glass')
+        lights.quad([x,height-.12,z],[x,height,z],[ex,height,ez],[ex,height-.12,ez],'#d4ecf3',.82);
     }
-    if(crown) {
-      box(x,height+.85,z,w*.65,1.5,d*.62,'#4f6171');
-      glow(x,height+1.6,z,w*.68,.15,d*.66,'#b9e6ff',.9);
+    const pts=rings.flat();
+    for(let j=0;j<roof.length;j+=3) {
+      const face=roof.slice(j,j+3).map(i=>[pts[i][0],height,pts[i][1]]);
+      world.triangle(...face,'#a6a7a1',id===1355836113?0:-6);
     }
+  }
+  // The newer paired towers rise separately from their common podium on Spring.
+  for(const [x,z,w,d,h] of [[64,-9,8.7,14,15],[80.5,-10,9.8,12.5,17]]) {
+    box(x,(h+3.4)/2,z,w,h-3.4,d,'#849ca8',-3);
+    box(x,h+.12,z,w+.18,.25,d+.18,'#aab6b8');
+    box(x,h+.48,z,w*.72,.72,d*.70,'#828b8d');
   }
 
   // Ground and retaining walls follow the edges of the two mapped carriageways.
-  const roadStations = [-82,-10,-4,8,82];
+  const roadStations = [...new Set([-82,82,...[...atlantaLines.westCarriageway,...atlantaLines.eastCarriageway].map(p=>p[1]).filter(z=>Math.abs(z)<82)])].sort((a,b)=>a-b);
   for(const [lanes,side,outer] of [[atlantaLines.westCarriageway,-1,-128],[atlantaLines.eastCarriageway,1,129]]){
     const line=roadStations.map(z=>[highwayX(lanes,z),z]);
     const edge=line.map(([x,z])=>[x+4.12*side,z]);
     for(let i=1;i<edge.length;i++){
       const [x0,z0]=edge[i-1], [x1,z1]=edge[i];
       const a=[outer,0,z0], b=[x0,0,z0], c=[x1,0,z1], d=[outer,0,z1];
-      if(side<0)world.quad(d,c,b,a,'#7f8477');
-      else world.quad(a,b,c,d,'#84877b');
+      if(side<0)world.quad(d,c,b,a,'#7f8477',-1);
+      else world.quad(a,b,c,d,'#84877b',-1);
       world.quad(b,c,[x1,-5,z1],[x0,-5,z0],'#92958d');
     }
-    ribbon(line,7.6,-4.96,asphalt);
-    for(let z=-80;z<81;z+=4)for(const offset of [-1.95,-.65,.65,1.95]) {
+    ribbon(line,side<0?7.7:6.9,-4.96,asphalt);
+    for(let z=-80;z<81;z+=4)for(const offset of Array.from({length:side<0?7:6},(_,n)=>(n-(side<0?3:2.5))*.91)) {
       box(highwayX(lanes,z)+offset,-4.93,z,.065,.025,1.5,'#cdd0bd');
     }
   }
-  box(9,-5.42,0,25,.85,165,'#51565a');
-  box(7,-.35,.07,24.2,.7,11.8,'#969c92');
+  box(8,-5.44,0,46,.86,164,'#605f5b');
+  // North lawn and south promenade have different depths in the engineers' photographs.
+  box(6,-.47,-.95,21.8,.94,13.9,'#bebcaf');
+  for(const x of [-4.6,6.6,16.6]) box(x,-2.55,-.95,.65,4.1,13.6,'#969b93');
   for(const side of [-1,1]) {
-    box(7,.1,side*4.15,24,.22,3.45,lawn);
-    box(7,.24,side*5.94,24,.34,.15,'#c6c1a7');
-    for(const x of [-3,1,5,9,13,17]) {
-      tree(x,side*4.83,.22,.76);
-      lamp(x+1.7,side*3.18,.22);
-      box(x+1.06,.41,side*3.85,.82,.14,.28,'#8b6547');
-      box(x+1.06,.24,side*3.85,.58,.29,.1,'#535754');
+    const outer=side<0?-7.86:5.9;
+    box(6,.10,(outer+side*2.5)/2,21.7,.2,Math.abs(outer-side*2.5),'#b49584');
+    box(6,.18,side<0?-5.83:4.71,18.4,.25,side<0?3.42:.93,'#789455');
+    box(6,.43,outer,21.85,.84,.21,'#c4c4b9');
+    for(let x=-4;x<17;x+=.86)box(x,.93,outer,.044,.61,.045,'#53615e');
+    box(6,1.22,outer,21.85,.055,.055,'#586561');
+    for(const x of [-2,2.1,6.2,10.3,14.4]) {
+      if(side<0)tree(x,-7,.25,.74);
+      lamp(x+.8,side*3.1,.18);
+      box(x,.39,side*3.81,.87,.12,.28,'#896952');
+      box(x,.28,side*3.81,.48,.19,.15,'#626766');
     }
   }
+  // Open steel trellis and seat wall beside the trolley stop.
+  for(let x=3;x<=12;x+=3)for(const z of [3.15,3.97])box(x,.76,z,.085,1.42,.085,'#6d7b78');
+  for(const z of [3.1,4.0])box(7.5,1.52,z,9.6,.1,.09,'#7c8d87');
+  for(let x=2.7;x<12.6;x+=.44)box(x,1.59,3.56,.08,.09,1.27,'#908c78');
   const mainStreet = [[-125,-3],...atlantaLines.fifth,[125,2.45]];
   ribbon(mainStreet,4.35,.06,asphalt);
   for(const side of [-1,1])ribbon(mainStreet,1.2,.075,pavement,side*2.79);
@@ -117,32 +136,8 @@ export function addTechSquare(world, lights) {
     lamp(x+2,x*.02+side*2.8);
   }
 
-  building(atlantaBuildings.centergy,15.9,brick,'#40677c');
-  building(atlantaBuildings.student,24.5,'#999f9c','#4f687e',true);
-  building(atlantaBuildings.research,5.85,'#a8856c','#4c7689');
-  building(atlantaBuildings.midcity,8,'#a38069','#577286');
-  building(atlantaBuildings.george,17,'#638092','#3c657e',true);
-  building(atlantaBuildings.scheller,4.7,'#9b6651','#4b6975');
-  building(atlantaBuildings.architectureEast,4.2,'#925a48','#63706f');
-  building(atlantaBuildings.architectureWest,3.8,'#965d4b','#63706f');
-  building([21,5,51,20],8.8,'#8c7166','#426375');
-  building([61,29,85,54],24,'#567587','#3c667f',true);
-  for(const [x,z,w,d,h] of [[100,-21,11,13,33],[113,-45,10,12,44],[118,13,12,13,36],[106,34,10,13,30],[104,-59,12,12,31],[120,-12,9,10,24]]) {
-    building([x-w/2,z-d/2,x+w/2,z+d/2],h,'#536777','#36556d',true);
-  }
-
-  // West-campus quads and paths.
-  for(const [x,z] of [[-42,11],[-70,-15],[-92,8]]) {
-    box(x,.04,z,23,.08,12,lawn);
-    box(x,.1,z,23,.05,.65,pavement);
-    box(x,.1,z,.65,.05,12,pavement);
-    for(const side of [-1,1])for(let i=-9;i<=9;i+=4.5)tree(x+i,z+side*5,.1,1.13);
-  }
-  for(const [x,z] of [[-33,9],[-51,-13],[-71,12],[-97,-12]]) {
-    building([x-6,z-3,x+6,z+3],4.3,'#9c6350','#617978');
-    world.roof(x,4.33,z,12.4,6.4,1.3,'#64514c');
-  }
-
+  // Plant the campus canopy along mapped paths visible in the overhead photograph.
+  for(const [x,z] of [[-8,-5],[-18,-4],[-25,-5],[-30,3],[-37,4],[-44,-5],[-51,4],[-62,4],[-73,6],[-84,3],[-96,5],[-103,7],[-115,6],[-55,29],[-62,26],[-66,27],[-70,30],[-77,33]])tree(x,z,.05,1.37);
   // Street-level shopfronts, awnings, tables and planters.
   for(let i=0;i<13;i++) {
     const x=21+i*2.3,z=i<6?-3.34:4.96;
@@ -156,8 +151,56 @@ export function addTechSquare(world, lights) {
     }
   }
 
+  // Fifth & Spring: projecting bookstore glass fin, white cornice, deep awnings,
+  // black signal arms and green cycle crossings seen in Tech Square ATL photographs.
+  const front=4.97;
+  box(61.0,2.7,front,2.96,5.36,.22,'#6a8994',-3);
+  for(const dx of [-1.50,1.50])box(61+dx,2.75,front-.14,.1,5.55,.31,'#ccd0c9');
+  for(let y=1.2;y<5.45;y+=.54)box(61,y,front-.17,2.99,.06,.16,'#c3c9c7');
+  world.sign(61,1.05,front-.2,2.94,.34,0,Math.PI);
+  world.sign(61,.79,front-.21,2.72,.18,1,Math.PI);
+  for(let x=64;x<84;x+=2.0){
+    box(x,1.31,5.01,1.76,.13,.75,'#324c44');
+    box(x,4.70,5.19,2.02,.14,.62,'#c9c9b8');
+    box(x,4.90,5.04,.09,.08,.77,'#a9b6b4');
+  }
+  world.sign(44.6,1.45,4.35,4.2,.38,7,Math.PI);
+  world.sign(24.7,deckLevel-.51,-28.15,3.6,.49,5);
+  world.sign(29,.99,-3.12,1.5,.32,6);
+  for(const [x,z,dx] of [[53.6,3.92,1],[57.8,-1.86,-1]]) {
+    cyl(x,.10,z,.055,1.79,'#353d3d',.055,8);
+    box(x+dx*.98,1.84,z,2.04,.075,.075,'#36423d');
+    world.sign(x+dx*.92,1.97,z-.045,.96,.22,2,Math.PI);
+    world.sign(x,1.61,z,.77,.20,3,-Math.PI/2);
+    box(x+dx*1.9,1.56,z,.23,.56,.17,'#353c38');
+    glow(x+dx*1.9,1.42,z-.10,.115,.12,.04,'#6fd99e',.9);
+  }
+  for(let x=54.2;x<57.6;x+=.47)for(const z of [-.56,2.66])box(x,.125,z,.28,.018,.46,'#4c957d');
+  // Geometric lattice radio mast atop the historic Biltmore, visible down Fifth.
+  // Biltmore's light-colored cap and vertical masonry piers terminate the view east.
+  for(const [id,,height,,rings] of landmarks)if(id===886034013) {
+    for(const ring of rings)for(let j=0;j<ring.length;j++){
+      const [x,z]=ring[j],[ex,ez]=ring[(j+1)%ring.length];
+      const len=Math.hypot(ex-x,ez-z);
+      if(len<1)continue;
+      const ox=(ez-z)/len*.045,oz=(x-ex)/len*.045;
+      for(const y of [1.05, height-1.08,height-.34,height-.09])
+        world.quad([x+ox,y,z+oz],[x+ox,y+.1,z+oz],[ex+ox,y+.1,ez+oz],[ex+ox,y,ez+oz],'#d7cbb6');
+      const bays=Math.floor(len/2.4);
+      for(let k=0;k<bays;k++) {
+        const f=(k+.5)/bays;
+        box(x+(ex-x)*f+ox,height/2,z+(ez-z)*f+oz,.13,height-.4,.14,'#c8b9a3');
+      }
+    }
+  }
+  for(let j=0;j<10;j++){
+    const y=16.25+j*.52,span=.55*(1-j/11);
+    for(const dx of [-span,span])cyl(96+dx,y,1,.042,.55,'#a28d80',.035,5);
+    box(96,y,1,span*2,.055,.09,'#a39786');
+    world.quad([96-span,y,1],[96-span+.05,y,1],[96+span,y+.52,1],[96+span-.05,y+.52,1],'#a39990');
+  }
   // Centergy's open-sided parking structure and roof-level solar tarps.
-  const [x0,z0,x1,z1]=atlantaBuildings.deck;
+  const [x0,z0,x1,z1]=deckBounds;
   const deckX=(x0+x1)/2,deckZ=(z0+z1)/2;
   for(let level=0;level<=4;level++) {
     const y=level*deckLevel/4;
@@ -193,6 +236,10 @@ export function addTechSquare(world, lights) {
     for(const side of [-1,1])for(const dz of [-.83,.82])box(x+side*.63,deckLevel+.29,z+dz,.21,.51,.52,'#25313a');
   }
 
+  // A covered breezeway from Level 5. Leave the turning and delivery clearances open.
+  for(const side of [-1,1]) for(let z=-28.2;z<=-24;z+=1.05)
+    box(32+side*.64,deckLevel+.69,z,.055,1.38,.055,'#7f8d88');
+  box(32,deckLevel+1.43,-26.1,1.48,.105,4.45,'#cbd2c7');
   // Mapped crossing and access stairs. Landings toward the apartment are simplified.
   ribbon(atlantaLines.walkway,1.55,deckLevel,'#c0c5b6');
   box(32,deckLevel-.14,-27,.96,.27,6.8,'#aeb8b6');
@@ -203,12 +250,35 @@ export function addTechSquare(world, lights) {
     box(32+side*.63,deckLevel+.45,-26.6,.08,.12,4.5,'#e0dfc9');
     for(let z=-28.7;z<-24.2;z+=.6)box(32+side*.63,deckLevel+.22,z,.08,.5,.08,'#838e8c');
   }
-  for(const [line,width,top] of [[atlantaLines.stairs,.64,1.15],[atlantaLines.plazaStairs,1.03,3.2]]) {
-    const [x,z0]=line[0], z1=line===atlantaLines.stairs?line[1][1]:line.at(-1)[1];
-    const count=line===atlantaLines.stairs?10:22;
-    for(let i=0;i<count;i++) {
-      const height=top*(1-i/count);
-      box(x,height/2,z0+(z1-z0)*(i+.5)/count,width,height,Math.abs(z1-z0)/count+.014,pavement);
+  function railing(a,b,yA,yB) {
+    const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const dx=(b[1]-a[1])*.032/length,dz=(a[0]-b[0])*.032/length;
+    world.quad([a[0]+dx,yA+.27,a[1]+dz],[a[0]+dx,yA+.32,a[1]+dz],
+               [b[0]+dx,yB+.32,b[1]+dz],[b[0]+dx,yB+.27,b[1]+dz],'#dde2d9');
+    const posts=Math.ceil(length/.5);
+    for(let i=0;i<=posts;i++){
+      const f=i/posts;
+      cyl(a[0]+(b[0]-a[0])*f,yA+(yB-yA)*f,a[1]+(b[1]-a[1])*f,.026,.3,'#787e7a',.026,5);
     }
   }
+  for(const [path,width,reverse] of [[atlantaLines.stairs,.60,false],[atlantaLines.plazaStairs,.94,true]]) {
+    const line=reverse?[...path].reverse():path;
+    const lengths=line.slice(1).map(([x,z],i)=>Math.hypot(x-line[i][0],z-line[i][1]));
+    const total=lengths.reduce((a,b)=>a+b,0);
+    let walked=0;
+    for(let j=0;j<lengths.length;j++){
+      const a=line[j],b=line[j+1],length=lengths[j],steps=Math.ceil(length/.14);
+      const height=t=>deckLevel*(1-(walked+length*t)/total);
+      const nx=(b[1]-a[1])/length,nz=(a[0]-b[0])/length;
+      const at=(f,side,y)=>[a[0]+(b[0]-a[0])*f+nx*width*side,y,a[1]+(b[1]-a[1])*f+nz*width*side];
+      for(let i=0;i<steps;i++){
+        const f=i/steps,g=(i+1)/steps,y=height(f);
+        world.quad(at(f,-.5,y),at(g,-.5,y),at(g,.5,y),at(f,.5,y),pavement);
+        world.quad(at(g,-.5,y),at(g,.5,y),at(g,.5,height(g)),at(g,-.5,height(g)),'#928f84');
+      }
+      for(const sign of [-.5,.5])railing([a[0]+nx*width*sign,a[1]+nz*width*sign],[b[0]+nx*width*sign,b[1]+nz*width*sign],height(0),height(1));
+      walked+=length;
+    }
+  }
+  for(const z of [-28.93,-27.99])railing([32.5,z],[38.15,z],deckLevel,deckLevel);
 }

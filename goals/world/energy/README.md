@@ -6,13 +6,15 @@ Wheeled couriers operate on the Centergy Parking Deck north of Centergy One. **F
 
 ## Geographic references
 
-Scene coordinates use east-positive X and south-positive Z, projected around 33.77688° N, 84.3912° W at approximately 4 m per unit. The location data below is derived from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The renderer simplifies footprints into building masses. Heights and elevations without reliable measurements are approximated.
+Scene coordinates use east-positive X and south-positive Z, projected around 33.77688° N, 84.3912° W at approximately 4 m per unit. The location data below is derived from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The renderer extrudes 116 mapped building outlines, including courtyard rings, using mapped heights or estimates. The paired towers on their shared podium use approximate envelopes. Heights and elevations without reliable measurements are approximated.
 
 - Fifth Street ways [26800206](https://www.openstreetmap.org/way/26800206) and [233974204](https://www.openstreetmap.org/way/233974204) tie the campus and Midtown street network across Connector carriageways [560940890](https://www.openstreetmap.org/way/560940890) and [560940891](https://www.openstreetmap.org/way/560940891). Georgia Tech’s [development archive](https://westendhub.gatech.edu/archives/edev/TechSquareDoD.pdf#page=9) shows the landscaped bridge.
 - [Centergy Parking Deck](https://www.openstreetmap.org/way/42792919), [Centergy One](https://www.openstreetmap.org/way/42706826), and [Square on Fifth](https://www.openstreetmap.org/way/536884432) anchor the north block. The [garage operator’s exterior imagery](https://www.techsquareparking.com/) informed the open-sided concrete levels, roof and parking layout. [GTRI’s Centergy One exterior](https://gtri.gatech.edu/about/location/centergy-one-building) informed the brick and glass façade.
 - [Crossing](https://www.openstreetmap.org/way/1268388996), [deck stairs](https://www.openstreetmap.org/way/1453493456), and [plaza stairs](https://www.openstreetmap.org/way/1453493463) anchor the elevated and ground-access routes. Georgia Tech’s [directions](https://s1.commercialization.gatech.edu/about/location) identify the Level 5 walkway from Centergy Parking Deck to Building 75. Walkway branches, landings and the receiving bay are simplified for the walkthrough.
 
-The solar tarps, delivery operation, utility equipment, turbines, and energy statistics are illustrative. Photos inform original procedural geometry. The page loads no photograph assets.
+The solar tarps, delivery operation, utility equipment, turbines, and energy statistics are illustrative. The terrain and selected roofs use the bundled USDA NAIP orthophoto from [USGS The National Map](https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer). The 1792 × 1148 pixel north-up export covers WGS84 bounds west −84.396733330, south 33.773912748, east −84.385666670, north 33.779847252. It is an aerial baseline and predates some modeled construction. It is available in the page’s **Compare with the real Tech Square** panel.
+
+The bridge layout follows the engineers’ [aerial photographs and design description](https://westendhub.gatech.edu/archives/edev/5th_street_win08.pdf). The bookstore fin, awnings, signals and Biltmore sightline use [Tech Square ATL’s Fifth and Spring photo](https://www.techsquareatl.com/tech-square-news/2026/12/9/innovation-in-images-our-favorite-photos-from-2026). Georgia Tech’s [TSRB directions](https://www.cc.gatech.edu/maps-directions) confirm the garage and Level 5 breezeway. These photographs are linked for comparison. Facades, stairs, skywalk details and dispatch equipment are procedural interpretations.
 
 ## Preview
 
@@ -66,12 +68,12 @@ Open **Utility cutaway** and select **10:00** from the default weather settings 
 ## Validation
 
 ```sh
-node --test goals/world/energy/model.test.mjs goals/world/energy/controls.test.mjs goals/world/energy/flight.test.mjs
+node --test goals/world/energy/*.test.mjs
 node --input-type=module --check < goals/world/energy/energy.js
 node --input-type=module --check < goals/world/energy/renderer.js
 ```
 
-Fifteen tests cover power balance over 1,728 time/weather combinations, battery limits and losses, renewable operating limits, deterministic scrubbing, presets, tour progression/interruption, playback, reset, invalid API input, and first-person keyboard, touch, and pointer-lock transitions. The automated tests exercise the simulation and scripted controls. The local scene is served by the loopback preview server. Hardware benchmarking and mobile verification remain follow-ups.
+Seventeen tests cover geographic mesh coverage, highway geometry, delivery pickup location, power balance over 1,728 time/weather combinations, battery limits and losses, renewable operating limits, deterministic scrubbing, presets, tour progression/interruption, playback, reset, invalid API input, and first-person keyboard, touch, and pointer-lock transitions. The automated tests exercise the simulation and scripted controls. The local scene is served by the loopback preview server. Hardware benchmarking and mobile verification remain follow-ups.
 
 ## Coordination follow-ups
 

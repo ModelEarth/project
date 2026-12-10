@@ -23,6 +23,14 @@ class Geometry {
  this.quad([X,B,Z],[X,B,D],[X,Y,D],[X,Y,Z],color,e);this.quad([A,B,D],[A,B,Z],[A,Y,Z],[A,Y,D],color,e);
  this.quad([A,Y,Z],[X,Y,Z],[X,Y,D],[A,Y,D],color,e);this.quad([A,B,D],[X,B,D],[X,B,Z],[A,B,Z],color,e);}
  cylinder(x,y,z,r,h,color,top=r,n=10){for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU,A=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],B=[x+Math.cos(b)*r,y,z+Math.sin(b)*r],T=[x+Math.cos(a)*top,y+h,z+Math.sin(a)*top],U=[x+Math.cos(b)*top,y+h,z+Math.sin(b)*top];this.quad(A,T,U,B,color);this.triangle([x,y+h,z],U,T,color);this.triangle([x,y,z],A,B,color);}}
+ sign(x,y,z,w,h,row,angle=0) {
+   // UVs occupy the color channels for the small landmark-sign atlas.
+   const normal=[Math.sin(angle),0,Math.cos(angle)];
+   for(const [u,v] of [[0,1],[1,1],[1,0],[0,1],[1,0],[0,0]]) {
+     const dx=(u-.5)*w;
+     this.v.push(x+dx*Math.cos(angle),y+(.5-v)*h,z-dx*Math.sin(angle),...normal,u,(row+.03+.94*v)/8,0,-10);
+   }
+ }
  roof(x,y,z,w,d,h,color){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c=[x+w/2,y,z+d/2],q=[x-w/2,y,z+d/2],r=[x-w/2,y+h,z],s=[x+w/2,y+h,z];this.quad(q,c,s,r,color);this.quad(b,a,r,s,color);this.triangle(a,q,r,color);this.triangle(c,b,s,color);}
 }
 export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onStats,reduced=false}){
@@ -98,9 +106,22 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
  const vehicle=new Geometry();
  vehicle.box(0,.25,0,.64,.30,1.44,'#84959a');
  vehicle.box(0,.47,-.05,.53,.25,.73,'#415d6b');
- vehicle.box(0,.22,1.26,.56,.075,1.16,'#f9edc9',.93);
- vehicle.box(0,.21,-1.22,.55,.065,1.10,'#f18566',.95);
+ for(const side of [-1,1]) {
+  for(const z of [-.45,.45])vehicle.box(side*.30,.15,z,.10,.25,.25,'#252b2d');
+  vehicle.box(side*.21,.22,1.17,.10,.025,.92,'#ffebc8',-8);
+  vehicle.box(side*.21,.22,-1.17,.10,.025,.92,'#ff4d36',-8);
+ }
+
  const vehicleMesh=upload(vehicle);
+ const shuttle=new Geometry();
+ shuttle.box(0,.38,0,.63,.66,2.72,'#e4b549');
+ shuttle.box(0,.58,.02,.644,.32,2.57,'#304650');
+ for(const side of [-1,1]) {
+   for(let z=-1.21;z<=1.22;z+=.39)shuttle.box(side*.326,.59,z,.02,.34,.035,'#c4a656');
+   for(const z of [-.88,.86])shuttle.box(side*.295,.13,z,.11,.29,.28,'#353638');
+ }
+ shuttle.box(0,.78,0,.66,.12,2.76,'#eee6cb');
+ const shuttleMesh=upload(shuttle);
  const routeDistances=[0];
  for(let i=1;i<deliveryRoute.length;i++){
    const [x,,z]=deliveryRoute[i], [previousX,,previousZ]=deliveryRoute[i-1];
@@ -147,7 +168,7 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
  const orb=new Geometry();
  orb.cylinder(0,-.05,0,.095,.10,'#eccc74',.095,6);
  const orbMesh=upload(orb);
- const overview={target:[14,3,-8],distance:187,yaw:-.29,pitch:.60};
+ const overview={target:[27,4,-8],distance:76,yaw:-1.23,pitch:.49};
  let camera={...overview,target:[...overview.target]},destination=null,vp=identity(),drag=null,motion=0;
  const flight=createFlightControls(canvas,{onManual:()=>{onManual();destination=null;following=false;},onChange:onFlightChange,onStats,onSelect,spawn:[43,1.85,3.0],bounds:[[-121,122],[.28,49],[-75,70]]});
  const resize=()=>{
@@ -175,9 +196,10 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
   battery:{target:[18.2,1,-39.6],distance:8,yaw:-1.36,pitch:.24},
   bots:{target:loadingPosition,distance:6.5,yaw:-.45,pitch:.12},
   grid:{target:[46,1,-6],distance:25,yaw:.64,pitch:.42},
-  bridge:{target:[6,0,.1],distance:41,yaw:-.16,pitch:.41},
+  corner:{target:[65,1.1,2.8],distance:15,yaw:-1.79,pitch:.012},
+  bridge:{target:[8,1.1,-.8],distance:32,yaw:-.67,pitch:.32},
   campus:{target:[-56,2,2],distance:62,yaw:-.45,pitch:.48},
-  walkway:{target:[33.7,3,-27.1],distance:19,yaw:-.83,pitch:.47},
+  walkway:{target:[32.7,4.1,-27.4],distance:9.6,yaw:.96,pitch:.28},
  };
  function pick(x,y){
   let best=null,dist=56;
@@ -209,7 +231,7 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
   const cp=Math.cos(camera.pitch);
   const eye=flight.active?flight.eye:[camera.target[0]+Math.sin(camera.yaw)*camera.distance*cp,camera.target[1]+Math.sin(camera.pitch)*camera.distance,camera.target[2]+Math.cos(camera.yaw)*camera.distance*cp];
   vp=multiply(perspective(.65,canvas.width/canvas.height,.15,540),lookAt(eye,flight.active?flight.target:camera.target));
-  gpu.begin(vp,[-Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35],sky);
+  gpu.begin(vp,[Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35],sky,staticMesh);
   draw(staticMesh);
   if(!galleryOpen)draw(coverMesh);
   light=Math.max(day,.22);draw(windowMesh);light=day;
@@ -233,6 +255,8 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
     const x=((motion*(i%2?2.5:-2.5)+i*18+9000)%150)-54;
     draw(vehicleMesh,transform(x,.11,x*.020+(i%2?1.13:-1.02),i%2?Math.PI/2:-Math.PI/2));
   }
+  const shuttleX=((motion*1.9+59)%98)-60;
+  draw(shuttleMesh,transform(shuttleX,.12,shuttleX*.02+.72,Math.PI/2));
   if(galleryOpen){
     for(let i=0;i<Math.round(state.soc*10);i++)draw(gaugeMesh,transform(17.57,1.68,-46.8+i*.135));
     const flow=state.charge-state.discharge;
