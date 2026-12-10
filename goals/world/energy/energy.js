@@ -1,0 +1,67 @@
+import { simulate, explanation, PRESETS, clamp } from './model.mjs';
+import { createWorld } from './renderer.js';
+const $=s=>document.querySelector(s),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const inputs={hour:$('#time'),wind:$('#wind'),cloud:$('#cloud')};
+let config={...PRESETS.sunny},state=simulate(config.hour,config.wind,config.cloud),playing=false,touring=false,tourIndex=0,tourElapsed=0,world=null,last=0,accumulator=0,currentPlace='overview';
+const stops=['overview','solar','wind','battery','bots','grid'];
+const copy={
+ overview:['01 / THE NEIGHBORHOOD','An energy system you can explore.','Solar shade above. Stored sunlight below. A community connected.'],
+ solar:['02 / SOLAR PARKING','A little shade. A lot of possibility.','Solar tarps shelter parked cars. Rooftops and canopies share 60 kW of illustrative capacity.'],
+ wind:['03 / WIND RIDGE','The sun sets. The wind keeps its own time.','Three turbines complement solar. Adjust wind strength to explore their operating range.'],
+ battery:['04 / UNDERGROUND ENERGY HUB','Stored sunlight, beneath your feet.','A cutaway reveals the 120 kWh battery vault. Follow the energy spine back to the neighborhood.'],
+ bots:['05 / THE ENERGY COURIERS','Small paws. Important deliveries.','Animal-like bots carry battery modules to the datacenter. Their route is a conceptual animation.'],
+ grid:['06 / THE GRID CONNECTION','Part of something bigger.','The grid supplies remaining shortfalls and receives surplus power. Watch its flow reverse.']};
+const f=v=>v.toFixed(1),kw=v=>`${f(v)} <small>kW</small>`;
+function announce(text){$('#announce').textContent=text;}
+function update(activePreset=null){
+ state=simulate(config.hour,config.wind,config.cloud);
+ for(const[k,input]of Object.entries(inputs))input.value=config[k];
+ const totalMinutes=Math.min(1439,Math.floor(config.hour*60));
+ $('#clock').textContent=`${String(Math.floor(totalMinutes/60)).padStart(2,'0')}:${String(totalMinutes%60).padStart(2,'0')}`;
+ inputs.hour.setAttribute('aria-valuetext',$('#clock').textContent);
+ $('#wind-out').textContent=`${f(config.wind)} m/s`;$('#cloud-out').textContent=`${Math.round(config.cloud*100)}%`;
+ inputs.wind.setAttribute('aria-valuetext',`${f(config.wind)} meters per second`);inputs.cloud.setAttribute('aria-valuetext',`${Math.round(config.cloud*100)} percent`);
+ $('#solar').innerHTML=kw(state.solar);$('#wind-power').innerHTML=kw(state.wind);$('#demand').innerHTML=kw(state.demand);
+ $('#soc').textContent=`${Math.round(state.soc*100)}%`;$('#battery-fill').style.width=`${state.soc*100}%`;$('#stored').textContent=`${f(state.energy)} / 120 kWh`;
+ $('#battery-mode').textContent=state.charge>.05?`Charging · ${f(state.charge)} kW`:state.discharge>.05?`Discharging · ${f(state.discharge)} kW`:'Idle';
+ $('#grid-direction').textContent=state.grid>.05?'↓ Importing from grid':state.grid<-.05?'↑ Exporting to grid':'Grid balanced';$('#grid').innerHTML=kw(Math.abs(state.grid));$('#explanation').textContent=explanation(state);
+ for(const b of document.querySelectorAll('[data-preset]'))b.setAttribute('aria-pressed',String(b.dataset.preset===activePreset));
+}
+function pause(){playing=false;$('#play').textContent='▶';$('#play').setAttribute('aria-label','Play day cycle');$('#play').setAttribute('aria-pressed','false');}
+function setPlaying(on){playing=!!on;$('#play').textContent=playing?'Ⅱ':'▶';$('#play').setAttribute('aria-label',playing?'Pause day cycle':'Play day cycle');$('#play').setAttribute('aria-pressed',String(playing));}
+function stopTour(){touring=false;$('#tour').textContent='▷ Guided tour';$('#tour').setAttribute('aria-pressed','false');}
+function visit(key,{manual=true}={}){if(!copy[key])throw new RangeError('Unknown place');if(manual)stopTour();currentPlace=key;world?.visit(key);const [label,title,description]=copy[key];$('#view-label').textContent=label;$('#view-title').textContent=title;$('#view-copy').textContent=description;$('#underground').setAttribute('aria-pressed',String(key==='battery'));for(const b of document.querySelectorAll('[data-place]'))b.setAttribute('aria-pressed',String(b.dataset.place===key));announce(title+' '+description);}
+function tour(on=true){if(!on){stopTour();return;}touring=true;tourIndex=stops.indexOf(currentPlace);tourElapsed=0;$('#tour').textContent='Ⅱ Pause tour';$('#tour').setAttribute('aria-pressed','true');visit(stops[tourIndex],{manual:false});}
+function preset(name){if(!PRESETS[name])throw new RangeError('Unknown scenario');pause();config={...PRESETS[name]};update(name);announce(`${name} scenario. ${explanation(state)}`);}
+function setTime(hour){if(!Number.isFinite(hour))throw new TypeError('Time must be finite');pause();config.hour=clamp(hour,0,23.99);update();return state;}
+function setWeather({wind=config.wind,cloud=config.cloud}={}){if(!Number.isFinite(wind)||!Number.isFinite(cloud))throw new TypeError('Weather values must be finite');config.wind=clamp(wind,0,30);config.cloud=clamp(cloud,0,1);update();return state;}
+for(const[k,input]of Object.entries(inputs)){input.addEventListener('input',()=>{pause();config[k]=Number(input.value);update();});input.addEventListener('change',()=>announce(`${$('#clock').textContent}. ${explanation(state)}`));}
+$('#play').addEventListener('click',()=>setPlaying(!playing));
+for(const b of document.querySelectorAll('[data-hour]'))b.addEventListener('click',()=>{setTime(Number(b.dataset.hour));announce(`Time set to ${$('#clock').textContent}`);});
+for(const b of document.querySelectorAll('[data-preset]'))b.addEventListener('click',()=>preset(b.dataset.preset));
+for(const b of document.querySelectorAll('[data-place]'))b.addEventListener('click',()=>visit(b.dataset.place));
+$('#overview').addEventListener('click',()=>visit('overview'));$('#underground').addEventListener('click',()=>visit(currentPlace==='battery'?'overview':'battery'));$('#tour').addEventListener('click',()=>tour(!touring));
+$('#reset').addEventListener('click',()=>{preset('sunny');visit('overview');});
+$('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('#fullscreen').requestFullscreen)await $('#fullscreen').requestFullscreen();else announce('Fullscreen is not available in this browser.');}catch{announce('Fullscreen could not be opened.');}});
+addEventListener('fullscreenchange',()=>$('#full').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'));
+document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){pause();stopTour();}});
+try{world=createWorld($('#scene'),{onSelect:visit,onManual:stopTour,reduced});}catch(e){$('#fallback').hidden=false;$('#fallback').textContent+=' '+e.message;for(const b of[$('#tour'),$('#underground')])b.disabled=true;}
+update('sunny');
+function frame(now){const dt=last?Math.min(.08,(now-last)/1000):0;last=now;if(!document.hidden){if(playing){accumulator+=dt;if(accumulator>=.1){config.hour=(config.hour+accumulator*.4)%24;accumulator=0;update();}}if(touring){tourElapsed+=dt;if(tourElapsed>=8){tourElapsed=0;tourIndex=(tourIndex+1)%stops.length;visit(stops[tourIndex],{manual:false});}}world?.render(state,dt);}requestAnimationFrame(frame);}requestAnimationFrame(frame);
+// Common API for ordinary controls, a future gesture adapter, and page tools.
+const api={setTime,setWeather,preset,visit,tour,pause,get state(){return{...state,settings:{...config},playing,touring,place:currentPlace};}};
+window.EnergyWorld=api;
+// Reuse the project's panels and hotspot CSV loader. The camera adapter is page-local;
+// shared flyThru's distance-field collision navigation is unnecessary for an orbit scene.
+try{
+ const[{worldPanels},{loadHotspots}]=await Promise.all([import('../panels.js'),import('../flythru.js')]);
+ const hotspots=await loadHotspots(new URL('hotspots.csv',import.meta.url));
+ const names={'Solar parking':'solar','Wind ridge':'wind','Battery vault':'battery','Energy couriers':'bots','Grid gateway':'grid'};
+ const flight={visit(name){if(!names[name])return false;visit(names[name]);return true;},jump(name){return this.visit(name);},jumpTo(){return false;},get on(){return touring;},get still(){return!touring;},get current(){return null;}};
+ const panels=worldPanels({fullscreen:$('#fullscreen'),world:'energy',title:'Clean Energy',flight,camera:()=>{const c=world?.camera;return c?[c.target[0],c.target[1],c.target[2],c.yaw]:[0,0,0,0];},hotspots,plan:new URL('floorplan.svg',import.meta.url)});
+ const tools=[{name:'energy_time',description:'Preview an hour in the illustrative daily microgrid. Replays battery history from midnight.',inputSchema:{type:'object',properties:{hour:{type:'number',minimum:0,maximum:23.99,default:14}},required:['hour']},execute:({hour})=>{setTime(hour);return explanation(state);}},
+ {name:'energy_scenario',description:'Choose an illustrative weather and demand scenario.',inputSchema:{type:'object',properties:{scenario:{type:'string',enum:Object.keys(PRESETS)}},required:['scenario']},execute:({scenario})=>{preset(scenario);return explanation(state);}},
+ {name:'energy_visit',description:'Explore a place in the Clean Energy world.',inputSchema:{type:'object',properties:{place:{type:'string',enum:stops}},required:['place']},execute:({place})=>{visit(place);return copy[place][2];}}];
+ api.tools=tools;api.panels=panels;
+ for(const t of tools){panels.tool(t);try{navigator.modelContext?.registerTool?.(t);}catch{/* Host may already register via its own adapter. */}}
+}catch(e){console.warn('Energy: shared panels unavailable; standalone controls remain usable.',e);}
