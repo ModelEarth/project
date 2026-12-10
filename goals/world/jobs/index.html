@@ -12,6 +12,36 @@
 -->
 <script type="text/javascript" src="/localsite/js/localsite.js?showheader=true&showsearch=true&defaultlook=dark"></script>
 
+<!-- Timeline chart (Data Commons) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="/localsite/js/earthscape.js"></script>
+<script>
+  waitForElm('#timelineChart').then(() => {
+    const msg = document.getElementById('timelineMsg');
+    try {
+      if (typeof Chart === 'undefined') throw new Error('Chart.js did not load');
+      if (typeof getTimelineChart !== 'function') throw new Error('getTimelineChart not found (earthscape.js did not load)');
+      // Returns a promise: catch async failures (e.g. API errors) as well.
+      getTimelineChart('state', 'UnemploymentRate_Person', '', 'showTop5', 'Unemployment Rate')
+        .then(showLegend)
+        .catch(showTimelineError);
+    } catch (error) {
+      showTimelineError(error);
+    }
+    // earthscape.js builds a floating legend that this page doesn't have, so use Chart.js's own.
+    function showLegend() {
+      const chart = Chart.getChart('timelineChart');
+      if (!chart) return;
+      chart.options.plugins.legend.display = true;
+      chart.update();
+    }
+    function showTimelineError(error) {
+      console.error('Jobs timeline failed:', error);
+      msg.textContent = 'The unemployment timeline could not be loaded: ' + error.message;
+    }
+  });
+</script>
+
 <!-- Same as NodeJS in index.md -->
 <script type="text/javascript" src="../components/data-loader-earth.js"></script>
 <script>
