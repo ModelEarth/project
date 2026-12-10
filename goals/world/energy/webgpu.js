@@ -47,7 +47,7 @@ export async function createGpuScene(canvas, onLost) {
       let lambert = max(0., dot(normalize(surface.normal), normalize(scene.sun.xyz)));
       let light = .22 + object.day * (.32 + .5 * lambert);
       let lit = mix(surface.color.rgb * light, surface.color.rgb, surface.color.a);
-      let fog = smoothstep(90., 200., surface.depth) * .65;
+      let fog = smoothstep(120., 330., surface.depth) * .50;
       return vec4f(mix(lit, scene.sky.rgb, fog), 1.);
     }
   `});

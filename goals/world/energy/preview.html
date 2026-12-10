@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Explore a renewable neighborhood: solar parking canopies, wind, underground batteries and animal-like energy couriers.">
+<meta name="description" content="Explore a Tech Square microgrid in Midtown Atlanta with solar parking tarps, wheeled battery couriers and the Fifth Street Bridge.">
 <meta name="theme-color" content="#101f24">
 <meta name="agent-guidance" content="Educational Clean Energy world. Use window.EnergyWorld.setTime, setWeather, preset, visit, tour, pause and state. All actions are available as ordinary page controls. Energy units: kW power and kWh storage; illustrative data, not measured.">
 <title>Clean Energy · ModelEarth</title>
@@ -13,13 +13,13 @@
 <a class="skip" href="#controls">Skip to energy controls</a>
 <header class="page-head"><a class="brand" href="../../#tab=goals"><span class="brand-mark">m<span>e</span></span> MODELEARTH <span class="divider">/</span> GOAL WORLDS</a><span class="tag">07 <span>CLEAN ENERGY</span></span><a class="back" href="../">Explore goals ↗</a></header>
 <main>
-<div class="intro"><div><p class="eyebrow">A SMALL NEIGHBORHOOD. A CONNECTED ENERGY SYSTEM.</p><h1>Where does the <em>solar power go?</em></h1><p>Follow the energy—from sun and wind to the batteries beneath our feet.</p></div><span class="draft">INTERACTIVE STUDY <i></i></span></div>
+<div class="intro"><div><p class="eyebrow">TECH SQUARE · MIDTOWN ATLANTA</p><h1>Where does the <em>solar power go?</em></h1><p>Follow a battery from the Centergy Parking Deck, then explore 5th Street from Midtown to the Georgia Tech campus.</p></div><span class="draft">INTERACTIVE STUDY <i></i></span></div>
 <div class="workspace">
 <section class="world" id="fullscreen" aria-label="Interactive renewable neighborhood">
 <canvas id="scene" tabindex="0" aria-label="3D neighborhood. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom. Use the places below to explore objects." aria-describedby="camera-help"></canvas>
-<div class="scene-top"><div class="location"><span class="live-dot"></span> SUNHOLLOW COMMONS <small>Illustrative microgrid · 8 homes + datacenter</small></div><button id="full" class="glass" aria-label="Enter fullscreen">⛶</button></div>
+<div class="scene-top"><div class="location"><span class="live-dot"></span> TECH SQUARE <small>5th Street · Illustrative microgrid</small></div><button id="full" class="glass" aria-label="Enter fullscreen">⛶</button></div>
 <div id="fallback" hidden role="status">The 3D view needs WebGPU. You can still explore every scenario and energy metric using the controls.</div>
-<div class="scene-caption"><span id="view-label">01 / THE NEIGHBORHOOD</span><h2 id="view-title">Sunhollow Commons</h2><p id="view-copy">Explore the solar parking lot, then follow a battery to the datacenter.</p></div>
+<div class="scene-caption"><span id="view-label">MIDTOWN ATLANTA</span><h2 id="view-title">Tech Square on 5th Street</h2><p id="view-copy">Look west across the green bridge toward Georgia Tech, or follow a battery from the Centergy Parking Deck.</p></div>
 <div id="gallery-reading" hidden></div>
 <div class="view-tools"><button class="glass" id="flight" aria-pressed="false" disabled>First person</button><button class="glass" id="overview">↺ Overview</button><button class="glass" id="underground" aria-pressed="false">↓ Utility cutaway</button><button class="glass" id="delivery">Follow a battery</button><button class="glass" id="tour" aria-pressed="false">▷ Guided tour</button></div>
 <p id="flight-help" class="flight-help" hidden>WASD move · Q down / E up · Shift fast · 1–6 viewpoints · H stats · Esc exit<br>Touch: drag to look · two fingers to move</p>
@@ -29,22 +29,22 @@
 <div class="mobile-shade"></div>
 </section>
 <aside class="controls" id="controls" aria-label="Energy simulation controls">
-<div class="control-head"><p class="eyebrow">YOUR NEIGHBORHOOD, RIGHT NOW</p><span class="model-tag">SIMULATED</span></div>
+<div class="control-head"><p class="eyebrow">TECH SQUARE MICROGRID</p><span class="model-tag">SIMULATED</span></div>
 <div class="clock-row"><div><span class="field-label">Time of day</span><output id="clock" for="time">14:00</output></div><button id="play" class="round" aria-label="Play day cycle" aria-pressed="false">▶</button></div>
 <label class="sr-only" for="time">Time of day in hours</label><input id="time" type="range" min="0" max="23.99" step="0.05" value="14"><div class="range-labels"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
 <div class="time-presets" aria-label="Time presets"><button data-hour="6">Sunrise</button><button data-hour="10">10:00</button><button data-hour="12">Noon</button><button data-hour="18">Sunset</button><button data-hour="0">Midnight</button></div>
 <div class="weather"><label for="wind">Wind strength <output id="wind-out" for="wind">6 m/s</output></label><input id="wind" type="range" min="0" max="30" step="0.5" value="6"><label for="cloud">Cloud cover <output id="cloud-out" for="cloud">5%</output></label><input id="cloud" type="range" min="0" max="1" step="0.05" value="0.05"></div>
 <div class="energy-heading"><h2>Energy balance</h2><span>LIVE PREVIEW</span></div>
-<dl class="metrics"><div><dt><i class="solar-dot"></i>Solar</dt><dd id="solar">—</dd></div><div><dt><i class="wind-dot"></i>Wind</dt><dd id="wind-power">—</dd></div><div><dt>Neighborhood demand</dt><dd id="demand">—</dd></div></dl>
+<dl class="metrics"><div><dt><i class="solar-dot"></i>Solar</dt><dd id="solar">—</dd></div><div><dt><i class="wind-dot"></i>Wind</dt><dd id="wind-power">—</dd></div><div><dt>District demand</dt><dd id="demand">—</dd></div></dl>
 <div class="battery-card"><div><span>COMMUNITY BATTERY</span><strong id="soc">—</strong></div><div class="battery-track"><span id="battery-fill"></span></div><div><small id="stored">—</small><small id="battery-mode">—</small></div></div>
 <div class="grid-row"><span id="grid-direction">Grid exchange</span><strong id="grid">—</strong></div>
 <p id="explanation" class="explanation"></p><p id="announce" class="sr-only" role="status" aria-live="polite"></p>
-<button id="reset" class="reset">↺ Reset neighborhood</button>
+<button id="reset" class="reset">↺ Reset scene</button>
 </aside>
 </div>
-<section class="scenarios" aria-labelledby="scenario-title"><div><p class="eyebrow">CHANGE THE CONDITIONS</p><h2 id="scenario-title">One neighborhood. Different possibilities.</h2></div><div class="scenario-buttons"><button data-preset="sunny" aria-pressed="true"><span>☀</span><b>Sunny afternoon</b><small>Export the surplus</small></button><button data-preset="evening" aria-pressed="false"><span>◒</span><b>Evening demand</b><small>Put storage to work</small></button><button data-preset="windy" aria-pressed="false"><span>≋</span><b>Windy night</b><small>Power after sunset</small></button><button data-preset="calm" aria-pressed="false"><span>☁</span><b>Low renewables</b><small>See the grid step in</small></button></div></section>
-<section class="explore" aria-labelledby="explore-title"><div class="section-heading"><div><p class="eyebrow">LOOK A LITTLE CLOSER</p><h2 id="explore-title">Above ground. Beneath the surface.</h2></div><span>SELECT A STOP TO EXPLORE</span></div><div id="places" class="places"><button data-place="solar"><span>01 / GENERATE</span><b>Parking that powers</b><p>Solar tarps turn parking shade into a neighborhood power source.</p></button><button data-place="wind"><span>02 / COMPLEMENT</span><b>Catch the changing wind</b><p>Turbines contribute whenever conditions are right—even at night.</p></button><button data-place="battery"><span>03 / STORE</span><b>Inspect the battery packs</b><p>Look for the terminals, polarity marks and green charge gauge.</p></button><button data-place="bots"><span>04 / DELIVER</span><b>Meet the energy couriers</b><p>Follow a yellow quadruped from the underground exchange to the datacenter dock.</p></button><button data-place="grid"><span>05 / CONNECT</span><b>A resilient connection</b><p>The grid receives surplus power and supplies remaining shortfalls.</p></button></div></section>
-<details class="assumptions"><summary>How this simulation works · assumptions, units & limitations</summary><div><p>This is an educational model, not live neighborhood data or an engineering design. Solar: 60 kW total (36 kW rooftops, 24 kW parking canopies). Wind: 30 kW total, with illustrative cut-in/rated/cut-out speeds of 3/12/25 m/s. Battery: 120 kWh capacity, 35 kW charge/discharge limit, 10% minimum charge, 95% efficiency in each direction, 50% charge at midnight.</p><p>The fixed demand profile represents eight homes and a small office datacenter together. Time previews replay from midnight using the current wind and cloud settings, held constant throughout that day. Changing weather recomputes the whole day's history; it is not a weather forecast. Playback loops to the same starting conditions at midnight.</p><p>Renewables serve demand first. Surplus charges the battery, then exports to the grid. Shortfalls draw from storage, then the grid. Battery power is measured at the AC bus; losses affect stored energy. kW is power; kWh is energy. Courier movement is a storytelling animation and does not simulate battery inventory or datacenter workload. The underground vault is a conceptual cutaway, not a construction plan.</p><p>Historical timelines, ECharts, Buzz episode registration, and shared gesture integration are coordination follow-ups. This draft reuses the existing shared world panel and hotspot loader without changing shared files. No camera permission is requested.</p><p>This scene illustrates Goal 7 target 7.2 by showing how solar and wind supply electricity and how storage shifts some of that supply to later hours.</p><p><a href="https://sdgs.un.org/goals/goal7">About UN Goal 7 ↗</a> · <a href="https://model.earth/localsite/timeline/">Explore historical goal timelines ↗</a></p></div></details>
+<section class="scenarios" aria-labelledby="scenario-title"><div><h2 id="scenario-title">Change the time and weather</h2></div><div class="scenario-buttons"><button data-preset="sunny" aria-pressed="true"><span>☀</span><b>Sunny afternoon</b><small>Export the surplus</small></button><button data-preset="evening" aria-pressed="false"><span>◒</span><b>Evening demand</b><small>Put storage to work</small></button><button data-preset="windy" aria-pressed="false"><span>≋</span><b>Windy night</b><small>Power after sunset</small></button><button data-preset="calm" aria-pressed="false"><span>☁</span><b>Low renewables</b><small>See the grid step in</small></button></div></section>
+<section class="explore" aria-labelledby="explore-title"><div class="section-heading"><div><p class="eyebrow">LOOK A LITTLE CLOSER</p><h2 id="explore-title">Above ground. Beneath the surface.</h2></div><span>SELECT A STOP TO EXPLORE</span></div><div id="places" class="places"><button data-place="solar"><span>01 / GENERATE</span><b>Parking that powers</b><p>Solar tarps turn parking shade into a neighborhood power source.</p></button><button data-place="wind"><span>02 / COMPLEMENT</span><b>Catch the changing wind</b><p>Turbines contribute whenever conditions are right—even at night.</p></button><button data-place="battery"><span>03 / STORE</span><b>Inspect the battery packs</b><p>Look for the terminals, polarity marks and green charge gauge.</p></button><button data-place="bots"><span>04 / DELIVER</span><b>Meet the energy couriers</b><p>Watch a wheeled bot take a large battery from a vehicle under the solar tarps and deliver it to an office bay.</p></button><button data-place="grid"><span>05 / CONNECT</span><b>A resilient connection</b><p>The grid receives surplus power and supplies remaining shortfalls.</p></button><button data-place="bridge"><b>Fifth Street Bridge</b><p>See the green bridge and Connector traffic.</p></button><button data-place="campus"><b>Georgia Tech campus</b><p>Explore the campus quads west of the highway.</p></button><button data-place="walkway"><b>Sixth Street walkway</b><p>See the elevated crossing and deck access stairs.</p></button></div></section>
+<details class="assumptions"><summary>How this simulation works · assumptions, units & limitations</summary><div><p>This is an educational model, not live neighborhood data or an engineering design. Solar: 60 kW total (36 kW rooftops, 24 kW parking canopies). Wind: 30 kW total, with illustrative cut-in/rated/cut-out speeds of 3/12/25 m/s. Battery: 120 kWh capacity, 35 kW charge/discharge limit, 10% minimum charge, 95% efficiency in each direction, 50% charge at midnight.</p><p>Demand is an illustrative district load. Solar tarps, battery storage, courier operations and the wind installation are scenario features. Time previews replay from midnight using the current wind and cloud settings, held constant throughout that day. Changing weather recomputes the whole day's history; it is not a weather forecast. Playback loops to the same starting conditions at midnight.</p><p>Renewables serve demand first. Surplus charges the battery, then exports to the grid. Shortfalls draw from storage, then the grid. Battery power is measured at the AC bus; losses affect stored energy. kW is power; kWh is energy. Courier movement is a storytelling animation and does not simulate battery inventory or datacenter workload. The service bay is an illustrative cutaway rather than an existing installation.</p><p>Geography is based on map data and photographic references. Building footprints, stairs and walkway elevations are simplified. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>.</p><p>This scene illustrates Goal 7 target 7.2 by showing how solar and wind supply electricity and how storage shifts some of that supply to later hours.</p><p><a href="https://sdgs.un.org/goals/goal7">About UN Goal 7 ↗</a> · <a href="https://model.earth/localsite/timeline/">Explore historical goal timelines ↗</a></p></div></details>
 </main><footer><span>MODELEARTH / CLEAN ENERGY</span><span>Designed for discovery. Built around connection.</span></footer>
 <noscript><p class="noscript">Enable JavaScript to run the scene. The assumptions and explanations below remain available.</p></noscript>
 <style>:root {
@@ -606,7 +606,7 @@ h2 {
 }
 .places {
   display:grid;
-  grid-template-columns:repeat(5,1fr);
+  grid-template-columns:repeat(4,1fr);
   gap:12px
 }
 .places button {
@@ -974,7 +974,7 @@ async function createGpuScene(canvas, onLost) {
       let lambert = max(0., dot(normalize(surface.normal), normalize(scene.sun.xyz)));
       let light = .22 + object.day * (.32 + .5 * lambert);
       let lit = mix(surface.color.rgb * light, surface.color.rgb, surface.color.a);
-      let fog = smoothstep(90., 200., surface.depth) * .65;
+      let fog = smoothstep(120., 330., surface.depth) * .50;
       return vec4f(mix(lit, scene.sky.rgb, fog), 1.);
     }
   `});
@@ -1081,16 +1081,17 @@ async function createGpuScene(canvas, onLost) {
 }
 
 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight']);
-const viewpoints = ['solar', 'wind', 'gallery', 'battery', 'bots', 'grid'];
+const viewpoints = ['solar', 'bridge', 'campus', 'walkway', 'bots', 'grid'];
 const clampFlight = (value, min, max) => Math.max(min, Math.min(max, value));
 
-function createFlightControls(canvas, {onManual, onChange, onStats, onSelect}) {
+function createFlightControls(canvas, {onManual, onChange, onStats, onSelect, spawn = [0, 2.2, 11],
+  bounds = [[-33, 33], [-4.8, 28], [-28, 30]]}) {
   const events = new AbortController();
   const listen = (target, name, handler) => target.addEventListener(name, handler, {signal: events.signal});
   const keys = new Set();
   const touches = new Map();
-  const eye = [0, 2.2, 11];
-  const target = [0, 2.2, 10];
+  const eye = [...spawn];
+  const target = [eye[0], eye[1], eye[2]-1];
   let yaw = 0, pitch = 0, active = false, locked = false, stats = false;
   let elapsed = 0, frames = 0;
 
@@ -1124,9 +1125,9 @@ function createFlightControls(canvas, {onManual, onChange, onStats, onSelect}) {
 
   function move(forward, right, up) {
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
-    eye[0] = clampFlight(eye[0] + forward * sin + right * cos, -33, 33);
-    eye[1] = clampFlight(eye[1] + up, -4.8, 28);
-    eye[2] = clampFlight(eye[2] - forward * cos + right * sin, -28, 30);
+    eye[0] = clampFlight(eye[0] + forward * sin + right * cos, ...bounds[0]);
+    eye[1] = clampFlight(eye[1] + up, ...bounds[1]);
+    eye[2] = clampFlight(eye[2] - forward * cos + right * sin, ...bounds[2]);
   }
 
   listen(document, 'pointerlockchange', () => {
@@ -1208,6 +1209,250 @@ function createFlightControls(canvas, {onManual, onChange, onStats, onSelect}) {
   };
 }
 
+// Simplified bounds and centerlines from © OpenStreetMap contributors (ODbL 1.0).
+// https://www.openstreetmap.org/copyright
+// Origin 33.77688° N, 84.3912° W; 1 scene unit ≈ 4 m, +X east and +Z south.
+// Source way IDs and image references are listed in README.md.
+const atlantaLines = {
+  fifth: [[-56.31, -1.36], [-54.73, -1.31], [-42.63, -1.02], [-41.19, -0.99], [-37.56, -0.93], [-22.63, -0.63], [-20.84, -0.58], [-19.08, -0.53], [-11.42, -0.36], [17.18, 0.17], [18.59, 0.25], [20.59, 0.29], [33.4, 0.57], [33.8, 0.58], [38.57, 0.68], [53.18, 1.0], [55.67, 1.05], [57.75, 1.12], [67.99, 1.32], [72.68, 1.43], [76.07, 1.49], [80.21, 1.58], [85.47, 1.69], [87.56, 1.75], [90.13, 1.8]],
+  sixth: [[30.39, -26.3], [34.18, -26.32], [34.5, -26.32], [34.5, -26.32], [41.4, -26.37], [44.99, -26.36], [53.82, -26.3], [55.9, -26.29]],
+  abercrombie: [[90.4, -31.66], [87.34, -31.75], [74.06, -31.99], [58.7, -32.27], [57.89, -32.32], [55.9, -32.43]],
+  spring: [[50.88, -102.37], [51.16, -100.43], [54.73, -76.01], [54.98, -74.52], [55.31, -72.43], [55.9, -67.21], [56.09, -63.81], [56.22, -61.39], [56.31, -59.75], [56.05, -42.46], [55.92, -33.44], [55.9, -32.43], [55.9, -26.29], [55.86, -19.71], [55.67, -1.01], [55.67, 1.05], [55.64, 3.66], [55.45, 19.96], [55.38, 25.69], [55.32, 27.59]],
+  williams: [[14.98, -67.01], [14.95, -39.41], [14.77, -26.43], [14.94, -21.35], [15.12, -19.03], [16.08, -12.77], [16.73, -10.08], [17.95, -2.03], [18.59, 0.25], [19.07, 2.76], [19.96, 8.56], [22.61, 24.15], [23.43, 28.63], [23.63, 29.77], [26.32, 44.59], [27.06, 46.43], [28.47, 47.87]],
+  westPeachtree: [[90.77, -74.1], [90.76, -71.99], [90.7, -64.57], [90.66, -59.45], [90.6, -53.28], [90.57, -51.43], [90.53, -49.42], [90.48, -47.03], [90.4, -31.66], [90.33, -20.56], [90.32, -18.69], [90.31, -16.81], [90.13, 1.8], [90.1, 3.62], [89.99, 15.15], [89.97, 17.64], [89.89, 27.72], [89.75, 42.5], [89.7, 47.37], [89.68, 49.65], [89.68, 51.2], [89.63, 59.25], [89.61, 61.2], [89.43, 82.02], [89.4, 84.56], [89.36, 87.81], [89.31, 92.54], [89.19, 108.74], [89.08, 116.7], [89.08, 121.79], [89.03, 124.19], [88.97, 126.58]],
+  westCarriageway: [[3.32, -9.98], [3.84, -4.11], [5.92, 7.71]],
+  eastCarriageway: [[11.85, -9.45], [14.56, 7.85]],
+  walkway: [[32.0, -28.2], [31.98, -23.95]],
+  stairs: [[31.79, -34.45], [31.77, -35.9], [32.34, -35.91], [32.36, -34.72]],
+  plazaStairs: [[34.5, -15.88], [34.52, -17.15], [34.62, -24.38]],
+};
+
+const atlantaBuildings = {
+  deck: [17.29, -51.84, 31.36, -28.39],
+  centergy: [34.59, -23.99, 41.46, -14.33],
+  student: [38.08, -34.52, 53.16, -28.26],
+  research: [18.37, -24.13, 32.63, -3.32],
+  midcity: [59.04, -30.31, 86.27, -21.93],
+  scheller: [58.75, 5.18, 86.25, 25.6],
+  george: [58.43, -18.86, 86.78, -1.1],
+  architectureEast: [-105.84, 18.46, -87.12, 32.68],
+  architectureWest: [-119.37, 17.1, -105.12, 26.44],
+};
+
+
+const deckLevel = 4.9;
+const deliveryRoute = [
+  [25, deckLevel, -39], [25, deckLevel, -34], [25, deckLevel, -30],
+  [31.8, deckLevel, -30], [32, deckLevel, -24], [34.35, deckLevel, -24],
+];
+const deliveryStart = deliveryRoute[0];
+const trafficLanes = [
+  ...[-2.6,-1.3,0,1.3,2.6].map(offset => ({line:atlantaLines.westCarriageway, offset, heading:1})),
+  ...[-2.6,-1.3,0,1.3,2.6].map(offset => ({line:atlantaLines.eastCarriageway, offset, heading:-1})),
+];
+
+function highwayX(line, z) {
+  const i = z < line[1][1] || line.length === 2 ? 0 : 1;
+  const [x1,z1] = line[i], [x2,z2] = line[i+1];
+  const t = Math.max(0, Math.min(1, (z-z1)/(z2-z1)));
+  return x1 + (x2-x1)*t;
+}
+
+function addTechSquare(world, lights) {
+  const pavement='#98968b', asphalt='#323e47', lawn='#607e4d', brick='#936357';
+  const box=(...args)=>world.box(...args);
+  const glow=(...args)=>lights.box(...args);
+  const cyl=(...args)=>world.cylinder(...args);
+  function ribbon(line, width, y, color, offset=0) {
+    for(let i=1;i<line.length;i++) {
+      const [x1,z1]=line[i-1],[x2,z2]=line[i];
+      const length=Math.hypot(x2-x1,z2-z1);
+      if(!length)continue;
+      const dx=-(z2-z1)/length, dz=(x2-x1)/length;
+      const edge=(x,z,side)=>[x+dx*(offset+side*width/2),y,z+dz*(offset+side*width/2)];
+      world.quad(edge(x1,z1,-1),edge(x2,z2,-1),edge(x2,z2,1),edge(x1,z1,1),color);
+    }
+  }
+  function tree(x,z,y=0,size=1) {
+    cyl(x,y,z,.12*size,1.6*size,'#61534a',.08*size,6);
+    cyl(x,y+1.15*size,z,.9*size,1.75*size,'#567754',.4*size,8);
+    cyl(x+.19*size,y+1.96*size,z,.72*size,1.2*size,'#789861',.08*size,8);
+  }
+  function lamp(x,z,y=0) {
+    cyl(x,y,z,.055,1.65,'#415057',.035,6);
+    box(x+.14,y+1.64,z,.31,.07,.19,'#415057');
+    glow(x+.19,y+1.59,z,.16,.05,.13,'#ffe0a1',.85);
+  }
+  function building(bounds,height,wall,glass,crown=false) {
+    const [x0,z0,x1,z1]=bounds;
+    const x=(x0+x1)/2,z=(z0+z1)/2,w=x1-x0,d=z1-z0;
+    box(x,height/2,z,w,height,d,wall);
+    box(x,height+.12,z,w+.15,.26,d+.15,'#737f83');
+    const rows=Math.floor(height/1.25);
+    for(let floor=0;floor<rows;floor++) {
+      const y=.78+floor*1.25;
+      for(let along=x0+.5, i=0;along<x1-.3;along+=1.12,i++) {
+        const lit=(i*13+floor*7)%17<5;
+        for(const face of [z0-.018,z1+.018]) {
+          box(along,y,face,.78,.72,.045,glass);
+          if(lit)glow(along,y,face+(face<z0?-.029:.029),.64,.56,.035,'#efc98e',.66);
+        }
+      }
+      for(let along=z0+.56, i=0;along<z1-.3;along+=1.24,i++) {
+        for(const face of [x0-.018,x1+.018]) {
+          box(face,y,along,.045,.72,.78,glass);
+          if((i*7+floor*11)%19<4)glow(face+(face<x0?-.029:.029),y,along,.035,.56,.64,'#f0cf93',.61);
+        }
+      }
+    }
+    if(crown) {
+      box(x,height+.85,z,w*.65,1.5,d*.62,'#4f6171');
+      glow(x,height+1.6,z,w*.68,.15,d*.66,'#b9e6ff',.9);
+    }
+  }
+
+  // Ground and retaining walls follow the edges of the two mapped carriageways.
+  const roadStations = [-82,-10,-4,8,82];
+  for(const [lanes,side,outer] of [[atlantaLines.westCarriageway,-1,-128],[atlantaLines.eastCarriageway,1,129]]){
+    const line=roadStations.map(z=>[highwayX(lanes,z),z]);
+    const edge=line.map(([x,z])=>[x+4.12*side,z]);
+    for(let i=1;i<edge.length;i++){
+      const [x0,z0]=edge[i-1], [x1,z1]=edge[i];
+      const a=[outer,0,z0], b=[x0,0,z0], c=[x1,0,z1], d=[outer,0,z1];
+      if(side<0)world.quad(d,c,b,a,'#7f8477');
+      else world.quad(a,b,c,d,'#84877b');
+      world.quad(b,c,[x1,-5,z1],[x0,-5,z0],'#92958d');
+    }
+    ribbon(line,7.6,-4.96,asphalt);
+    for(let z=-80;z<81;z+=4)for(const offset of [-1.95,-.65,.65,1.95]) {
+      box(highwayX(lanes,z)+offset,-4.93,z,.065,.025,1.5,'#cdd0bd');
+    }
+  }
+  box(9,-5.42,0,25,.85,165,'#51565a');
+  box(7,-.35,.07,24.2,.7,11.8,'#969c92');
+  for(const side of [-1,1]) {
+    box(7,.1,side*4.15,24,.22,3.45,lawn);
+    box(7,.24,side*5.94,24,.34,.15,'#c6c1a7');
+    for(const x of [-3,1,5,9,13,17]) {
+      tree(x,side*4.83,.22,.76);
+      lamp(x+1.7,side*3.18,.22);
+      box(x+1.06,.41,side*3.85,.82,.14,.28,'#8b6547');
+      box(x+1.06,.24,side*3.85,.58,.29,.1,'#535754');
+    }
+  }
+  const mainStreet = [[-125,-3],...atlantaLines.fifth,[125,2.45]];
+  ribbon(mainStreet,4.35,.06,asphalt);
+  for(const side of [-1,1])ribbon(mainStreet,1.2,.075,pavement,side*2.79);
+  for(const road of [atlantaLines.spring,atlantaLines.williams,atlantaLines.westPeachtree]) ribbon(road,2.5,.065,asphalt);
+  ribbon(atlantaLines.sixth,1.55,.07,asphalt);
+  ribbon(atlantaLines.abercrombie,1.65,.07,asphalt);
+  box(33.65,.067,-31.4,1.9,.13,10.5,asphalt);
+  for(let x=-118;x<123;x+=4)box(x,.083,x*.021,1.62,.018,.056,'#e7c36c');
+  for(const x of [18.5,55.5,90])for(const z of [-1.65,2.6])for(let i=0;i<7;i++) {
+    box(x+(i-3)*.28,.112,z,.12,.016,.72,'#dedac7');
+  }
+  for(let x=-57;x<91;x+=6)for(const side of [-1,1]) {
+    if(x>-7&&x<20)continue;
+    tree(x,x*.02+side*3.42,0,.82);
+    lamp(x+2,x*.02+side*2.8);
+  }
+
+  building(atlantaBuildings.centergy,15.9,brick,'#40677c');
+  building(atlantaBuildings.student,24.5,'#999f9c','#4f687e',true);
+  building(atlantaBuildings.research,5.85,'#a8856c','#4c7689');
+  building(atlantaBuildings.midcity,8,'#a38069','#577286');
+  building(atlantaBuildings.george,17,'#638092','#3c657e',true);
+  building(atlantaBuildings.scheller,4.7,'#9b6651','#4b6975');
+  building(atlantaBuildings.architectureEast,4.2,'#925a48','#63706f');
+  building(atlantaBuildings.architectureWest,3.8,'#965d4b','#63706f');
+  building([21,5,51,20],8.8,'#8c7166','#426375');
+  building([61,29,85,54],24,'#567587','#3c667f',true);
+  for(const [x,z,w,d,h] of [[100,-21,11,13,33],[113,-45,10,12,44],[118,13,12,13,36],[106,34,10,13,30],[104,-59,12,12,31],[120,-12,9,10,24]]) {
+    building([x-w/2,z-d/2,x+w/2,z+d/2],h,'#536777','#36556d',true);
+  }
+
+  // West-campus quads and paths.
+  for(const [x,z] of [[-42,11],[-70,-15],[-92,8]]) {
+    box(x,.04,z,23,.08,12,lawn);
+    box(x,.1,z,23,.05,.65,pavement);
+    box(x,.1,z,.65,.05,12,pavement);
+    for(const side of [-1,1])for(let i=-9;i<=9;i+=4.5)tree(x+i,z+side*5,.1,1.13);
+  }
+  for(const [x,z] of [[-33,9],[-51,-13],[-71,12],[-97,-12]]) {
+    building([x-6,z-3,x+6,z+3],4.3,'#9c6350','#617978');
+    world.roof(x,4.33,z,12.4,6.4,1.3,'#64514c');
+  }
+
+  // Street-level shopfronts, awnings, tables and planters.
+  for(let i=0;i<13;i++) {
+    const x=21+i*2.3,z=i<6?-3.34:4.96;
+    const direction=i<6?1:-1;
+    box(x,.72,z,1.9,1.37,.14,'#355664');
+    glow(x,.85,z+direction*.082,1.6,.81,.065,'#e6ae72',.68);
+    box(x,1.52,z+direction*.24,1.95,.11,.57,['#7e4240','#466b61','#bb976d'][i%3]);
+    for(const dx of [-.44,.44]){
+      cyl(x+dx,.09,z+direction*.82,.045,.53,'#515a58',.05,6);
+      cyl(x+dx,.56,z+direction*.82,.23,.068,'#d1ae80',.23,8);
+    }
+  }
+
+  // Centergy's open-sided parking structure and roof-level solar tarps.
+  const [x0,z0,x1,z1]=atlantaBuildings.deck;
+  const deckX=(x0+x1)/2,deckZ=(z0+z1)/2;
+  for(let level=0;level<=4;level++) {
+    const y=level*deckLevel/4;
+    box(deckX,y-.11,deckZ,x1-x0,.22,z1-z0,'#969791');
+    box(x0+.16,y+.22,deckZ,.2,.32,z1-z0,'#7e8787');
+    const eastEnd=level===4?-31:z1;
+    box(x1-.16,y+.22,(z0+eastEnd)/2,.2,.32,eastEnd-z0,'#7e8787');
+  }
+  for(const x of [x0+.2,x1-.2])for(let z=z0+.4;z<z1;z+=3.1)box(x,deckLevel/2,z,.33,deckLevel,.33,'#b9b4a4');
+  for(const z of [-46,-39,-34]) {
+    for(const x of [19,30])for(const side of [-1,1])cyl(x,deckLevel,z+side*2.05,.07,2.5,'#879b9a',.05,7);
+    function tarp(u,v,dy=0) { return [24.5+u*5.5,deckLevel+2.1+.34*u*v+.27*u*u+dy,z+v*2.1]; }
+    for(let i=0;i<12;i++)for(let j=0;j<5;j++) {
+      const u=i/6-1,v=j*.4-1;
+      world.quad(tarp(u,v+.4),tarp(u+1/6,v+.4),tarp(u+1/6,v),tarp(u,v),'#a1c3c4');
+      world.quad(tarp(u+.009,v+.392,.025),tarp(u+.156,v+.392,.025),tarp(u+.156,v+.009,.025),tarp(u+.009,v+.009,.025),j%2?'#32637b':'#244b62');
+    }
+    for(let i=0;i<7;i++)box(19.9+i*1.48,deckLevel+.025,z,.035,.025,3.9,'#d1c6a0');
+  }
+  // Loading vehicle with open rear doors. The large pack moves from its cargo floor.
+  box(25,deckLevel+.76,-40.85,2.1,.24,2.65,'#899b9c');
+  box(25,deckLevel+1.95,-40.98,2.12,.14,2.35,'#c1cbca');
+  box(25,deckLevel+1.22,-42.25,2.14,1.4,.35,'#aeb9b6');
+  box(25,deckLevel+1.36,-42.57,1.63,.46,.14,'#345865');
+  for(const side of [-1,1]) {
+    box(25+side*1.04,deckLevel+1.32,-41.1,.10,1.16,2.3,'#80979b');
+    box(25+side*1.18,deckLevel+1.28,-39.3,.1,1.14,.65,'#c1cbca');
+    for(const z of [-42,-40.05])box(25+side*.96,deckLevel+.37,z,.27,.72,.76,'#26333c');
+  }
+  for(const [x,z,color] of [[20.5,-46,'#c19269'],[28.2,-46,'#778f9b'],[20.4,-35,'#878b9c'],[28.3,-34,'#8ca69d']]) {
+    box(x,deckLevel+.48,z,1.33,.67,2.6,color);
+    box(x,deckLevel+.93,z-.16,1.1,.36,1.34,'#426373');
+    for(const side of [-1,1])for(const dz of [-.83,.82])box(x+side*.63,deckLevel+.29,z+dz,.21,.51,.52,'#25313a');
+  }
+
+  // Mapped crossing and access stairs. Landings toward the apartment are simplified.
+  ribbon(atlantaLines.walkway,1.55,deckLevel,'#c0c5b6');
+  box(32,deckLevel-.14,-27,.96,.27,6.8,'#aeb8b6');
+  box(28.55,deckLevel-.14,-30,7.1,.27,1.5,'#aeb8b6');
+  box(33.15,deckLevel-.14,-24,2.6,.27,1.5,'#aeb8b6');
+  ribbon([[31.4,-29],[32,-28.2],[38.2,-28.55]],1.1,deckLevel,'#c0c5b6');
+  for(const side of [-1,1]) {
+    box(32+side*.63,deckLevel+.45,-26.6,.08,.12,4.5,'#e0dfc9');
+    for(let z=-28.7;z<-24.2;z+=.6)box(32+side*.63,deckLevel+.22,z,.08,.5,.08,'#838e8c');
+  }
+  for(const [line,width,top] of [[atlantaLines.stairs,.64,1.15],[atlantaLines.plazaStairs,1.03,3.2]]) {
+    const [x,z0]=line[0], z1=line===atlantaLines.stairs?line[1][1]:line.at(-1)[1];
+    const count=line===atlantaLines.stairs?10:22;
+    for(let i=0;i<count;i++) {
+      const height=top*(1-i/count);
+      box(x,height/2,z0+(z1-z0)*(i+.5)/count,width,height,Math.abs(z1-z0)/count+.014,pavement);
+    }
+  }
+}
+
 // Small dependency-free WebGPU renderer. All geometry is generated locally; no models/CDNs.
 const TAU = Math.PI * 2;
 const C = { grass:'#738b68', edge:'#80755d', soil:'#675f4d', cream:'#d9cfb5', roof:'#4d6463', solar:'#244e64', cell:'#5d94aa', road:'#566369', path:'#b7b49a', metal:'#c6d6cf', battery:'#b0cd83', trunk:'#6b6850', leaves:'#4d806b', window:'#d4e3bc', grid:'#b6a2d4' };
@@ -1240,45 +1485,7 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
  const draw=(mesh,model=baseModel)=>gpu.draw(mesh,model,light);
  const world=new Geometry(),windows=new Geometry();
  const box=(...v)=>world.box(...v),cyl=(...v)=>world.cylinder(...v);
- // A floating landscape with an intentionally open front-right underground vault.
- box(0,-6.4,0,66,1,54,C.soil);box(-11,-2.8,-4.5,44,5.4,43,C.edge);box(22,-2.8,-11,22,5.4,30,C.edge);
- box(-11,-.1,0,44,.35,52,C.grass);box(22,-.1,-11,22,.35,30,C.grass);
- box(22,-5.7,15,22,.35,22,'#415c5d');box(32,-3,15,.45,5.3,22,'#7e9080');box(22,-3,4,22,5.3,.45,'#627e76');
- // Removable front section exposes the cables under the parking deck.
- const soilCover=new Geometry();
- soilCover.box(-11,-2.8,21.5,44,5.4,9,C.edge);
- const coverMesh=upload(soilCover);
- box(-11,-5.67,21.5,44,.45,9,'#586a76');
- box(-11,-.35,21.5,44,.45,9,'#859295');
- for(const x of [-32,-22,-12,-2,8]){
-   box(x,-2.9,17.4,.35,5.1,.4,'#bec9bc');
-   box(x,-.69,21.45,.35,.27,8.2,'#a6b8ad');
-   box(x,-.87,23,.26,.09,1.6,'#fcdfae',.95);
- }
- // The two cable trays share a switchboard. The upper feeder connects
- // the carport inverter; the lower feeder connects the storage bank.
- const switchX=-7;
- box(switchX,-3.38,22,2.65,3.98,1.45,'#33474d');
- for(const x of [switchX-.55,switchX+.55]){
-   box(x,-3.5,22.8,.93,3.22,.14,'#95acaa');
-   box(x,-2.58,22.90,.51,.34,.08,'#224755');
- }
- box(-16,-2.24,22,15.8,.22,.23,'#cc9951',.26);
- box(-24,-1.28,22,.25,2.06,.23,'#cc9951',.26);
- box(2.9,-3.59,22,17.4,.28,.27,'#8cae6c',.26);
- box(12.7,-3.59,22,2.3,.28,.27,'#8cae6c',.26);
- box(13.84,-3.59,18.9,.28,.28,6.3,'#8cae6c',.26);
- for(const x of [-29,-19,-9,1]){
-   for(const z of [19,24.6])box(x,-5.39,z,2.4,.05,.11,'#e7c17d',.45);
- }
- function flowArrow(color){
-   const arrow=new Geometry();
-   arrow.triangle([-.31,-.18,0],[.3,0,0],[-.31,.18,0],color,1);
-   return upload(arrow);
- }
- const solarArrow=flowArrow('#ffe394'), storageArrow=flowArrow('#a7f483');
- // Battery vault: raised service deck, cabinets, bus and safety markings.
- // Removable packs: terminal posts, polarity marks, lift handles and a lightning badge.
+ addTechSquare(world,windows);
  function pack(g, x, y, z, scale) {
    const part=(dx,dy,dz,w,h,d,color,glow=0)=>g.box(x+dx*scale,y+dy*scale,z+dz*scale,w*scale,h*scale,d*scale,color,glow);
    part(0,.55,0,1.9,1.1,1.04,'#e8cc78',.17);
@@ -1295,170 +1502,106 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
    g.triangle(face(.13,.94),face(-.23,.48),face(.06,.48),'#293a38');
    g.triangle(face(-.13,.15),face(.24,.62),face(-.05,.62),'#293a38');
  }
- for(const x of [14.3,29.5]){
-   box(x,-5.24,15,4.65,.45,5.4,'#263c42');
-   for(const z of [13.4,16.5])pack(world,x,-5,z,1.95);
- }
+ // An illustrative service bay in the open lower level of the deck.
+ const cover=new Geometry();
+ cover.box(17.48,1.8,-43,.26,3.4,9,'#929891');
+ const coverMesh=upload(cover);
+ box(17.8,.04,-43,1.1,.16,9,'#69757a');
+ box(18.1,1.2,-46.2,.65,2.1,2.05,'#526d71');
+ box(17.76,1.6,-46.2,.06,.78,.82,'#6a9aa1',.5);
+ box(17.71,1.05,-44.4,.12,.14,2.8,'#dc9b44',.72);
+ box(17.7,1.65,-41.6,.10,.14,6.1,'#8ed077',.66);
+ for(const z of [-40,-38.6])pack(world,18.3,.24,z,.74);
  const gauge=new Geometry();
- gauge.box(0,0,0,.31,.48,.08,'#a9ef6d',1);
+ gauge.box(0,0,0,.06,.12,.13,'#a9ef6d',1);
  const gaugeMesh=upload(gauge);
-
- box(22,-5.45,21,18,.08,.2,C.solar);box(22,-5.45,9,18,.08,.2,C.solar);
- for(let x=13;x<31;x+=2){box(x,-5.42,21,1,.08,.35,'#e6c268');}
- box(11.5,-2.1,7,1.5,4.2,1.5,'#779994');box(11.5,.25,7,2.5,.5,2.5,C.metal);
- // Streets, pedestrian paths and parking.
- box(-10,.13,10,43,.12,5,C.road);box(-10,.15,6.8,43,.12,1.1,C.path);box(-10,.15,13.2,43,.12,1.1,C.path);
- for(let x=-29;x<10;x+=5)box(x,.21,10,2,.04,.12,'#b4b8a1');
- box(-12,.13,-5.5,43,.1,2,C.path);box(5,.14,-7,2,.12,23,C.path);
- box(-15,.15,20,28,.14,9,C.road);
- // Eight homes. Roof panels are laid on the front roof plane.
- const homes=[[-23,-13],[-12,-13],[-1,-13],[12,-14],[24,-14],[-23,0],[-12,0],[-1,0]];
- homes.forEach(([x,z],i)=>{
-  box(x,1.8,z,6.5,3.5,6,i%3===0?'#c9b394':i%3===1?'#d2d1b8':'#b6c8bd');
-  world.roof(x,3.65,z,7.3,6.8,1.65,C.roof);box(x,.2,z,7.3,.25,6.6,C.path);
-  box(x,1.1,z+3.04,1.1,2.2,.1,'#5e716b');box(x,2.2,z+3.11,1,.15,.12,C.cream);
-  for(const wx of[-2,2]){windows.box(x+wx,2.1,z+3.08,1.1,1.2,.08,C.window,.8);box(x+wx,2.1,z+3.16,.08,1.3,.1,C.cream);}
-  for(let a=0;a<3;a++)for(let b=0;b<2;b++){
-   const X=x-2.7+a*1.85,Z=z+.45+b*1.15,Y=5.3-(Z-z)*1.65/3.4+.06;
-   const p=(dx,dz)=>[X+dx,Y-dz*1.65/3.4,Z+dz];
-   world.quad(p(0,1),p(1.65,1),p(1.65,0),p(0,0),C.solar);
-   for(let k=1;k<4;k++)world.quad(p(k*.4,.98),p(k*.4+.025,.98),p(k*.4+.025,.02),p(k*.4,.02),C.cell);
-  }
-  box(x,.2,z+4.4,1.3,.1,2,C.path);
- });
- // Tensile solar canopies over parked cars: thin ribbons, posts and cross-beams.
- for(const x of[-24,-15,-6]){
-  // Alternating high corners tension the fabric into a shallow saddle.
-  const surface=(u,v,offset=0)=>[x+u*4.25,4.7+1.05*u*v+.28*(u*u+v*v)+offset,20+v*4.15];
-  for(const u of [-1,1])for(const v of [-1,1]){
-    const [px,py,pz]=surface(u,v);
-    cyl(px,.2,pz,.095,py-.05,C.metal,.07,8);
-  }
-  for(let col=0;col<12;col++)for(let row=0;row<8;row++){
-    const u=col/6-1,v=row/4-1,w=1/6,d=1/4;
-    world.quad(surface(u,v+d),surface(u+w,v+d),surface(u+w,v),surface(u,v),'#a8c7bd');
-    const gap=.008;
-    world.quad(surface(u+gap,v+d-gap,.025),surface(u+w-gap,v+d-gap,.025),
-       surface(u+w-gap,v+gap,.025),surface(u+gap,v+gap,.025),row%2?'#20526a':'#2e6278');
-  }
-  for(let i=0;i<2;i++){const cx=x-2+i*4;box(cx,.75,20,2.8,.9,5,i===0?'#d9c39f':'#8baab0');box(cx,1.4,19.8,2.3,.7,2.7,'#b8d1d0');box(cx,1.6,21.17,2,.5,.04,'#45626a');for(const sx of[-1.4,1.4])for(const sz of[-1.6,1.6])box(cx+sx,.5,20+sz,.25,.7,.8,'#26373b');}
+ const flowArrow=new Geometry();
+ flowArrow.triangle([0,-.12,-.22],[0,-.12,.24],[0,.15,-.22],'#c7f494',1);
+ const flowArrowMesh=upload(flowArrow);
+ const towers=[[103,-61,8],[111,-61,9],[120,-62,8]];
+ for(const [x,z,h] of towers){
+   cyl(x,0,z,.32,h,C.metal,.13,9);
+   box(x,h,z,.68,.49,1.28,'#d4ded0');
  }
- // Office datacenter beside the vault. Couriers arrive at the front docking bay.
- box(22,3,0,12,6,7,'#acbab0');box(22,6.15,0,12.6,.3,7.6,'#c7d2b8');
- for(let i=0;i<5;i++){box(17.4+i*2.3,3,3.54,1.7,4.5,.12,'#28464e');for(let j=0;j<3;j++)windows.box(17.4+i*2.3,1.4+j*1.65,3.64,1.3,.7,.06,C.window,.65);}
- for(let i=0;i<3;i++)box(18+i*3.5,6.7,-.5,2,.9,2,'#748f85');
- box(22,.12,5.4,11,.1,2,C.path);box(13,.12,1,7,.15,2.2,C.path);
- // Visible server racks flank the two receiving bays. Leave the center of
- // each bay open so the arriving pack and the gripper remain in view.
- for(const bay of [19,25]){
-   box(bay,2.15,3.83,2.8,3.9,.12,'#182d36');
-   for(const side of [-1,1]){
-     box(bay+1.37*side,2.15,3.95,.13,4,.16,'#9eb8b9');
-     for(let shelf=0;shelf<7;shelf++){
-       const y=.65+shelf*.44;
-       box(bay+side*.95,y,3.97,.65,.27,.2,'#48606a');
-       box(bay+side*.95,y,4.09,.13,.06,.035,'#95e7cc',.95);
-     }
-   }
-   box(bay,4.1,3.98,2.8,.12,.18,'#b9d4cf');
- }
- // Wind towers and nacelles. Rotors are separate meshes animated on their own axes.
- const towers=[[-24,-23,12],[-3,-25,15],[22,-25,12]];
- towers.forEach(([x,z,h])=>{cyl(x,.1,z,.55,h,C.metal,.22,10);box(x,h+.1,z,1.3,1,2.4,'#d4ded0');cyl(x,.05,z,1.8,.2,'#a0ab90');});
- // Grid gateway and overhead cable supports.
- for(const x of[-30,-26]){cyl(x,.2,5,.18,8,C.grid,.13,8);box(x,7.7,5,2.6,.18,.3,C.metal);}
- box(-28,1.2,3.4,3,2.2,2,'#9aabc3');box(-28,2.4,3.4,3.4,.25,2.4,C.metal);
- box(-28,.25,5,7,.16,.16,C.grid);box(-28,.25,7.5,.16,.16,5,C.grid);
- // Trees around the perimeter and between homes; no human inhabitants.
- for(const[x,z]of[[-30,-17],[-30,-6],[-30,17],[6,-19],[7,17],[29,-18],[30,-7],[-18,-6],[-7,-6],[-18,5],[-7,5],[3,21]]){
-  cyl(x,.2,z,.18,2.5,C.trunk,.12,7);cyl(x,1.5,z,1.6,3,C.leaves,.15,7);cyl(x,3,z,1.2,2.5,'#6d9a76',0,7);
- }
- // Street lights have emissive pools at night.
- for(const x of[-28,-17,-6,7]){cyl(x,.2,6,.075,4,'#8d9e91',.07,6);box(x,4.25,6,.8,.2,.5,C.metal);windows.box(x,4.1,6,.6,.08,.4,'#f7d38c',1);}
- // Low conduits in the visible vault and around its delivery port.
- box(22,-1.4,6,18,.12,.18,C.solar);box(11.5,-3.3,6,.13,4,.16,C.solar);
- // Twin delivery lanes terminate at freight lifts beside the office.
- for (const x of [19, 25]) {
-   for (const side of [-1, 1]) {
-     box(x + side * 1.45, -2.55, 6, .13, 6.1, .18, '#a2bac3');
-     box(x + side * 1.55, -5.45, 13, .09, .06, 13, '#eed263', .4);
-   }
-   box(x, .1, 3.95, 3.3, .24, 1.2, C.metal);
-   box(x, -5.1, 21.2, 2.2, .8, 1.8, '#577279');
- }
+ box(46,.46,-6,1.7,.9,.86,'#7b9098');
+ box(46,.98,-6,1.9,.17,1,'#9db1b0');
+ box(34.62,deckLevel+.21,-23.33,.25,.42,1.9,'#363e41');
  const staticMesh=upload(world),windowMesh=upload(windows);
- const blade=new Geometry();blade.quad([-.13,.4,0],[.35,.4,0],[.55,6.3,0],[.12,7.5,0],'#d6e1d5');blade.quad([.12,7.5,-.08],[.55,6.3,-.08],[.35,.4,-.08],[-.13,.4,-.08],'#afc3b9');const bladeMesh=upload(blade);
+ const blade=new Geometry();blade.quad([-.10,.27,0],[.24,.27,0],[.36,4,0],[.09,4.7,0],'#d6e1d5');blade.quad([.09,4.7,-.08],[.36,4,-.08],[.24,.27,-.08],[-.10,.27,-.08],'#afc3b9');const bladeMesh=upload(blade);
  const hub=new Geometry();hub.cylinder(0,0,0,.5,.35,'#edf2dd',.4,10);const hubMesh=upload(hub);
- const yellow='#f1b721', rubber='#24313a', steel='#687c86';
+ const wheel=new Geometry();
+ wheel.cylinder(0,-.12,0,.38,.24,'#26343b',.38,12);
+ wheel.cylinder(0,-.135,0,.21,.27,'#717e81',.21,8);
+ for(const sign of [-1,1])wheel.box(0,sign*.144,0,.10,.023,.38,'#b5b6a6');
+ const wheelMesh=upload(wheel);
  const chassis=new Geometry();
- chassis.box(0,1.1,0,1.05,.55,2.05,yellow,.17);
- chassis.box(0,.88,0,.9,.24,1.86,rubber);
- chassis.box(0,1.12,1.04,.89,.41,.18,rubber);
- for(const side of [-1,1]){
-   chassis.box(side*.28,1.18,1.15,.14,.14,.08,'#81d9e0',.75);
-   for(let j=0;j<4;j++)chassis.box(side*.54,1.14,-.82+j*.13,.04,.19,.065,rubber);
- }
- chassis.cylinder(0,1.38,.27,.28,.14,rubber);
+ chassis.box(0,.52,0,1.42,.46,2.05,'#dfad36');
+ chassis.box(0,.80,-.24,1.30,.13,1.34,'#596e70');
+ chassis.box(0,.98,-.66,1.12,.28,.42,'#2c444a');
+ chassis.box(0,1.02,-.90,.51,.096,.07,'#b8f4df',1);
+ for(const sign of [-1,1])chassis.box(sign*.55,.57,.99,.15,.09,.07,'#fff0ad',1);
  const bodyMesh=upload(chassis);
- const segment=(w,d,color)=>{
-   const g=new Geometry();g.box(0,.5,0,w,1,d,color,.12);return upload(g);
- };
- const upperLeg=segment(.19,.22,yellow), lowerLeg=segment(.11,.13,rubber);
- const boom=segment(.17,.20,rubber), joint=new Geometry();
- joint.cylinder(0,-.12,0,.145,.24,steel,.145,10);
- const jointMesh=upload(joint);
- const payload=new Geometry();pack(payload,0,0,0,.77);const payloadMesh=upload(payload);
- const platform=new Geometry();platform.box(0,-.09,0,3,.18,3.8,'#91a9ab');
- platform.box(0,.01,1.75,2.9,.035,.14,yellow,.4);
- const liftMesh=upload(platform);
- // Each link is a unit beam along +Y. Place its ends at the two pivots.
- function link(parent,mesh,start,end){
-   const delta=sub(end,start), direction=norm(delta);
-   const right=norm(cross(direction,[0,0,1]));
-   const forward=cross(right,direction);
-   const local=new Float32Array([...right,0,...delta,0,...forward,0,...start,1]);
-   draw(mesh,multiply(parent,local));
+ const payload=new Geometry();
+ pack(payload,0,0,0,.88);
+ const payloadMesh=upload(payload);
+ const forks=new Geometry();
+ for(const x of [-.43,.43])forks.box(x,.13,0,.15,.085,1.48,'#657b83');
+ const forkMesh=upload(forks);
+ const vehicle=new Geometry();
+ vehicle.box(0,.25,0,.64,.30,1.44,'#84959a');
+ vehicle.box(0,.47,-.05,.53,.25,.73,'#415d6b');
+ vehicle.box(0,.22,1.26,.56,.075,1.16,'#f9edc9',.93);
+ vehicle.box(0,.21,-1.22,.55,.065,1.10,'#f18566',.95);
+ const vehicleMesh=upload(vehicle);
+ const routeDistances=[0];
+ for(let i=1;i<deliveryRoute.length;i++){
+   const [x,,z]=deliveryRoute[i], [previousX,,previousZ]=deliveryRoute[i-1];
+   routeDistances.push(routeDistances[i-1]+Math.hypot(x-previousX,z-previousZ));
  }
- function courier(x,t){
-   const unit=v=>Math.min(1,Math.max(0,v));
-   const smooth=v=>{v=unit(v);return v*v*(3-2*v);};
-   // Grip at the exchange shelf, walk onto a lift, present the module at the
-   // surface dock, then return empty. The lift and robot share one height.
-   const outbound=smooth((t-3)/6), inbound=smooth((t-19)/6);
-   const lift=smooth((t-9)/3)-smooth((t-16)/3);
-   const z=19.8-13.8*(outbound-inbound);
-   const y=-5.48+5.72*lift;
-   const turn=smooth((t-1.8)/1.2)-smooth((t-25)/1.2);
-   const pose=transform(x,y,z,Math.PI*turn);
-   draw(liftMesh,transform(x,y,6));
+ const routeLength=routeDistances.at(-1);
+ const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+ function routePose(distance){
+   let index=1;
+   while(index<routeDistances.length-1&&distance>routeDistances[index])index++;
+   const start=deliveryRoute[index-1],end=deliveryRoute[index];
+   const t=(distance-routeDistances[index-1])/(routeDistances[index]-routeDistances[index-1]);
+   return [start[0]+(end[0]-start[0])*t,start[1],start[2]+(end[2]-start[2])*t,
+     Math.atan2(end[0]-start[0],end[2]-start[2])];
+ }
+ function rollingBot(x,y,z,yaw,travel){
+   const pose=transform(x,y,z,yaw);
    draw(bodyMesh,pose);
-   const gait=Math.sin((outbound+inbound)*Math.PI*18);
+   const spin=transform(0,0,0,-travel/.38);
    for(const side of [-1,1])for(const end of [-1,1]){
-     const phase=side*end*gait;
-     const hip=[side*.52,1.08,end*.72],knee=[side*.62,.54,end*.72+.29+phase*.12];
-     const foot=[side*.65,.10+Math.max(0,phase)*.18,end*.72-.12+phase*.26];
-     link(pose,upperLeg,hip,knee);link(pose,lowerLeg,knee,foot);
-     for(const pt of [hip,knee,foot])draw(jointMesh,multiply(pose,transform(...pt)));
+     draw(wheelMesh,multiply(pose,multiply(transform(side*.72,.39,end*.68,Math.PI/2,'z'),spin)));
    }
-   const reach=1-smooth((t-.8)/1)+smooth((t-12)/1)-smooth((t-14)/1)+smooth((t-26.2)/1);
-   const grip=[0,2.15-.36*reach,1.13+.29*reach];
-   const base=[0,1.46,.27],elbow=[0,2.69,.58],wrist=[0,grip[1]+.12,grip[2]];
-   link(pose,boom,base,elbow);link(pose,boom,elbow,wrist);
-   for(const pt of [base,elbow,wrist])draw(jointMesh,multiply(pose,transform(...pt)));
-   for(const side of [-1,1])link(pose,lowerLeg,[side*.21,grip[1]+.12,grip[2]],[side*.19,grip[1]-.15,grip[2]+.03]);
-   if(t>=.8 && t<13)draw(payloadMesh,multiply(pose,transform(0,grip[1]-1.14,grip[2])));
-   else if(t<.8 || t>19)draw(payloadMesh,transform(x,-4.83,21.22));
-   if(t>=13 && t<19)draw(payloadMesh,transform(x,.89,4.58,Math.PI));
-   return [x,y+1.1,z];
+   return pose;
+ }
+ function courier(time){
+   const travel=routeLength*(smooth((time-5)/9)-smooth((time-19)/8));
+   const [x,y,z,yaw]=routePose(travel);
+   const pose=rollingBot(x,y,z,yaw,travel);
+   const pull=smooth((time-3)/2);
+   const drop=smooth((time-14)/2);
+   const reach=.52*(1-pull)+.49*drop;
+   draw(forkMesh,multiply(pose,transform(0,.68+.04*pull,-.52-reach)));
+   if(time<16)draw(payloadMesh,multiply(pose,transform(.88*drop,.88-.12*pull+.02*drop,-.42-1.24*(1-pull))));
+   else {
+     const [dockX,dockY,dockZ,dockYaw]=routePose(routeLength);
+     draw(payloadMesh,multiply(transform(dockX,dockY,dockZ,dockYaw),transform(.88,.78,-.42)));
+     if(time>27)draw(payloadMesh,transform(deliveryStart[0],deckLevel+.88,deliveryStart[2]-1.66));
+   }
+   return [x,y+1.0,z];
  }
  let galleryOpen=false;
- const exchangePosition=[19,-4.38,19.8];
- let leadCourier=[...exchangePosition],following=false,deliveryStart=0;
- const orb=new Geometry();orb.cylinder(0,-.12,0,.17,.24,'#eccc74',.12,6);const orbMesh=upload(orb);
- const paths=[{kind:'solar',a:[-15,4.85,20],b:[0,.4,8],c:[11.5,.5,7]},{kind:'wind',a:[-3,14,-25],b:[-3,.4,8],c:[0,.4,8]},{kind:'battery',a:[22,-4,15],b:[11.5,-4,7],c:[11.5,.5,7]},{kind:'grid',a:[-28,2.7,3.4],b:[-28,.5,8],c:[0,.5,8]},{kind:'homes',a:[0,.5,8],b:[-12,.5,6],c:[-12,1,0]}];
- const conduit=new Geometry();for(const p of paths)for(const[a,b]of[[p.a,p.b],[p.b,p.c]]){const d=sub(b,a),steps=Math.ceil(Math.hypot(...d));for(let i=0;i<steps;i++){const t=i/steps;conduit.box(a[0]+d[0]*t,a[1]+d[1]*t,a[2]+d[2]*t,.12,.12,.12,'#8c9b7d');}}const conduitMesh=upload(conduit);
- let camera={target:[0,0,0],yaw:.54,pitch:.65,distance:88},destination=null,vp=identity(),drag=null,motion=0;
- const flight=createFlightControls(canvas,{onManual:()=>{onManual();destination=null;following=false;},onChange:onFlightChange,onStats,onSelect});
+ const loadingPosition=[deliveryStart[0],deckLevel+1,deliveryStart[2]];
+ let leadCourier=[...loadingPosition],following=false,deliveryClock=0;
+ const orb=new Geometry();
+ orb.cylinder(0,-.05,0,.095,.10,'#eccc74',.095,6);
+ const orbMesh=upload(orb);
+ const overview={target:[14,3,-8],distance:187,yaw:-.29,pitch:.60};
+ let camera={...overview,target:[...overview.target]},destination=null,vp=identity(),drag=null,motion=0;
+ const flight=createFlightControls(canvas,{onManual:()=>{onManual();destination=null;following=false;},onChange:onFlightChange,onStats,onSelect,spawn:[43,1.85,3.0],bounds:[[-121,122],[.28,49],[-75,70]]});
  const resize=()=>{
   const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.6);
   const width=Math.min(gpu.maxDimension,Math.max(1,Math.round(r.width*d)));
@@ -1473,49 +1616,90 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
  orbit('pointermove',e=>{if(flight.active)return;if(!drag||drag.id!==e.pointerId)return;camera.yaw-=(e.clientX-drag.x)*.007;camera.pitch=Math.min(1.3,Math.max(.12,camera.pitch+(e.clientY-drag.y)*.006));drag.x=e.clientX;drag.y=e.clientY;});
  orbit('pointerup',e=>{if(flight.active)return;if(!drag||drag.id!==e.pointerId)return;const click=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6;drag=null;if(click)pick(e.clientX,e.clientY);});
  orbit('pointercancel',()=>{drag=null;});
- orbit('wheel',e=>{if(flight.active)return;e.preventDefault();onManual();destination=null;camera.distance=Math.min(140,Math.max(15,camera.distance*Math.exp(e.deltaY*.001)));},{passive:false});
- orbit('keydown',e=>{if(flight.active)return;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return;e.preventDefault();onManual();destination=null;if(e.key==='ArrowLeft')camera.yaw-=.13;if(e.key==='ArrowRight')camera.yaw+=.13;if(e.key==='ArrowUp')camera.pitch=Math.min(1.3,camera.pitch+.08);if(e.key==='ArrowDown')camera.pitch=Math.max(.12,camera.pitch-.08);if(['+','='].includes(e.key))camera.distance=Math.max(15,camera.distance-4);if(e.key==='-')camera.distance=Math.min(140,camera.distance+4);});
+ orbit('wheel',e=>{if(flight.active)return;e.preventDefault();onManual();destination=null;camera.distance=Math.min(250,Math.max(5,camera.distance*Math.exp(e.deltaY*.001)));},{passive:false});
+ orbit('keydown',e=>{if(flight.active)return;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return;e.preventDefault();onManual();destination=null;if(e.key==='ArrowLeft')camera.yaw-=.13;if(e.key==='ArrowRight')camera.yaw+=.13;if(e.key==='ArrowUp')camera.pitch=Math.min(1.3,camera.pitch+.08);if(e.key==='ArrowDown')camera.pitch=Math.max(.12,camera.pitch-.08);if(['+','='].includes(e.key))camera.distance=Math.max(5,camera.distance-4);if(e.key==='-')camera.distance=Math.min(250,camera.distance+4);});
  function project(p){const v=[...p,1],q=[0,0,0,0];for(let r=0;r<4;r++)for(let k=0;k<4;k++)q[r]+=vp[k*4+r]*v[k];const rect=canvas.getBoundingClientRect();return[q[0]/q[3]*rect.width/2+rect.left+rect.width/2,-q[1]/q[3]*rect.height/2+rect.top+rect.height/2,q[3]];}
- function pick(x,y){let best=null,dist=65;for(const[k,p]of Object.entries({solar:[-15,4.5,20],wind:[-3,13,-25],battery:[22,-3,15],bots:leadCourier,grid:[-28,3,4]})){const q=project(p),d=Math.hypot(x-q[0],y-q[1]);if(q[2]>0&&d<dist){best=k;dist=d;}}if(best)onSelect(best);}
- const views={gallery:{target:[-7,-2.2,21],distance:56,yaw:.03,pitch:.13},overview:{target:[0,0,0],distance:88,yaw:.54,pitch:.65},solar:{target:[-15,2,17],distance:34,yaw:.5,pitch:.65},wind:{target:[-3,7,-22],distance:48,yaw:.5,pitch:.35},battery:{target:[22,-3,15],distance:26,yaw:-.18,pitch:.55},bots:{target:[19,-3,14],distance:10,yaw:-.85,pitch:.38},grid:{target:[-27,2,4],distance:31,yaw:.7,pitch:.42}};
- function visit(key){if(!views[key])return false;flight.stop();galleryOpen=key==='gallery';following=key==='bots';destination={...views[key],target:[...views[key].target]};if(following){deliveryStart=motion;destination.target=[...(reduced?leadCourier:exchangePosition)];}if(reduced){camera=destination;destination=null;}return true;}
+ const views={
+  overview,
+  solar:{target:[24,5.5,-39],distance:25,yaw:-.83,pitch:.62},
+  wind:{target:[111,5,-61],distance:35,yaw:-.5,pitch:.35},
+  gallery:{target:[17.8,1.25,-43],distance:14,yaw:-1.68,pitch:.20},
+  battery:{target:[18.2,1,-39.6],distance:8,yaw:-1.36,pitch:.24},
+  bots:{target:loadingPosition,distance:6.5,yaw:-.45,pitch:.12},
+  grid:{target:[46,1,-6],distance:25,yaw:.64,pitch:.42},
+  bridge:{target:[6,0,.1],distance:41,yaw:-.16,pitch:.41},
+  campus:{target:[-56,2,2],distance:62,yaw:-.45,pitch:.48},
+  walkway:{target:[33.7,3,-27.1],distance:19,yaw:-.83,pitch:.47},
+ };
+ function pick(x,y){
+  let best=null,dist=56;
+  for(const key of ['solar','bots','bridge','walkway','campus','wind','grid']){
+    const q=project(key==='bots'?leadCourier:views[key].target);
+    const d=Math.hypot(x-q[0],y-q[1]);
+    if(q[2]>0&&d<dist){best=key;dist=d;}
+  }
+  if(best)onSelect(best);
+ }
+ function visit(key){
+  if(!Object.hasOwn(views,key))return false;
+  flight.stop();
+  galleryOpen=key==='gallery'||key==='battery';
+  following=key==='bots';
+  if(following)deliveryClock=motion;
+  destination={...views[key],target:[...views[key].target]};
+  if(reduced){camera=destination;destination=null;}
+  return true;
+ }
  function render(state,dt){flight.update(dt);motion+=reduced?0:dt;
-  if(following && destination)destination.target=[...leadCourier];
+  if(following && destination) {
+    destination.target=[...leadCourier];
+    destination.yaw=views.bots.yaw-.65*smooth((leadCourier[2]+32)/8);
+  }
   if(destination){const f=1-Math.exp(-dt*3);for(const k of['yaw','pitch','distance'])camera[k]+=(destination[k]-camera[k])*f;camera.target=camera.target.map((v,i)=>v+(destination.target[i]-v)*f);}
   const day=Math.max(.04,state.sun),sky=[.055+day*.43,.11+day*.53,.16+day*.49];
   light=day;
   const cp=Math.cos(camera.pitch);
   const eye=flight.active?flight.eye:[camera.target[0]+Math.sin(camera.yaw)*camera.distance*cp,camera.target[1]+Math.sin(camera.pitch)*camera.distance,camera.target[2]+Math.cos(camera.yaw)*camera.distance*cp];
-  vp=multiply(perspective(.65,canvas.width/canvas.height,.2,300),lookAt(eye,flight.active?flight.target:camera.target));
+  vp=multiply(perspective(.65,canvas.width/canvas.height,.15,540),lookAt(eye,flight.active?flight.target:camera.target));
   gpu.begin(vp,[-Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35],sky);
   draw(staticMesh);
   if(!galleryOpen)draw(coverMesh);
-  draw(conduitMesh);
-  if(galleryOpen){
-    // Arrows face the visitor through the open side of the gallery. At
-    // reduced motion their orientation still communicates direction.
-    const pulse=(arrow,left,right,height,signedKW)=>{
-      if(Math.abs(signedKW)<.05)return;
-      const direction=Math.sign(signedKW);
-      const count=Math.ceil((right-left)/2.8);
-      for(let i=0;i<count;i++){
-        const t=((i/count+motion*.085*direction)%1+1)%1;
-        draw(arrow, transform(left+(right-left)*t,height,22.25,direction<0?Math.PI:0,'z'));
-      }
-    };
-    pulse(solarArrow,-23.7,-8.6,-2.24,state.solar*.4);
-    pulse(storageArrow,-5.5,13.7,-3.59,state.charge-state.discharge);
-  }
   light=Math.max(day,.22);draw(windowMesh);light=day;
-  towers.forEach(([x,z,h],i)=>{const angle=motion*(state.wind>0?(.3+state.wind/12):0)+i;for(let j=0;j<3;j++)draw(bladeMesh,transform(x,h+.15,z+1.3,angle+j*TAU/3,'z'));draw(hubMesh,transform(x,h+.15,z+1.3));});
-  const deliveryTime=following&&!reduced?motion-deliveryStart:motion+5;
-  leadCourier=courier(19,deliveryTime%28);
-  courier(25,(motion+19)%28);
-  for(const x of [14.3,29.5])for(let i=0;i<Math.round(state.soc*10);i++){
-    draw(gaugeMesh,transform(x-1.62+i*.36,-4.47,17.58));
+  for(let i=0;i<towers.length;i++){
+    const [x,z,h]=towers[i];
+    const angle=motion*(state.wind>0?.3+state.wind/12:0)+i;
+    for(let j=0;j<3;j++)draw(bladeMesh,transform(x,h+.15,z+.75,angle+j*TAU/3,'z'));
+    draw(hubMesh,transform(x,h+.15,z+.75));
   }
-
-  for(const p of paths){let power=0,reverse=false;if(p.kind==='solar')power=state.solar;if(p.kind==='wind')power=state.wind;if(p.kind==='homes')power=state.demand;if(p.kind==='grid'){power=Math.abs(state.grid);reverse=state.grid<0;}if(p.kind==='battery'){power=Math.max(state.charge,state.discharge);reverse=state.charge>0;}if(power<.15)continue;for(let i=0;i<5;i++){let t=(motion*.2+i/5)%1;if(reverse)t=1-t;const a=t<.5?p.a:p.b,b=t<.5?p.b:p.c,k=(t% .5)*2;draw(orbMesh,transform(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k+.13,a[2]+(b[2]-a[2])*k));}}
+  leadCourier=courier(reduced?0:(following?motion-deliveryClock:motion+4)%30);
+  const staging=2.35*(smooth((motion%18-2)/4)-smooth((motion%18-10)/4));
+  rollingBot(21.5,deckLevel,-35.1-staging,Math.PI,staging);
+  for(let i=0;i<trafficLanes.length;i++){
+    const {line,offset,heading}=trafficLanes[i];
+    for(let j=0;j<6;j++){
+      const z=((((j*27+i*7+motion*(8+i%3)*heading)%156)+156)%156)-78;
+      draw(vehicleMesh,transform(highwayX(line,z)+offset,-4.89,z,heading===1?0:Math.PI));
+    }
+  }
+  for(let i=0;i<12;i++){
+    const x=((motion*(i%2?2.5:-2.5)+i*18+9000)%150)-54;
+    draw(vehicleMesh,transform(x,.11,x*.020+(i%2?1.13:-1.02),i%2?Math.PI/2:-Math.PI/2));
+  }
+  if(galleryOpen){
+    for(let i=0;i<Math.round(state.soc*10);i++)draw(gaugeMesh,transform(17.57,1.68,-46.8+i*.135));
+    const flow=state.charge-state.discharge;
+    if(Math.abs(flow)>.05){
+      const direction=Math.sign(flow);
+      for(let i=0;i<9;i++){
+        const t=((i/9+motion*.17*direction)%1+1)%1;
+        draw(flowArrowMesh,transform(17.56,1.64,-44.5+t*5.8,direction<0?Math.PI:0));
+      }
+    }
+    if(state.solar>.05)for(let i=0;i<5;i++){
+      const t=(i/5+motion*.35)%1;
+      draw(orbMesh,transform(17.56,1.15,-43-t*2.5));
+    }
+  }
   gpu.end();
  }
  return{render,visit,toggleFlight:flight.toggle,get camera(){return flight.active?{target:flight.eye,yaw:flight.yaw}:camera;},destroy(){orbitEvents.abort();flight.destroy();ro.disconnect();gpu.destroy();}};
@@ -1524,16 +1708,20 @@ async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onSta
 const $=s=>document.querySelector(s),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const inputs={hour:$('#time'),wind:$('#wind'),cloud:$('#cloud')};
 let config={...PRESETS.sunny},state=simulate(config.hour,config.wind,config.cloud),playing=false,touring=false,tourIndex=0,tourElapsed=0,world=null,last=0,accumulator=0,currentPlace='overview';
-const stops=['overview','solar','wind','gallery','battery','bots','grid'];
-const deliveryStopSeconds=16;
+const stops=['overview','bridge','campus','solar','walkway','bots','gallery','battery','wind','grid'];
+const deliveryStopSeconds=18;
 const copy={
- gallery:['BENEATH THE SOLAR CARPORT','Inside the utility gallery','Amber arrows carry carport output to the switchboard. Green arrows point toward the vault while charging and back toward the switchboard during discharge.'],
- overview:['01 / THE NEIGHBORHOOD','Sunhollow Commons','Explore the solar parking lot, then follow a battery to the datacenter.'],
- solar:['02 / SOLAR PARKING','A little shade. A lot of possibility.','Solar tarps shelter parked cars. Rooftops and canopies share 60 kW of illustrative capacity.'],
- wind:['03 / WIND RIDGE','The sun sets. The wind keeps its own time.','Three turbines complement solar. Adjust wind strength to explore their operating range.'],
- battery:['BATTERY EXCHANGE','The underground battery exchange','Green segments on the terminal-topped packs show the community battery’s charge. Try a different hour and watch the gauge change.'],
- bots:['DATACENTER DELIVERY','Ride the freight lift with a courier','Watch the arm grip a pack by its handle. The courier rides a lift to the datacenter dock and walks back empty.'],
- grid:['GRID CONNECTION','Part of something bigger.','The grid supplies remaining shortfalls and receives surplus power. Watch its flow reverse.']};
+ overview:['MIDTOWN ATLANTA','Tech Square on 5th Street','Look west across the green bridge toward Georgia Tech, or follow a battery from the Centergy Parking Deck.'],
+ bridge:['5TH STREET BRIDGE','A park above the Connector','Fifth Street runs across I-75/I-85. Lawns, trees and benches separate the walkways from the street. Switch to evening to see the highway light trails.'],
+ campus:['WEST OF THE CONNECTOR','Georgia Tech campus','Red-brick academic buildings and leafy paths frame the campus quads on the west side of the highway.'],
+ solar:['CENTERGY PARKING DECK','Solar tarps over parked vehicles','The parking deck sits north of Centergy One. This scenario adds solar shade to its upper parking level.'],
+ walkway:['SIXTH STREET','Stairs and an elevated crossing','Follow the stairs down near the deck access road. The elevated route crosses Sixth Street and branches toward the parking deck and Square on Fifth.'],
+ gallery:['BELOW THE SOLAR TARP DECK','Inside the utility gallery','Amber markers trace solar power to the switchboard. Green arrows reverse as the community battery switches between charging and discharge.'],
+ battery:['COMMUNITY STORAGE','Inside the battery service bay','Green segments show the modeled community battery charge. Try a different hour and watch the gauge change.'],
+ bots:['CENTERGY BATTERY DELIVERY','Follow a wheeled courier','A wheeled bot collects a large pack from the back of a vehicle under the solar tarps, rolls across the walkway and delivers it to an illustrative office receiving bay.'],
+ wind:['ILLUSTRATIVE GENERATION','Wind complements solar','The turbines visualize the wind input to this scenario. The model does not represent an installed wind farm in Midtown.'],
+ grid:['GRID CONNECTION','Energy beyond Tech Square','The grid supplies remaining shortfalls and receives surplus power. Watch its flow reverse.'],
+};
 const f=v=>v.toFixed(1),kw=v=>`${f(v)} <small>kW</small>`;
 function announce(text){$('#announce').textContent=text;}
 function update(activePreset=null){

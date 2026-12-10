@@ -1,14 +1,15 @@
 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight']);
-const viewpoints = ['solar', 'wind', 'gallery', 'battery', 'bots', 'grid'];
+const viewpoints = ['solar', 'bridge', 'campus', 'walkway', 'bots', 'grid'];
 const clampFlight = (value, min, max) => Math.max(min, Math.min(max, value));
 
-export function createFlightControls(canvas, {onManual, onChange, onStats, onSelect}) {
+export function createFlightControls(canvas, {onManual, onChange, onStats, onSelect, spawn = [0, 2.2, 11],
+  bounds = [[-33, 33], [-4.8, 28], [-28, 30]]}) {
   const events = new AbortController();
   const listen = (target, name, handler) => target.addEventListener(name, handler, {signal: events.signal});
   const keys = new Set();
   const touches = new Map();
-  const eye = [0, 2.2, 11];
-  const target = [0, 2.2, 10];
+  const eye = [...spawn];
+  const target = [eye[0], eye[1], eye[2]-1];
   let yaw = 0, pitch = 0, active = false, locked = false, stats = false;
   let elapsed = 0, frames = 0;
 
@@ -42,9 +43,9 @@ export function createFlightControls(canvas, {onManual, onChange, onStats, onSel
 
   function move(forward, right, up) {
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
-    eye[0] = clampFlight(eye[0] + forward * sin + right * cos, -33, 33);
-    eye[1] = clampFlight(eye[1] + up, -4.8, 28);
-    eye[2] = clampFlight(eye[2] - forward * cos + right * sin, -28, 30);
+    eye[0] = clampFlight(eye[0] + forward * sin + right * cos, ...bounds[0]);
+    eye[1] = clampFlight(eye[1] + up, ...bounds[1]);
+    eye[2] = clampFlight(eye[2] - forward * cos + right * sin, ...bounds[2]);
   }
 
   listen(document, 'pointerlockchange', () => {

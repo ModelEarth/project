@@ -1,1 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -28 68 57"><rect x="-33" y="-27" width="66" height="54" rx="3" fill="var(--room,#193635)"/><path d="M-32 10H11M5-20V8" stroke="var(--line,#729888)" stroke-width="2"/><g fill="var(--faint,#42645a)"><path d="M-27-17h8v7h-8zM-16-17h8v7h-8zM-5-17h8v7h-8zM8-18h8v7H8zM20-18h8v7h-8zM-27-3h8v7h-8zM-16-3h8v7h-8zM-5-3h8v7h-8z"/><rect x="16" y="-4" width="12" height="8"/></g><rect x="11" y="5" width="22" height="21" fill="#b2da8a22" stroke="#b2da8a" stroke-width=".3"/><rect x="-29" y="16" width="28" height="9" fill="#efc46f33" stroke="#efc46f" stroke-width=".3"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-126 -81 255 158" role="img" aria-label="Tech Square east of I-75/I-85 and Georgia Tech campus west">
+  <rect x="-126" y="-81" width="255" height="158" rx="4" fill="#233c3d"/>
+  <path d="M-2-81L10-81 21 77H1Z" fill="#13272d"/>
+  <path d="M5-81L14 77" stroke="#719298" stroke-width=".55" stroke-dasharray="2 1.5"/>
+  <path d="M-125-3L128 2.5M56-79V70M90-79V70M16-73L27 62M30-26H56M57-32H90" stroke="#80979a" stroke-width="2"/>
+  <path d="M-5-6H20V6H-5Z" fill="#87a76b"/>
+  <path d="M-5 0H20" stroke="#a9b59c" stroke-width="3"/>
+  <g fill="#926a62">
+    <path d="M-105 18h18v15h-18zM-119 17h14v9h-14zM-103-15h12v6h-12zM-77 9h12v6h-12zM-57-16h12v6h-12z"/>
+    <rect x="18.37" y="-24.13" width="14.26" height="20.81"/>
+    <rect x="34.59" y="-23.99" width="6.87" height="9.66"/>
+  </g>
+  <g fill="#5d8292">
+    <rect x="38.08" y="-34.52" width="15.08" height="6.26"/>
+    <rect x="58.43" y="-18.86" width="28.35" height="17.76"/>
+    <rect x="59" y="5" width="27" height="21"/>
+    <rect x="61" y="29" width="24" height="24"/>
+  </g>
+  <rect x="17.29" y="-51.84" width="14.07" height="23.45" rx=".5" fill="#477286" stroke="#efd19b" stroke-width=".7"/>
+  <path d="M31-30L32-28V-24L35-24M32-28L38-29" fill="none" stroke="#efd19b" stroke-width="1"/>
+  <g fill="#dde9d8" font-family="sans-serif" font-size="4.3">
+    <text x="-88" y="-35">GEORGIA TECH</text>
+    <text x="37" y="14">TECH SQUARE</text>
+    <text x="96" y="-28">MIDTOWN</text>
+    <text x="-8" y="19">I-75/85</text>
+    <text x="-55" y="-8">5TH STREET NW</text>
+    <text x="113" y="-68">N ↑</text>
+  </g>
+</svg>

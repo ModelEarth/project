@@ -1,7 +1,10 @@
 name,short,kind,x,y,z,says
-Solar parking,Solar,to,-15,4,20,Solar tarps shade parked cars while contributing to local generation.
-Wind ridge,Wind,to,-3,13,-25,Wind complements solar when the weather allows.
-Battery vault,Storage,to,22,-3,15,Green segments on terminal-topped packs track the community battery charge.
-Energy couriers,Bots,to,19,-4,18,Follow a quadruped from the exchange shelf to the datacenter lift.
-Grid gateway,Grid,to,-28,3,4,The grid supplies remaining shortfalls and receives surplus electricity.
-Utility gallery,Gallery,to,-7,-2,21,Follow carport power and battery charge or discharge through the switchboard.
+Solar parking,Solar,to,24,5.5,-39,Solar tarps shade vehicles at the Centergy Parking Deck.
+Wind ridge,Wind,to,111,5,-61,The wind turbines illustrate an input to the energy scenario.
+Battery vault,Storage,to,18,1,-40,The gauge shows the modeled community battery charge.
+Energy couriers,Bots,to,25,6,-39,Follow a wheeled courier from a vehicle to an office receiving bay.
+Grid gateway,Grid,to,46,1,-6,The grid supplies shortfalls and receives excess electricity.
+Utility gallery,Gallery,to,18,1,-43,Follow solar power and battery charge or discharge through the switchboard.
+Fifth Street Bridge,Bridge,to,6,0,0,The green bridge spans the Downtown Connector between campus and Tech Square.
+Campus quads,Campus,to,-56,2,2,Campus paths and red-brick academic buildings are west of the highway.
+Sixth Street walkway,Walkway,to,34,3,-27,The elevated crossing links the north parking area to Tech Square.

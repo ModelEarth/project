@@ -1,15 +1,18 @@
-# Clean Energy — Sunhollow Commons
+# Clean Energy — Tech Square
 
-Reviewable first scene for Goal 7. Everything changed is inside `goals/world/energy/`; shared modules, other goals, and global episode registries are unchanged.
+A procedural WebGPU scene of Fifth Street in Midtown Atlanta. The tour connects Georgia Tech’s campus west of I-75/I-85, the Fifth Street green bridge, and Tech Square on the east side. Street traffic and illuminated Midtown tower crowns become especially visible in the evening.
 
-## What is built
+Wheeled couriers operate on the Centergy Parking Deck north of Centergy One. **Follow a battery** watches the lead courier collect a large pack from a vehicle beneath the simulated photovoltaic tarps, follow the elevated route, and lower it at an office receiving bay. **Sixth Street walkway** shows the crossing, the northwest garage approach, the northeast branch toward Square on Fifth, and deck access stairs.
 
-- Dependency-free procedural WebGPU neighborhood: eight homes with rooftop solar, thin solar parking canopies over cars, three wind turbines, an office datacenter, grid gateway, and a visible underground battery vault.
-- Two yellow industrial quadrupeds use jointed legs and arm-mounted grippers to move battery packs from an underground exchange to the datacenter via twin freight lifts. Their delivery animation illustrates transport independently of the energy balance.
-- Day/night lighting, turbine animation, directional energy-flow particles, orbit/zoom controls, a seven-stop camera tour, and an underground close-up.
-- Time slider, day presets, playback, wind and cloud controls, and four learning scenarios.
-- Deterministic microgrid with AC power balance, battery capacity/reserve and power limits, charging/discharging efficiency, grid imports/exports, and live explanations.
-- Keyboard and touch/pointer controls, reduced-motion behavior, page tools, and a useful controls-only fallback when WebGPU is unavailable. No external assets, packages, trackers or camera permission.
+## Geographic references
+
+Scene coordinates use east-positive X and south-positive Z, projected around 33.77688° N, 84.3912° W at approximately 4 m per unit. The location data below is derived from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The renderer simplifies footprints into building masses. Heights and elevations without reliable measurements are approximated.
+
+- Fifth Street ways [26800206](https://www.openstreetmap.org/way/26800206) and [233974204](https://www.openstreetmap.org/way/233974204) tie the campus and Midtown street network across Connector carriageways [560940890](https://www.openstreetmap.org/way/560940890) and [560940891](https://www.openstreetmap.org/way/560940891). Georgia Tech’s [development archive](https://westendhub.gatech.edu/archives/edev/TechSquareDoD.pdf#page=9) shows the landscaped bridge.
+- [Centergy Parking Deck](https://www.openstreetmap.org/way/42792919), [Centergy One](https://www.openstreetmap.org/way/42706826), and [Square on Fifth](https://www.openstreetmap.org/way/536884432) anchor the north block. The [garage operator’s exterior imagery](https://www.techsquareparking.com/) informed the open-sided concrete levels, roof and parking layout. [GTRI’s Centergy One exterior](https://gtri.gatech.edu/about/location/centergy-one-building) informed the brick and glass façade.
+- [Crossing](https://www.openstreetmap.org/way/1268388996), [deck stairs](https://www.openstreetmap.org/way/1453493456), and [plaza stairs](https://www.openstreetmap.org/way/1453493463) anchor the elevated and ground-access routes. Georgia Tech’s [directions](https://s1.commercialization.gatech.edu/about/location) identify the Level 5 walkway from Centergy Parking Deck to Building 75. Walkway branches, landings and the receiving bay are simplified for the walkthrough.
+
+The solar tarps, delivery operation, utility equipment, turbines, and energy statistics are illustrative. Photos inform original procedural geometry. The page loads no photograph assets.
 
 ## Preview
 
@@ -35,7 +38,8 @@ node goals/world/energy/tools/build-preview.mjs
 | --- | --- |
 | `index.html`, `energy.css` | Responsive page, controls, explanations and assumptions |
 | `model.mjs` | Pure production, dispatch and repeatable day-preview calculations |
-| `renderer.js` | Procedural geometry, camera and animation |
+| `renderer.js` | Camera, courier and traffic animation |
+| `tech-square-map.js`, `tech-square.js` | Mapped reference coordinates and procedural city geometry |
 | `webgpu.js` | WGSL shaders, pipeline, buffers and scene submission |
 | `flight.js` | First-person keyboard, pointer-lock and touch controls |
 | `energy.js` | UI, tour, common interaction API and shared-panel adapter |
@@ -49,11 +53,11 @@ The normal page imports existing `../panels.js`, the `loadHotspots` export from 
 
 ## Utility cutaway and battery delivery
 
-The surface follows the two motifs in Loren’s message: photovoltaic tarps stretched over parked cars and quadrupeds delivering batteries to office datacenters. The walkable electrical gallery and freight lifts are proposed scene details. **Utility cutaway** opens the front wall beneath the parking deck. The amber feeder shows the carport’s 24/60 share of total solar output. The green feeder reverses between charging and discharge. **Follow a battery** tracks a courier to the receiving bay. Electrical flows follow the simulation independently of the illustrative delivery cycle.
+**Utility cutaway** reveals a modeled service bay below the solar tarp deck. The amber feeder represents the carport’s 24/60 share of total solar output. Green arrows reverse between charging and discharge. Electrical flows follow the simulation independently of the courier animation.
 
 ## Simulation assumptions
 
-60 kW solar (illustrative 36 kW rooftops + 24 kW canopies), 30 kW wind, 120 kWh battery, 35 kW AC charge/discharge limit, 10% reserve, 95% efficiency each direction, and 50% initial state of charge at midnight. The illustrative aggregate demand curve covers all eight homes and the small datacenter. Wind cuts in at 3 m/s, reaches rated output at 12 m/s and cuts out at 25 m/s. These are teaching assumptions, not a turbine specification or a site forecast.
+60 kW solar (illustrative 36 kW rooftops + 24 kW canopies), 30 kW wind, 120 kWh battery, 35 kW AC charge/discharge limit, 10% reserve, 95% efficiency each direction, and 50% initial state of charge at midnight. The illustrative aggregate demand curve represents an illustrative district load. Wind cuts in at 3 m/s, reaches rated output at 12 m/s and cuts out at 25 m/s. These are teaching assumptions, not a turbine specification or a site forecast.
 
 Solar and wind serve demand first; surplus charges storage then exports. Shortfalls discharge storage then import. The battery never charges and discharges simultaneously. Each time preview replays from midnight at 30-second integration steps using constant selected weather. Changing wind/cloud recomputes the entire day's history. Day playback repeats the same initial state at midnight, rather than implying continuous multiday storage. Metrics show instantaneous bus power and current stored energy.
 
@@ -67,11 +71,11 @@ node --input-type=module --check < goals/world/energy/energy.js
 node --input-type=module --check < goals/world/energy/renderer.js
 ```
 
-Fourteen tests cover power balance over 1,728 time/weather combinations, battery limits and losses, renewable operating limits, deterministic scrubbing, presets, tour progression/interruption, playback, reset, invalid API input, and first-person keyboard, touch, and pointer-lock transitions. The automated tests exercise the simulation and scripted controls. Browser/GPU rendering, real pointer lock, mobile feel and shared panels still need review. This environment blocked the loopback preview server.
+Fifteen tests cover power balance over 1,728 time/weather combinations, battery limits and losses, renewable operating limits, deterministic scrubbing, presets, tour progression/interruption, playback, reset, invalid API input, and first-person keyboard, touch, and pointer-lock transitions. The automated tests exercise the simulation and scripted controls. The local scene is served by the loopback preview server. Hardware benchmarking and mobile verification remain follow-ups.
 
 ## Coordination follow-ups
 
-This checkout was based on local project commit `84dc998` from December 8. Check current upstream before opening a PR.
+The Tech Square revision follows the procedural WebGPU port.
 
 The live [Scene & Asset Builder](https://model.earth/project/builder/) calls for procedural WebGPU and a self-contained `index.html`, plus shared navigation, procedural audio, and a GPU timing report. The scene uses WebGPU and provides first-person controls. The offline bundle remains `preview.html` while the normal page loads shared project panels. A self-contained production `index.html`, procedural audio, allocation profiling and GPU timing/visual reports remain follow-ups.
 
@@ -80,5 +84,3 @@ The live [Scene & Asset Builder](https://model.earth/project/builder/) calls for
 - Register Energy in the current Buzz/episode workflow after agreeing the latest registry/build conventions. No claim of Buzz registration is made.
 - Connect the team's shared gesture controller to the existing EnergyWorld actions; this page does not duplicate motion recognition.
 - The cutaway is conceptual, not an underground battery facility design. Costs, carbon savings, datacenter thermal behavior and mobile battery inventory are outside this first model.
-
-Nothing has been published or sent to anyone.
