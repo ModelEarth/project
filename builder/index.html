@@ -135,7 +135,9 @@ input[type=range]::-moz-range-track{height:6px;border-radius:var(--pill);backgro
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;background:var(--accent);border:0}
 input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--accent);border:0}
 .rangeval{font:600 12px var(--mono);color:var(--text);letter-spacing:0;text-transform:none}
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,210px));gap:18px;margin:4px 0 6px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,190px));gap:18px;margin:4px 0 6px}
+#themeMenu .checks.row{display:grid;grid-template-columns:repeat(4,max-content);gap:14px 34px}
+@container (max-width:1180px){#themeMenu .checks.row{grid-template-columns:repeat(2,max-content)}}
 .tile{border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--text);font:700 21px/1.15 var(--display);letter-spacing:-.01em;padding:8px;text-align:center}
 .sq{display:grid;place-items:center;width:84px;height:84px;border-radius:24px;color:#fff;transition:transform .15s,box-shadow .15s}
 .sq svg{width:52px;height:52px}
@@ -144,6 +146,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .t-holidays{background:linear-gradient(150deg,#7d93ff,#4157d0)}
 .t-ancient{background:linear-gradient(150deg,#eaa463,#b8562f)}
 .t-gardens{background:linear-gradient(150deg,#74d39c,#2b8a5e)}
+.t-cities{background:linear-gradient(150deg,#5cc8e0,#1f6f96)}
 .themebar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin:0 0 24px}
 .checks.row{flex-direction:row;flex-wrap:wrap;gap:10px 26px}
 .checks.row label{border:0;padding:0}
@@ -157,7 +160,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .mini{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;flex:none;color:#fff}
 .mini svg{width:26px;height:26px}
 .ttl{width:100%;margin-left:0;margin-top:8px;padding-top:16px;border-top:1px solid var(--line);font:700 38px/1.1 var(--display);letter-spacing:-.025em;color:var(--accent)}
-@container (max-width:760px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tile{font-size:15px;gap:10px}.ttl{margin-left:0;width:100%}}
+@container (max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#themeMenu .checks.row{grid-template-columns:1fr}.tile{font-size:15px;gap:10px}.ttl{margin-left:0;width:100%}}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .duo>.field{min-width:0}
 .note{margin:0;font-size:13.5px;color:var(--muted)}
@@ -234,9 +237,9 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
 <!-- 1. GENERATE -->
 <section class="pair" id="s-generate" data-title="Themes" data-view="main">
   <div class="phead"><span class="num">01</span><h2 id="themesH">Themes</h2><span class="tag">Pick one or more</span></div>
-  <div class="tiles" id="tiles"><button type="button" class="tile" data-theme="ancient"><i class="sq t-ancient"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15L24 5l19 10z"/><path d="M8 15h32M8 40h32M5 44h38"/><path d="M12 19v17M20 19v17M28 19v17M36 19v17"/></svg></i><span>Ancient Worlds<small>Ancient Mediterranean, Global Trade</small></span></button><button type="button" class="tile" data-theme="gardens"><i class="sq t-gardens"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 44V22"/><path d="M24 26c0-9 6-15 16-15 0 9-6 15-16 15z"/><path d="M24 22c0-7-5-12-13-12 0 7 5 12 13 12z"/><path d="M14 44h20"/></svg></i><span>Gardens<small>Caretaker bots and garden planning</small></span></button><button type="button" class="tile" data-theme="holidays"><i class="sq t-holidays"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/><path d="M19 7l5 5 5-5M19 41l5-5 5 5M7.5 21.5l6.8-1.8-1.8-6.8M40.5 26.5l-6.8 1.8 1.8 6.8M7.5 26.5l6.8 1.8-1.8 6.8M40.5 21.5l-6.8-1.8 1.8-6.8"/></svg></i><span>Winter Holidays<small>Xmas, Hanukkah, Kwanzaa and Eid</small></span></button></div>
+  <div class="tiles" id="tiles"><button type="button" class="tile" data-theme="ancient"><i class="sq t-ancient"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15L24 5l19 10z"/><path d="M8 15h32M8 40h32M5 44h38"/><path d="M12 19v17M20 19v17M28 19v17M36 19v17"/></svg></i><span>Ancient Worlds<small>Ancient Mediterranean, Global Trade</small></span></button><button type="button" class="tile" data-theme="gardens"><i class="sq t-gardens"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 44V22"/><path d="M24 26c0-9 6-15 16-15 0 9-6 15-16 15z"/><path d="M24 22c0-7-5-12-13-12 0 7 5 12 13 12z"/><path d="M14 44h20"/></svg></i><span>Gardens<small>Caretaker bots and garden planning</small></span></button><button type="button" class="tile" data-theme="cities"><i class="sq t-cities"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 44h40"/><path d="M8 44V22h10v22"/><path d="M18 44V10h12v34"/><path d="M30 44V18h10v26"/><path d="M22 16h4M22 22h4M22 28h4M12 28h2M34 24h2M34 30h2"/></svg></i><span>Cities<small>Solar parking and battery-carrying bots</small></span></button><button type="button" class="tile" data-theme="holidays"><i class="sq t-holidays"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/><path d="M19 7l5 5 5-5M19 41l5-5 5 5M7.5 21.5l6.8-1.8-1.8-6.8M40.5 26.5l-6.8 1.8 1.8 6.8M7.5 26.5l6.8 1.8-1.8 6.8M40.5 21.5l-6.8-1.8 1.8-6.8"/></svg></i><span>Winter Holidays<small>Xmas, Hanukkah, Kwanzaa and Eid</small></span></button></div>
   <div class="themebar" id="themeMenu" hidden>
-    <div class="checks row"><label><i class="mini t-ancient"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15L24 5l19 10z"/><path d="M8 15h32M8 40h32M5 44h38"/><path d="M12 19v17M20 19v17M28 19v17M36 19v17"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="ancient">Ancient Worlds</b><small>Ancient Mediterranean, Global Trade</small></span></label><label><i class="mini t-gardens"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 44V22"/><path d="M24 26c0-9 6-15 16-15 0 9-6 15-16 15z"/><path d="M24 22c0-7-5-12-13-12 0 7 5 12 13 12z"/><path d="M14 44h20"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="gardens">Gardens</b><small>Caretaker bots and garden planning</small></span></label><label><i class="mini t-holidays"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/><path d="M19 7l5 5 5-5M19 41l5-5 5 5M7.5 21.5l6.8-1.8-1.8-6.8M40.5 26.5l-6.8 1.8 1.8 6.8M7.5 26.5l6.8 1.8-1.8 6.8M40.5 21.5l-6.8-1.8 1.8-6.8"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="holidays">Winter Holidays</b><small>Xmas, Hanukkah, Kwanzaa and Eid</small></span></label></div>
+    <div class="checks row"><label><i class="mini t-ancient"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15L24 5l19 10z"/><path d="M8 15h32M8 40h32M5 44h38"/><path d="M12 19v17M20 19v17M28 19v17M36 19v17"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="ancient">Ancient Worlds</b><small>Ancient Mediterranean, Global Trade</small></span></label><label><i class="mini t-gardens"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 44V22"/><path d="M24 26c0-9 6-15 16-15 0 9-6 15-16 15z"/><path d="M24 22c0-7-5-12-13-12 0 7 5 12 13 12z"/><path d="M14 44h20"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="gardens">Gardens</b><small>Caretaker bots and garden planning</small></span></label><label><i class="mini t-cities"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 44h40"/><path d="M8 44V22h10v22"/><path d="M18 44V10h12v34"/><path d="M30 44V18h10v26"/><path d="M22 16h4M22 22h4M22 28h4M12 28h2M34 24h2M34 30h2"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="cities">Cities</b><small>Solar parking and battery-carrying bots</small></span></label><label><i class="mini t-holidays"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/><path d="M19 7l5 5 5-5M19 41l5-5 5 5M7.5 21.5l6.8-1.8-1.8-6.8M40.5 26.5l-6.8 1.8 1.8 6.8M7.5 26.5l6.8 1.8-1.8 6.8M40.5 21.5l-6.8-1.8 1.8-6.8"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="holidays">Winter Holidays</b><small>Xmas, Hanukkah, Kwanzaa and Eid</small></span></label></div>
     <h3 class="ttl" id="themeTitle"></h3>
   </div>
   <div id="genBody">
@@ -293,6 +296,12 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
             <label><input type="checkbox" name="holiday" value="kwanzaa">Kwanzaa harvest</label>
             <label><input type="checkbox" name="holiday" value="eid">Ramadan and Eid lanterns</label>
             <label class="gap"><input type="checkbox" name="holidayAll" id="holidayAll">As a festival of lights</label>
+          </div>
+        </div>
+        <div class="field" id="cityField"><span>City Features</span>
+          <div class="checks hol">
+            <label><input type="checkbox" name="city" value="solar" checked>Solar tarps placed over car parking lots</label>
+            <label><input type="checkbox" name="city" value="batteries" checked>Batteries moved by animal-like bots to office datacenters</label>
           </div>
         </div>
         <label class="tog"><span>Start with small mockups<small>Default for the snow globe and other assets</small></span><span class="sw"><input type="checkbox" name="mockups" id="mockupsChk" checked><i></i></span></label>
@@ -766,14 +775,14 @@ const ITEMS = {
 // Holiday celebrations only apply when the Winter Holidays theme is checked.
 const hols = v => (!v.theme.includes('holidays') ? [] : v.holidayAll && !v.holiday.length ? ['carol', 'hanukkah', 'kwanzaa', 'eid'] : v.holiday);
 const fest = v => v.theme.includes('holidays') && v.holidayAll;
-const THEME_NAMES = { holidays: 'Winter Holidays', ancient: 'Ancient Worlds', gardens: 'Gardens' };
+const THEME_NAMES = { ancient: 'Ancient Worlds', gardens: 'Gardens', cities: 'Cities', holidays: 'Winter Holidays' };
 function themeTitle(th) {
-  const a = th.includes('ancient'), g = th.includes('gardens'), hol = th.includes('holidays');
-  if (a && g && hol) return 'Ancient Garden for the Holidays';
-  if (a && g) return 'Ancient Garden';
-  if (a && hol) return 'Ancient Holiday Celebrations';
-  if (g && hol) return 'Holiday Garden';
-  return th.length ? THEME_NAMES[th[0]] : '';
+  const a = th.includes('ancient'), g = th.includes('gardens'), hol = th.includes('holidays'), c = th.includes('cities');
+  if (th.length < 2) return th.length ? THEME_NAMES[th[0]] : '';
+  if (g && hol && !a && !c) return 'Holiday Garden';
+  const pre = a ? 'Ancient ' : '', noun = g && c ? 'Garden City' : g ? 'Garden' : c ? 'City' : '';
+  if (hol) return g ? `${pre}${noun} for the Holidays` : `${pre}${c ? 'City ' : ''}Holiday Celebrations`;
+  return pre + noun;
 }
 const BLEND = {
   'ancient+gardens': 'Blend the themes into an ancient garden: terraced stone courtyards and colonnades, olive, fig and pomegranate trees, clay planters, stone water channels and lamp-lit reflecting pools, tended by the caretaker bots.',
@@ -1053,6 +1062,13 @@ T.other = v => {
   return `## Location: ${v.locName.trim() || 'Other'}
 Set the scene in ${n}. Use its real landmarks, landscape, architecture, plants and quality of light, and keep them true to its geography.`;
 };
+T.city = v => {
+  if (!v.theme.includes('cities') || !v.city.length) return '';
+  const out = ['## City features'];
+  if (v.city.includes('solar')) out.push('Solar tarps: lightweight solar-fabric canopies stretched on slim masts over car parking lots. They shade the parked cars while charging, ripple gently in the wind and show small charge lights at night.');
+  if (v.city.includes('batteries')) out.push('Battery couriers: animal-like bots (sturdy ant-like haulers, beaver bots and pack-mule bots) carry charged battery packs from the solar parking lots along sidewalks and skybridges to office datacenters. They slot the packs into rack bays and return with the empties.');
+  return out.join('\n');
+};
 T.globe = v => {
   const base = { walnut: 'a turned walnut base with an engraved brass band reading "Georgia"', marble: 'a polished Georgia white marble base with a carved peach-blossom border', pine: 'a hand-carved Georgia pine base showing the outline of the state' }[v.globeBase];
   const entry = { ripple: 'a refraction ripple as the camera passes through the glass', dolly: 'a smooth dolly in while the world scales up around the viewer', frost: 'a soft frost wipe that clears to reveal the inside' }[v.globeEntry];
@@ -1173,7 +1189,7 @@ T.deliver = v => {
 function fullPrompt(v) {
   const inc = new Set(v.inc);
   const parts = [`# Build: ${ITEMS[v.item].name}`, T.generate(v).split('\n').slice(1).join('\n')];
-  const blend = BLEND[[...v.theme].sort().join('+')];
+  const blend = v.theme.length > 1 && (BLEND[[...v.theme].sort().join('+')] || `Blend the ${v.theme.map(t => THEME_NAMES[t]).join(', ')} themes into one coherent ${themeTitle(v.theme).toLowerCase()} setting, giving each theme a clear presence.`);
   if (blend) parts.push(`## Theme: ${themeTitle(v.theme)}\n${blend}`);
   if (inc.has('scene')) parts.push(T.scene(v));
   // The full Georgia landscape lives on the snow globe floor; other builds get light Georgia touches.
@@ -1181,6 +1197,7 @@ function fullPrompt(v) {
   else if (inc.has('georgia') && v.location === 'atlanta') parts.push(T.atlanta(v));
   else if (inc.has('georgia') && v.location === 'georgia' && v.item === 'snowglobe') parts.push(T.georgia(v));
   else if (inc.has('georgia') && v.location === 'georgia') parts.push('## Location: Georgia\nAdd small Georgia touches where they fit: magnolias, peaches and Spanish moss.' + (ITEMS[v.item].kind === 'scene' && v.miniGlobe ? ' The mini snow globe carries the full taste of Georgia.' : ''));
+  if (inc.has('scene') && T.city(v)) parts.push(T.city(v));
   if (inc.has('globe') && v.item === 'snowglobe') parts.push(T.globe(v));
   if (inc.has('scene') && ITEMS[v.item].kind === 'scene' && v.miniGlobe) parts.push(T.mini(v));
   if (inc.has('bots')) parts.push(T.bots(v));
@@ -1264,6 +1281,7 @@ function render() {
   $('#genBody').hidden = !anyTheme;
   $('#themeTitle').textContent = themeTitle(v.theme);
   $('#holField').hidden = !v.theme.includes('holidays');
+  $('#cityField').hidden = !v.theme.includes('cities');
   $('#laptopNote').hidden = !v.target.includes('laptop');
   $('#themesH').textContent = anyTheme ? 'Themes' : 'Choose a theme';
   ['#s-scene', '#s-bots', '#s-summary', '#s-full'].forEach(s => ($(s).hidden = !anyTheme));
@@ -1282,7 +1300,7 @@ function render() {
   ].map(([a, b, wide]) => `<div class="bc${wide ? ' wide' : ''}"><span>${a}</span><b>${b}</b></div>`).join('');
 
   show($('#o-generate'), T.generate(v));
-  show($('#o-scene'), T.scene(v) + '\n\n' + T.light(v));
+  show($('#o-scene'), [T.scene(v), T.city(v), T.light(v)].filter(Boolean).join('\n\n'));
   if (v.location === 'georgia') show($('#o-georgia'), T.georgia(v));
   else if (v.location === 'atlanta') show($('#o-georgia'), T.atlanta(v));
   else if (v.location === 'other') show($('#o-georgia'), T.other(v));
