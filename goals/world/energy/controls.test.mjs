@@ -22,13 +22,24 @@ test('scenario buttons, sliders and reset use the same deterministic simulation'
  a.select('#reset').fire('click');assert.equal(a.api.state.settings.hour,14);assert.equal(a.api.state.place,'overview');
 });
 test('underground, tour progression and manual interruption update visible state',()=>{
- const a=app();a.select('#underground').fire('click');assert.equal(a.api.state.place,'battery');assert.equal(a.select('#underground').attrs['aria-pressed'],'true');
+ const a=app();a.select('#underground').fire('click');assert.equal(a.api.state.place,'gallery');assert.match(a.select('#gallery-reading').textContent,/Carport/);assert.equal(a.select('#underground').attrs['aria-pressed'],'true');
  a.select('#tour').fire('click');assert.equal(a.api.state.touring,true);assert.equal(a.select('#tour').textContent,'Ⅱ Pause tour');
- for(let t=0;t<=9000;t+=16)a.step(t);assert.equal(a.api.state.place,'bots');
+ for(let t=0;t<=9000;t+=16)a.step(t);assert.equal(a.api.state.place,'battery');
  a.manual();assert.equal(a.api.state.touring,false);assert.equal(a.select('#tour').attrs['aria-pressed'],'false');
 });
 test('play advances time; presets pause it; API rejects invalid values',()=>{
  const a=app();a.select('#play').fire('click');for(let t=0;t<=1200;t+=16)a.step(t);assert.ok(a.api.state.settings.hour>14);
  a.api.preset('windy');assert.equal(a.api.state.playing,false);assert.equal(a.api.state.solar,0);
  assert.throws(()=>a.api.setTime(NaN));assert.throws(()=>a.api.setWeather({wind:Infinity}));assert.throws(()=>a.api.visit('missing'));
+});
+test('the utility gallery follows actual carport output and signed storage flow',()=>{
+ const a=app(), reading=a.select('#gallery-reading');
+ a.select('#underground').fire('click');
+ a.api.setTime(10);
+ assert.match(reading.textContent,/To storage/);
+ assert.ok(reading.textContent.includes((a.api.state.solar*.4).toFixed(1)+' kW'));
+ a.api.preset('evening');
+ assert.match(reading.textContent,/Carport → switchboard · 0.0 kW.*From storage/);
+ a.select('#delivery').fire('click');
+ assert.equal(a.api.state.place,'bots');assert.equal(reading.hidden,true);
 });

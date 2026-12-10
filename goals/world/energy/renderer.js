@@ -23,7 +23,7 @@ class Geometry {
  roof(x,y,z,w,d,h,color){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c=[x+w/2,y,z+d/2],q=[x-w/2,y,z+d/2],r=[x-w/2,y+h,z],s=[x+w/2,y+h,z];this.quad(q,c,s,r,color);this.quad(b,a,r,s,color);this.triangle(a,q,r,color);this.triangle(c,b,s,color);}
 }
 export function createWorld(canvas,{onSelect,onManual,reduced=false}){
- const gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:false});
+ const gl=canvas.getContext('webgl',{antialias:true,alpha:true,preserveDrawingBuffer:false});
  if(!gl)throw new Error('WebGL is unavailable');
  const vertex=`attribute vec3 aPosition;attribute vec3 aNormal;attribute vec4 aColor;uniform mat4 uVP;uniform mat4 uModel;varying vec3 vNormal;varying vec4 vColor;varying float vDepth;void main(){vec4 p=uModel*vec4(aPosition,1.);gl_Position=uVP*p;vNormal=mat3(uModel)*aNormal;vColor=aColor;vDepth=gl_Position.w;}`;
  const fragment=`precision mediump float;varying vec3 vNormal;varying vec4 vColor;varying float vDepth;uniform vec3 uSun;uniform vec3 uSky;uniform float uDay;void main(){float lambert=max(0.,dot(normalize(vNormal),normalize(uSun)));float light=.22+uDay*(.32+.5*lambert);vec3 lit=vColor.rgb*light;lit=mix(lit,vColor.rgb,vColor.a);float fog=smoothstep(90.,200.,vDepth)*.65;gl_FragColor=vec4(mix(lit,uSky,fog),1.);}`;
@@ -37,9 +37,42 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
  const world=new Geometry(),windows=new Geometry();
  const box=(...v)=>world.box(...v),cyl=(...v)=>world.cylinder(...v);
  // A floating landscape with an intentionally open front-right underground vault.
- box(0,-6.4,0,66,1,54,C.soil);box(-11,-2.8,0,44,5.4,52,C.edge);box(22,-2.8,-11,22,5.4,30,C.edge);
+ box(0,-6.4,0,66,1,54,C.soil);box(-11,-2.8,-4.5,44,5.4,43,C.edge);box(22,-2.8,-11,22,5.4,30,C.edge);
  box(-11,-.1,0,44,.35,52,C.grass);box(22,-.1,-11,22,.35,30,C.grass);
  box(22,-5.7,15,22,.35,22,'#415c5d');box(32,-3,15,.45,5.3,22,'#7e9080');box(22,-3,4,22,5.3,.45,'#627e76');
+ // Removable front section exposes the cables under the parking deck.
+ const soilCover=new Geometry();
+ soilCover.box(-11,-2.8,21.5,44,5.4,9,C.edge);
+ const coverMesh=upload(soilCover);
+ box(-11,-5.67,21.5,44,.45,9,'#586a76');
+ box(-11,-.35,21.5,44,.45,9,'#859295');
+ for(const x of [-32,-22,-12,-2,8]){
+   box(x,-2.9,17.4,.35,5.1,.4,'#bec9bc');
+   box(x,-.69,21.45,.35,.27,8.2,'#a6b8ad');
+   box(x,-.87,23,.26,.09,1.6,'#fcdfae',.95);
+ }
+ // The two cable trays share a switchboard. The upper feeder connects
+ // the carport inverter; the lower feeder connects the storage bank.
+ const switchX=-7;
+ box(switchX,-3.38,22,2.65,3.98,1.45,'#33474d');
+ for(const x of [switchX-.55,switchX+.55]){
+   box(x,-3.5,22.8,.93,3.22,.14,'#95acaa');
+   box(x,-2.58,22.90,.51,.34,.08,'#224755');
+ }
+ box(-16,-2.24,22,15.8,.22,.23,'#cc9951',.26);
+ box(-24,-1.28,22,.25,2.06,.23,'#cc9951',.26);
+ box(2.9,-3.59,22,17.4,.28,.27,'#8cae6c',.26);
+ box(12.7,-3.59,22,2.3,.28,.27,'#8cae6c',.26);
+ box(13.84,-3.59,18.9,.28,.28,6.3,'#8cae6c',.26);
+ for(const x of [-29,-19,-9,1]){
+   for(const z of [19,24.6])box(x,-5.39,z,2.4,.05,.11,'#e7c17d',.45);
+ }
+ function flowArrow(color){
+   const arrow=new Geometry();
+   arrow.triangle([-.31,-.18,0],[.3,0,0],[-.31,.18,0],color,1);
+   return upload(arrow);
+ }
+ const solarArrow=flowArrow('#ffe394'), storageArrow=flowArrow('#a7f483');
  // Battery vault: raised service deck, cabinets, bus and safety markings.
  // Removable packs: terminal posts, polarity marks, lift handles and a lightning badge.
  function pack(g, x, y, z, scale) {
@@ -91,9 +124,19 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
  });
  // Tensile solar canopies over parked cars: thin ribbons, posts and cross-beams.
  for(const x of[-24,-15,-6]){
-  for(const z of[16.5,23.5])cyl(x-3.5,.2,z,.12,4.4,C.metal,.09,8);
-  box(x,4.5,20,8.3,.18,8.5,'#d0c9a4');
-  for(let a=0;a<4;a++)for(let b=0;b<4;b++)box(x-3+a*2,4.63,17+b*2,1.85,.08,1.8,C.solar);
+  // Alternating high corners tension the fabric into a shallow saddle.
+  const surface=(u,v,offset=0)=>[x+u*4.25,4.7+1.05*u*v+.28*(u*u+v*v)+offset,20+v*4.15];
+  for(const u of [-1,1])for(const v of [-1,1]){
+    const [px,py,pz]=surface(u,v);
+    cyl(px,.2,pz,.095,py-.05,C.metal,.07,8);
+  }
+  for(let col=0;col<12;col++)for(let row=0;row<8;row++){
+    const u=col/6-1,v=row/4-1,w=1/6,d=1/4;
+    world.quad(surface(u,v+d),surface(u+w,v+d),surface(u+w,v),surface(u,v),'#a8c7bd');
+    const gap=.008;
+    world.quad(surface(u+gap,v+d-gap,.025),surface(u+w-gap,v+d-gap,.025),
+       surface(u+w-gap,v+gap,.025),surface(u+gap,v+gap,.025),row%2?'#20526a':'#2e6278');
+  }
   for(let i=0;i<2;i++){const cx=x-2+i*4;box(cx,.75,20,2.8,.9,5,i===0?'#d9c39f':'#8baab0');box(cx,1.4,19.8,2.3,.7,2.7,'#b8d1d0');box(cx,1.6,21.17,2,.5,.04,'#45626a');for(const sx of[-1.4,1.4])for(const sz of[-1.6,1.6])box(cx+sx,.5,20+sz,.25,.7,.8,'#26373b');}
  }
  // Office datacenter beside the vault. Couriers arrive at the front docking bay.
@@ -101,6 +144,20 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
  for(let i=0;i<5;i++){box(17.4+i*2.3,3,3.54,1.7,4.5,.12,'#28464e');for(let j=0;j<3;j++)windows.box(17.4+i*2.3,1.4+j*1.65,3.64,1.3,.7,.06,C.window,.65);}
  for(let i=0;i<3;i++)box(18+i*3.5,6.7,-.5,2,.9,2,'#748f85');
  box(22,.12,5.4,11,.1,2,C.path);box(13,.12,1,7,.15,2.2,C.path);
+ // Visible server racks flank the two receiving bays. Leave the center of
+ // each bay open so the arriving pack and the gripper remain in view.
+ for(const bay of [19,25]){
+   box(bay,2.15,3.83,2.8,3.9,.12,'#182d36');
+   for(const side of [-1,1]){
+     box(bay+1.37*side,2.15,3.95,.13,4,.16,'#9eb8b9');
+     for(let shelf=0;shelf<7;shelf++){
+       const y=.65+shelf*.44;
+       box(bay+side*.95,y,3.97,.65,.27,.2,'#48606a');
+       box(bay+side*.95,y,4.09,.13,.06,.035,'#95e7cc',.95);
+     }
+   }
+   box(bay,4.1,3.98,2.8,.12,.18,'#b9d4cf');
+ }
  // Wind towers and nacelles. Rotors are separate meshes animated on their own axes.
  const towers=[[-24,-23,12],[-3,-25,15],[22,-25,12]];
  towers.forEach(([x,z,h])=>{cyl(x,.1,z,.55,h,C.metal,.22,10);box(x,h+.1,z,1.3,1,2.4,'#d4ded0');cyl(x,.05,z,1.8,.2,'#a0ab90');});
@@ -190,6 +247,7 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
    if(t>=13 && t<19)draw(payloadMesh,transform(x,.89,4.58,Math.PI));
    return [x,y+1.1,z];
  }
+ let galleryOpen=false;
  let leadCourier=[19,-4.38,19.8],following=false;
  const orb=new Geometry();orb.cylinder(0,-.12,0,.17,.24,'#eccc74',.12,6);const orbMesh=upload(orb);
  const paths=[{kind:'solar',a:[-15,4.85,20],b:[0,.4,8],c:[11.5,.5,7]},{kind:'wind',a:[-3,14,-25],b:[-3,.4,8],c:[0,.4,8]},{kind:'battery',a:[22,-4,15],b:[11.5,-4,7],c:[11.5,.5,7]},{kind:'grid',a:[-28,2.7,3.4],b:[-28,.5,8],c:[0,.5,8]},{kind:'homes',a:[0,.5,8],b:[-12,.5,6],c:[-12,1,0]}];
@@ -205,15 +263,32 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
  canvas.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return;e.preventDefault();onManual();destination=null;if(e.key==='ArrowLeft')camera.yaw-=.13;if(e.key==='ArrowRight')camera.yaw+=.13;if(e.key==='ArrowUp')camera.pitch=Math.min(1.3,camera.pitch+.08);if(e.key==='ArrowDown')camera.pitch=Math.max(.12,camera.pitch-.08);if(['+','='].includes(e.key))camera.distance=Math.max(15,camera.distance-4);if(e.key==='-')camera.distance=Math.min(140,camera.distance+4);});
  function project(p){const v=[...p,1],q=[0,0,0,0];for(let r=0;r<4;r++)for(let k=0;k<4;k++)q[r]+=vp[k*4+r]*v[k];const rect=canvas.getBoundingClientRect();return[q[0]/q[3]*rect.width/2+rect.left+rect.width/2,-q[1]/q[3]*rect.height/2+rect.top+rect.height/2,q[3]];}
  function pick(x,y){let best=null,dist=65;for(const[k,p]of Object.entries({solar:[-15,4.5,20],wind:[-3,13,-25],battery:[22,-3,15],bots:leadCourier,grid:[-28,3,4]})){const q=project(p),d=Math.hypot(x-q[0],y-q[1]);if(q[2]>0&&d<dist){best=k;dist=d;}}if(best)onSelect(best);}
- const views={overview:{target:[0,0,0],distance:88,yaw:.54,pitch:.65},solar:{target:[-15,2,17],distance:34,yaw:.5,pitch:.65},wind:{target:[-3,7,-22],distance:48,yaw:.5,pitch:.35},battery:{target:[22,-3,15],distance:26,yaw:-.18,pitch:.55},bots:{target:[19,-3,14],distance:10,yaw:-.85,pitch:.38},grid:{target:[-27,2,4],distance:31,yaw:.7,pitch:.42}};
- function visit(key){if(!views[key])return false;following=key==='bots';destination={...views[key],target:[...views[key].target]};if(following)destination.target=[...leadCourier];if(reduced){camera=destination;destination=null;}return true;}
+ const views={gallery:{target:[-7,-2.2,21],distance:56,yaw:.03,pitch:.13},overview:{target:[0,0,0],distance:88,yaw:.54,pitch:.65},solar:{target:[-15,2,17],distance:34,yaw:.5,pitch:.65},wind:{target:[-3,7,-22],distance:48,yaw:.5,pitch:.35},battery:{target:[22,-3,15],distance:26,yaw:-.18,pitch:.55},bots:{target:[19,-3,14],distance:10,yaw:-.85,pitch:.38},grid:{target:[-27,2,4],distance:31,yaw:.7,pitch:.42}};
+ function visit(key){if(!views[key])return false;galleryOpen=key==='gallery';following=key==='bots';destination={...views[key],target:[...views[key].target]};if(following)destination.target=[...leadCourier];if(reduced){camera=destination;destination=null;}return true;}
  function render(state,dt){resize();motion+=reduced?0:dt;
   if(following && destination)destination.target=[...leadCourier];
   if(destination){const f=1-Math.exp(-dt*3);for(const k of['yaw','pitch','distance'])camera[k]+=(destination[k]-camera[k])*f;camera.target=camera.target.map((v,i)=>v+(destination.target[i]-v)*f);}
-  const day=Math.max(.04,state.sun),sky=[.055+day*.43,.11+day*.53,.16+day*.49];gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const day=Math.max(.04,state.sun),sky=[.055+day*.43,.11+day*.53,.16+day*.49];gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const cp=Math.cos(camera.pitch),eye=[camera.target[0]+Math.sin(camera.yaw)*camera.distance*cp,camera.target[1]+Math.sin(camera.pitch)*camera.distance,camera.target[2]+Math.cos(camera.yaw)*camera.distance*cp];
   vp=multiply(perspective(.65,canvas.width/canvas.height,.2,300),lookAt(eye,camera.target));gl.uniformMatrix4fv(uniforms.VP,false,vp);gl.uniform3fv(uniforms.Sun,[-Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35]);gl.uniform3fv(uniforms.Sky,sky);gl.uniform1f(uniforms.Day,day);
-  draw(staticMesh);draw(conduitMesh);
+  draw(staticMesh);
+  if(!galleryOpen)draw(coverMesh);
+  draw(conduitMesh);
+  if(galleryOpen){
+    // Arrows face the visitor through the open side of the gallery. At
+    // reduced motion their orientation still communicates direction.
+    const pulse=(arrow,left,right,height,signedKW)=>{
+      if(Math.abs(signedKW)<.05)return;
+      const direction=Math.sign(signedKW);
+      const count=Math.ceil((right-left)/2.8);
+      for(let i=0;i<count;i++){
+        const t=((i/count+motion*.085*direction)%1+1)%1;
+        draw(arrow, transform(left+(right-left)*t,height,22.25,direction<0?Math.PI:0,'z'));
+      }
+    };
+    pulse(solarArrow,-23.7,-8.6,-2.24,state.solar*.4);
+    pulse(storageArrow,-5.5,13.7,-3.59,state.charge-state.discharge);
+  }
   gl.uniform1f(uniforms.Day,Math.max(day,.22));draw(windowMesh);gl.uniform1f(uniforms.Day,day);
   towers.forEach(([x,z,h],i)=>{const angle=motion*(state.wind>0?(.3+state.wind/12):0)+i;for(let j=0;j<3;j++)draw(bladeMesh,transform(x,h+.15,z+1.3,angle+j*TAU/3,'z'));draw(hubMesh,transform(x,h+.15,z+1.3));});
   leadCourier=courier(19,(motion+5)%28);
