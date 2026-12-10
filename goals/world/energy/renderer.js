@@ -248,7 +248,8 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
    return [x,y+1.1,z];
  }
  let galleryOpen=false;
- let leadCourier=[19,-4.38,19.8],following=false;
+ const exchangePosition=[19,-4.38,19.8];
+ let leadCourier=[...exchangePosition],following=false,deliveryStart=0;
  const orb=new Geometry();orb.cylinder(0,-.12,0,.17,.24,'#eccc74',.12,6);const orbMesh=upload(orb);
  const paths=[{kind:'solar',a:[-15,4.85,20],b:[0,.4,8],c:[11.5,.5,7]},{kind:'wind',a:[-3,14,-25],b:[-3,.4,8],c:[0,.4,8]},{kind:'battery',a:[22,-4,15],b:[11.5,-4,7],c:[11.5,.5,7]},{kind:'grid',a:[-28,2.7,3.4],b:[-28,.5,8],c:[0,.5,8]},{kind:'homes',a:[0,.5,8],b:[-12,.5,6],c:[-12,1,0]}];
  const conduit=new Geometry();for(const p of paths)for(const[a,b]of[[p.a,p.b],[p.b,p.c]]){const d=sub(b,a),steps=Math.ceil(Math.hypot(...d));for(let i=0;i<steps;i++){const t=i/steps;conduit.box(a[0]+d[0]*t,a[1]+d[1]*t,a[2]+d[2]*t,.12,.12,.12,'#8c9b7d');}}const conduitMesh=upload(conduit);
@@ -264,7 +265,7 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
  function project(p){const v=[...p,1],q=[0,0,0,0];for(let r=0;r<4;r++)for(let k=0;k<4;k++)q[r]+=vp[k*4+r]*v[k];const rect=canvas.getBoundingClientRect();return[q[0]/q[3]*rect.width/2+rect.left+rect.width/2,-q[1]/q[3]*rect.height/2+rect.top+rect.height/2,q[3]];}
  function pick(x,y){let best=null,dist=65;for(const[k,p]of Object.entries({solar:[-15,4.5,20],wind:[-3,13,-25],battery:[22,-3,15],bots:leadCourier,grid:[-28,3,4]})){const q=project(p),d=Math.hypot(x-q[0],y-q[1]);if(q[2]>0&&d<dist){best=k;dist=d;}}if(best)onSelect(best);}
  const views={gallery:{target:[-7,-2.2,21],distance:56,yaw:.03,pitch:.13},overview:{target:[0,0,0],distance:88,yaw:.54,pitch:.65},solar:{target:[-15,2,17],distance:34,yaw:.5,pitch:.65},wind:{target:[-3,7,-22],distance:48,yaw:.5,pitch:.35},battery:{target:[22,-3,15],distance:26,yaw:-.18,pitch:.55},bots:{target:[19,-3,14],distance:10,yaw:-.85,pitch:.38},grid:{target:[-27,2,4],distance:31,yaw:.7,pitch:.42}};
- function visit(key){if(!views[key])return false;galleryOpen=key==='gallery';following=key==='bots';destination={...views[key],target:[...views[key].target]};if(following)destination.target=[...leadCourier];if(reduced){camera=destination;destination=null;}return true;}
+ function visit(key){if(!views[key])return false;galleryOpen=key==='gallery';following=key==='bots';destination={...views[key],target:[...views[key].target]};if(following){deliveryStart=motion;destination.target=[...(reduced?leadCourier:exchangePosition)];}if(reduced){camera=destination;destination=null;}return true;}
  function render(state,dt){resize();motion+=reduced?0:dt;
   if(following && destination)destination.target=[...leadCourier];
   if(destination){const f=1-Math.exp(-dt*3);for(const k of['yaw','pitch','distance'])camera[k]+=(destination[k]-camera[k])*f;camera.target=camera.target.map((v,i)=>v+(destination.target[i]-v)*f);}
@@ -291,7 +292,8 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
   }
   gl.uniform1f(uniforms.Day,Math.max(day,.22));draw(windowMesh);gl.uniform1f(uniforms.Day,day);
   towers.forEach(([x,z,h],i)=>{const angle=motion*(state.wind>0?(.3+state.wind/12):0)+i;for(let j=0;j<3;j++)draw(bladeMesh,transform(x,h+.15,z+1.3,angle+j*TAU/3,'z'));draw(hubMesh,transform(x,h+.15,z+1.3));});
-  leadCourier=courier(19,(motion+5)%28);
+  const deliveryTime=following&&!reduced?motion-deliveryStart:motion+5;
+  leadCourier=courier(19,deliveryTime%28);
   courier(25,(motion+19)%28);
   for(const x of [14.3,29.5])for(let i=0;i<Math.round(state.soc*10);i++){
     draw(gaugeMesh,transform(x-1.62+i*.36,-4.47,17.58));

@@ -4,6 +4,7 @@ const $=s=>document.querySelector(s),reduced=matchMedia('(prefers-reduced-motion
 const inputs={hour:$('#time'),wind:$('#wind'),cloud:$('#cloud')};
 let config={...PRESETS.sunny},state=simulate(config.hour,config.wind,config.cloud),playing=false,touring=false,tourIndex=0,tourElapsed=0,world=null,last=0,accumulator=0,currentPlace='overview';
 const stops=['overview','solar','wind','gallery','battery','bots','grid'];
+const deliveryStopSeconds=16;
 const copy={
  gallery:['BENEATH THE SOLAR CARPORT','Inside the utility gallery','Amber arrows carry carport output to the switchboard. Green arrows point toward the vault while charging and back toward the switchboard during discharge.'],
  overview:['01 / THE NEIGHBORHOOD','Sunhollow Commons','Explore the solar parking lot, then follow a battery to the datacenter.'],
@@ -64,9 +65,9 @@ $('#reset').addEventListener('click',()=>{preset('sunny');visit('overview');});
 $('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('#fullscreen').requestFullscreen)await $('#fullscreen').requestFullscreen();else announce('Fullscreen is not available in this browser.');}catch{announce('Fullscreen could not be opened.');}});
 addEventListener('fullscreenchange',()=>$('#full').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'));
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){pause();stopTour();}});
-try{world=createWorld($('#scene'),{onSelect:visit,onManual:stopTour,reduced});}catch(e){$('#fallback').hidden=false;$('#fallback').textContent+=' '+e.message;for(const b of[$('#tour'),$('#underground')])b.disabled=true;}
+try{world=createWorld($('#scene'),{onSelect:visit,onManual:stopTour,reduced});}catch(e){$('#fallback').hidden=false;$('#fallback').textContent+=' '+e.message;for(const b of[$('#tour'),$('#underground'),$('#delivery'),...document.querySelectorAll('[data-place]')])b.disabled=true;}
 update('sunny');
-function frame(now){const dt=last?Math.min(.08,(now-last)/1000):0;last=now;if(!document.hidden){if(playing){accumulator+=dt;if(accumulator>=.1){config.hour=(config.hour+accumulator*.4)%24;accumulator=0;update();}}if(touring){tourElapsed+=dt;if(tourElapsed>=8){tourElapsed=0;tourIndex=(tourIndex+1)%stops.length;visit(stops[tourIndex],{manual:false});}}world?.render(state,dt);}requestAnimationFrame(frame);}requestAnimationFrame(frame);
+function frame(now){const dt=last?Math.min(.08,(now-last)/1000):0;last=now;if(!document.hidden){if(playing){accumulator+=dt;if(accumulator>=.1){config.hour=(config.hour+accumulator*.4)%24;accumulator=0;update();}}if(touring){tourElapsed+=dt;if(tourElapsed>=(stops[tourIndex]==='bots'?deliveryStopSeconds:8)){tourElapsed=0;tourIndex=(tourIndex+1)%stops.length;visit(stops[tourIndex],{manual:false});}}world?.render(state,dt);}requestAnimationFrame(frame);}requestAnimationFrame(frame);
 // Common API for ordinary controls, a future gesture adapter, and page tools.
 const api={setTime,setWeather,preset,visit,tour,pause,get state(){return{...state,settings:{...config},playing,touring,place:currentPlace};}};
 window.EnergyWorld=api;

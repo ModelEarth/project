@@ -55,7 +55,7 @@ The surface follows the two motifs in Loren’s message: photovoltaic tarps stre
 
 Solar and wind serve demand first; surplus charges storage then exports. Shortfalls discharge storage then import. The battery never charges and discharges simultaneously. Each time preview replays from midnight at 30-second integration steps using constant selected weather. Changing wind/cloud recomputes the entire day's history. Day playback repeats the same initial state at midnight, rather than implying continuous multiday storage. Metrics show instantaneous bus power and current stored energy.
 
-At sunny afternoon the battery can already be full, so surplus exports. Move time to about 10:00–11:00 to see charging. Evening demand shows discharge; low renewables shows reserve exhaustion and grid support.
+Open **Utility cutaway** and select **10:00** from the default weather settings to see the battery charge. Select **Evening demand** to see it discharge. **Sunny afternoon** shows surplus exports once the battery fills. **Windy night** shows wind generation after sunset. **Low renewables** shows the grid supplying the shortfall at the battery reserve.
 
 ## Validation
 
@@ -65,11 +65,13 @@ node --input-type=module --check < goals/world/energy/energy.js
 node --input-type=module --check < goals/world/energy/renderer.js
 ```
 
-Eleven tests cover power balance over 1,728 time/weather combinations, battery limits and losses, renewable operating limits, deterministic scrubbing, presets, tour progression/interruption, playback, reset and invalid API input. Chrome visual review confirmed the offline 3D scene rendered, midnight changed the metrics to zero solar and battery discharge, and the underground button selected the vault view. Shared panels over HTTP, phone layout, browser compatibility and GPU performance still need runtime verification. This environment blocked binding a local preview server; the offline page was used for the visual check.
+Thirteen tests cover power balance over 1,728 time/weather combinations, battery limits and losses, renewable operating limits, deterministic scrubbing, presets, tour progression/interruption, playback, reset and invalid API input. An earlier Chrome review confirmed that the offline scene rendered, the midnight control showed zero solar and battery discharge, and the underground control opened the vault view. The latest courier, utility gallery and mobile layout still need visual review. The environment blocked the loopback preview server, so shared panels have yet to be verified over HTTP.
 
 ## Coordination follow-ups
 
-This checkout was based on local project commit `84dc998` from December 8. Rebase onto current upstream before opening a PR; review newer builder conventions with Loren. The builder page could not be retrieved during this implementation, so its schema or generation workflow has not been assumed.
+This checkout was based on local project commit `84dc998` from December 8. Check current upstream before opening a PR.
+
+The live [Scene & Asset Builder](https://model.earth/project/builder/) calls for procedural WebGPU and a self-contained `index.html`, plus shared navigation, procedural audio, and a GPU timing report. This prototype uses WebGL, orbit controls and a separate self-contained `preview.html`. Confirm with Loren whether to review the prototype first or port it to the builder format before merging.
 
 - Agree the scene title, visual style and educational assumptions with Loren using the shared description/builder workflow.
 - Coordinate historical timeline/ECharts work with Gary and Harsha. No historical indicators or fabricated real-world statistics have been added.

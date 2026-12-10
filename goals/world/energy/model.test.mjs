@@ -35,7 +35,7 @@ test('invalid inputs cannot poison state',()=>{
  assert.throws(()=>simulate(NaN,6,0));assert.throws(()=>simulate(12,Infinity,0));assert.throws(()=>dispatch({solar:1,wind:1,demand:1},50,0));
  assert.throws(()=>simulate(12,6,0,{...DEFAULTS,efficiency:0}));
 });
-test('learning presets demonstrate charging, discharge, night wind and grid fallback',()=>{
+test('the 10:00 shortcut and scenarios demonstrate charging, export, discharge, night wind and grid fallback',()=>{
  const s=Object.fromEntries(Object.entries(PRESETS).map(([k,v])=>[k,simulate(v.hour,v.wind,v.cloud)]));
- assert.ok(s.sunny.solar>s.sunny.demand);assert.ok(s.evening.discharge>0);assert.ok(s.windy.wind>0);near(s.windy.solar,0);assert.ok(s.calm.grid>0);
+ assert.ok(simulate(10,PRESETS.sunny.wind,PRESETS.sunny.cloud).charge>0);assert.ok(s.sunny.grid<0);assert.ok(s.evening.discharge>0);assert.ok(s.windy.wind>0);near(s.windy.solar,0);assert.ok(s.calm.grid>0);
 });

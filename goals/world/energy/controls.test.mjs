@@ -9,12 +9,12 @@ function app(){
  const elements=new Map(),select=s=>{if(!elements.has(s))elements.set(s,new Element());return elements.get(s);};
  const presets=Object.keys(PRESETS).map(k=>{const e=new Element();e.dataset.preset=k;return e;});
  const places=['solar','wind','battery','bots','grid'].map(k=>{const e=new Element();e.dataset.place=k;return e;});
- const hours=[0,6,12,18].map(h=>{const e=new Element();e.dataset.hour=String(h);return e;});
+ const hours=[0,6,10,12,18].map(h=>{const e=new Element();e.dataset.hour=String(h);return e;});
  let frame,manual;const visits=[];
  const document={hidden:false,querySelector:select,querySelectorAll:s=>({'[data-preset]':presets,'[data-place]':places,'[data-hour]':hours}[s]||[]),addEventListener(){}};
  const context={simulate,explanation,PRESETS,clamp,document,window:{},console,matchMedia:()=>({matches:false}),addEventListener(){},requestAnimationFrame:fn=>{frame=fn;},createWorld:(canvas,options)=>{manual=options.onManual;return{visit:k=>visits.push(k),render(){}};}};
  vm.runInNewContext(source,context);
- return{api:context.window.EnergyWorld,select,presets,places,visits,manual:()=>manual(),step:t=>frame(t)};
+ return{api:context.window.EnergyWorld,select,presets,places,hours,visits,manual:()=>manual(),step:t=>frame(t)};
 }
 test('scenario buttons, sliders and reset use the same deterministic simulation',()=>{
  const a=app();a.presets.find(e=>e.dataset.preset==='evening').fire('click');assert.equal(a.api.state.settings.hour,19);assert.ok(a.api.state.discharge>0);
@@ -27,6 +27,15 @@ test('underground, tour progression and manual interruption update visible state
  for(let t=0;t<=9000;t+=16)a.step(t);assert.equal(a.api.state.place,'battery');
  a.manual();assert.equal(a.api.state.touring,false);assert.equal(a.select('#tour').attrs['aria-pressed'],'false');
 });
+test('the guided tour gives the courier time to reach the datacenter',()=>{
+ const a=app();
+ a.select('#delivery').fire('click');
+ a.select('#tour').fire('click');
+ for(let t=16;t<=10000;t+=16)a.step(t);
+ assert.equal(a.api.state.place,'bots');
+ for(let t=10016;t<=17000;t+=16)a.step(t);
+ assert.equal(a.api.state.place,'grid');
+});
 test('play advances time; presets pause it; API rejects invalid values',()=>{
  const a=app();a.select('#play').fire('click');for(let t=0;t<=1200;t+=16)a.step(t);assert.ok(a.api.state.settings.hour>14);
  a.api.preset('windy');assert.equal(a.api.state.playing,false);assert.equal(a.api.state.solar,0);
@@ -35,7 +44,7 @@ test('play advances time; presets pause it; API rejects invalid values',()=>{
 test('the utility gallery follows actual carport output and signed storage flow',()=>{
  const a=app(), reading=a.select('#gallery-reading');
  a.select('#underground').fire('click');
- a.api.setTime(10);
+ a.hours.find(e=>e.dataset.hour==='10').fire('click');
  assert.match(reading.textContent,/To storage/);
  assert.ok(reading.textContent.includes((a.api.state.solar*.4).toFixed(1)+' kW'));
  a.api.preset('evening');
