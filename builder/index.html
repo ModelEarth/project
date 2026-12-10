@@ -267,7 +267,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
     <div class="main card">
       <div class="filters">
         <label class="field grow"><span>Choose location</span>
-          <select name="location"><option value="georgia" selected>Georgia</option><option value="atlanta">Atlanta</option><option value="other">Other</option><option value="none">No specific location</option></select>
+          <select name="location"><option value="georgia" selected>Georgia</option><option value="atlanta">Atlanta</option><option value="mediterranean">Mediterranean</option><option value="other">Other</option><option value="none">No specific location</option></select>
         </label>
         <label class="field grow" id="locNameField" hidden><span>Location name</span><input type="text" name="locName" placeholder="e.g. Kyoto, Japan" maxlength="80"></label>
       </div>
@@ -893,6 +893,12 @@ const HOLIDAY = {
 - A lion dance and a long dragon dance wind through the streets, with drums and cymbals in the music when sound is on, and soft firework bursts in red and gold overhead.
 - Lunar New Year bots (see Bots) carry the lion and the dragon, light lanterns and hand out red envelopes. Warm red and gold light against blue winter snow.`,
 };
+// Outside the region: the winter celebration of Eid al-Adha at home, without the pilgrimage sites.
+HOLIDAY.eidHome = `Holiday celebrations: Eid al-Adha at the time of the Hajj
+- The days of the Hajj celebrated at home: a slim crescent moon over a neighborhood mosque with a softly lit dome and minaret, and strings of crescent-and-star lights and pierced-metal lanterns along the streets and doorways.
+- Sharing is at the heart of the day: tables of festive food, plates of ma'amoul and dates, and parcels of food carried to neighbors and to those in need.
+- Small decorated envelopes of gifts for the young ones, simple Eid Mubarak banners, and geometric lattice patterns glowing from lanterns and window screens.
+- Eid helper bots (see Bots) hang the lanterns and carry the food parcels. Warm gold lantern light against blue winter evening snow.`;
 HOLIDAY.all = 'Holiday celebrations: Festival of Lights (all five traditions together, each in its own zone with its own light color, connected by a lantern-lit path)\n\n' + ['carol', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'].map(k => HOLIDAY[k]).join('\n\n');
 
 const BOTS = {
@@ -936,6 +942,11 @@ const BOTS = {
 - Envelope giver: a rabbit bot that hands out red envelopes from a small satchel.
 - Zodiac guide: a goat bot for the coming Year of the Goat (2027), wearing a red saddle blanket trimmed in gold.`
 };
+BOTS.eidHome = `Eid helper bots
+- Lantern bearer: a camel bot carrying strings of crescent lanterns on its saddle frame and hanging them along the streets.
+- Moon watcher: a falcon bot on a rooftop that watches for the crescent moon.
+- Food sharers: gazelle bots that carry food parcels to neighbors' doors.
+- Sweet maker: a cat bot that sets out trays of ma'amoul and dates.`;
 const FINISH = {
   ceramic: 'cream ceramic with brushed brass and natural wood accents',
   glass: 'frosted glass shells over silver frames, softly lit from within',
@@ -1006,7 +1017,7 @@ T.generate = v => {
     `Location: ${v.location === 'atlanta' ? 'Atlanta (Tech Square and Georgia Tech)' : locLabel(v)}`,
     `Light: ${lightNames(v).join(' and ') || 'Not specified'}`,
     `Seasons: ${v.season.map(cap).join(', ') || 'Not specified'}`,
-    `Holiday celebrations: ${hols(v).map(k => ({ carol: 'A Christmas Carol', hanukkah: 'Hanukkah lights', kwanzaa: 'Kwanzaa harvest', hajj: 'Hajj pilgrimage to Mecca, ' + hajjLabel(v), lunar: 'Lunar New Year' })[k]).join(', ') || 'None'}${fest(v) ? ' (as a festival of lights)' : ''}`,
+    `Holiday celebrations: ${hols(v).map(k => ({ carol: 'A Christmas Carol', hanukkah: 'Hanukkah lights', kwanzaa: 'Kwanzaa harvest', hajj: (hajjRegion(v) ? 'Hajj pilgrimage to Mecca, ' : 'Eid al-Adha at the time of the Hajj, ') + hajjLabel(v), lunar: 'Lunar New Year' })[k]).join(', ') || 'None'}${fest(v) ? ' (as a festival of lights)' : ''}`,
     `Bots: ${botFamilies(v).map(b => ({ caretakers: 'animal caretakers', christmas: 'Christmas', hanukkah: 'Hanukkah', kwanzaa: 'Kwanzaa', hajj: 'Hajj helpers', lunar: 'Lunar New Year' })[b]).join(', ')}`,
     `Mockups first: ${v.mockups ? 'yes, ' + v.mockCount + ' small mockups' : 'no'}`,
   ];
@@ -1155,7 +1166,7 @@ Set the scene in Tech Square on 5th Street in Midtown Atlanta: modern glass and 
 };
 T.mini = v => {
   const place = { hero: 'on a pedestal near the first viewpoint', window: 'on a window sill or mantel', table: 'as a table centerpiece', hidden: 'tucked away as an easter egg for the viewer to find' }[v.miniPlace];
-  const world = { georgia: 'a tiny Georgia, from Savannah magnolias and Macon music halls to Atlanta lights and the Georgia Mountains', atlanta: 'a tiny Georgia, from Savannah magnolias and Macon music halls to Atlanta lights and the Georgia Mountains', other: 'a tiny Georgia, from Savannah magnolias and Macon music halls to Atlanta lights and the Georgia Mountains' }[v.location] || 'a tiny, quiet winter village';
+  const world = { georgia: 'a tiny Georgia, from Savannah magnolias and Macon music halls to Atlanta lights and the Georgia Mountains', atlanta: 'a tiny Georgia, from Savannah magnolias and Macon music halls to Atlanta lights and the Georgia Mountains', other: 'a tiny Georgia, from Savannah magnolias and Macon music halls to Atlanta lights and the Georgia Mountains' }[v.location === 'mediterranean' ? 'other' : v.location] || 'a tiny, quiet winter village';
   const reveal = {
     glow: 'Reveal: the globe rests quietly until the viewer comes near. Then it brightens softly from within and its snow begins to swirl, inviting a closer look.',
     sparkle: 'Reveal: the globe stays easy to miss until the viewer is close. Then a ring of sparkles and a soft chime reveal it.',
@@ -1168,7 +1179,14 @@ A small snow globe, about ${v.miniCm} cm tall, sits ${place} in this scene. Insi
   out.push('Build: inline the contents of snowglobe-georgia-mini.js so this scene stays one file. If that file does not exist yet, build a simplified mini globe within the same 1/10 size limit.');
   return out.join('\n');
 };
-const locLabel = v => ({ georgia: 'Georgia', atlanta: 'Atlanta' }[v.location] || (v.location === 'other' ? (v.locName.trim() || 'Other location') : 'None'));
+const locLabel = v => ({ georgia: 'Georgia', atlanta: 'Atlanta', mediterranean: 'Mediterranean' }[v.location] || (v.location === 'other' ? (v.locName.trim() || 'Other location') : 'None'));
+// The Hajj sites are only described when the scene is set in the region: the Mediterranean, or an Other location in the Middle East.
+const ME_PLACES = /\b(mecca|makkah|saudi|arabia|jeddah|medina|madinah|middle east|jordan|amman|israel|palestin\w*|jerusalem|lebanon|beirut|syria|damascus|iraq|baghdad|iran|tehran|kuwait|qatar|doha|bahrain|emirates|uae|dubai|abu dhabi|oman|muscat|yemen|egypt|cairo|turkey|t\u00fcrkiye|istanbul)\b/i;
+const hajjRegion = v => v.location === 'mediterranean' || (v.location === 'other' && ME_PLACES.test(v.locName || ''));
+// A snow element: the winter season, the snow globe or the snowball fight.
+const snowy = v => v.season.includes('winter') || v.item.includes('snowglobe') || v.item.includes('snowball');
+T.mediterranean = v => `## Location: Mediterranean
+Set the scene on the shores of the Mediterranean: a turquoise sea, sun-bleached limestone coasts and harbors, whitewashed and terracotta towns stepping up the hills, olive groves, cypress lines, vineyards and fishing boats. Keep landmarks, plants and light true to the region.${hols(v).includes('hajj') ? ' For the Hajj, the world reaches southeast past the Red Sea coast to Mecca, so the pilgrimage sites sit in their real places.' : ''}${snowy(v) ? '\nSnow: the snow-capped Swiss Alps rise along one side of the scene, brought closer than in reality, with the Matterhorn, glaciers, pine forests and chalet villages, so the snow has a natural home beside the warm coast.' : ''}`;
 T.other = v => {
   const n = v.locName.trim() || 'the location named in the form';
   return `## Location: ${v.locName.trim() || 'Other'}
@@ -1176,9 +1194,15 @@ Set the scene in ${n}. Use its real landmarks, landscape, architecture, plants a
 };
 T.city = v => {
   if (!v.theme.includes('cities') || !v.city.length) return '';
-  const out = ['## City features'];
-  if (v.city.includes('solar')) out.push('Solar tarps: lightweight solar-fabric canopies stretched on slim masts over car parking lots and the top of the parking deck. They shade the parked cars while charging, ripple gently in the wind and show small charge lights at night.');
-  if (v.city.includes('batteries')) out.push('Battery couriers: large battery packs are charged in the vehicles parked in the parking deck under the solar tarps, then carried out of the deck by wheeled delivery bots with animal-like features (sturdy ant-like haulers, beaver bots and pack-mule bots on wheels). The bots roll the packs along sidewalks and skybridges to office datacenters, slot them into rack bays and return with the empties. These delivery bots are the one exception to the no-large-wheels rule for bots.');
+  const out = ['## City features: clean energy'];
+  if (v.city.includes('solar')) out.push('Solar tarps (optional): lightweight solar-fabric canopies stretched on slim masts over car parking lots and the top of the parking deck, or draped directly over parked cars like fitted covers. They shade the cars while charging, ripple gently in the wind and show small charge lights at night.');
+  if (v.city.includes('batteries')) {
+    out.push('Battery couriers: large battery packs are charged in the vehicles parked in the parking deck under the solar tarps, then carried out of the deck by wheeled delivery bots. The bots roll the packs along sidewalks and skybridges to office datacenters, slide them into the server racks and return with the empties. These delivery bots are the one exception to the no-large-wheels rule for bots.');
+    out.push('Batteries: silver, flat rectangular packs 5 inches tall, 42 inches long and 19 inches wide, sized to slide into standard 19-inch server racks, with a brushed-aluminum finish, a recessed handle at each end and a small glowing charge bar.');
+  }
+  out.push('Energy bots: every energy-related bot has a friendly animal form, with rounded shapes, big expressive eyes and soft accent lights. Pack-mule and beaver bots carry the batteries, otter bots tug the solar tarps smooth, and a sleepy tortoise bot watches over the charging bays.');
+  out.push('No exterior elevators: bots change levels only by ramps, stairs and elevators inside buildings.');
+  if (v.location === 'atlanta') out.push('Tech Square: the bots ride the elevators inside the Centergy One Building, on the north side of the square, to reach the office datacenters.');
   return out.join('\n');
 };
 T.globe = v => {
@@ -1202,7 +1226,7 @@ T.bots = v => {
   const fam = botFamilies(v);
   const out = [`## Bots
 No human figures anywhere. Every character is a bot with the features of an animal. Bots walk, glide on legs or hover, with no large wheels or tracks. Finish: ${FINISH[v.finish]}.${v.rings ? ' Each bot has a thin status ring that glows green when active and amber when charging.' : ''} Scale ${v.botScale}% of default, with about ${v.botCount} bots active at once.`];
-  fam.forEach(f => out.push(BOTS[f]));
+  fam.forEach(f => out.push(f === 'hajj' && !hajjRegion(v) ? BOTS.eidHome : BOTS[f]));
   out.push('Keep every holiday bot respectful: symbols are shown accurately and joyfully, and no bot imitates a religious figure.');
   return out.join('\n\n');
 };
@@ -1215,7 +1239,7 @@ T.light = v => {
   ss.forEach(s => out.push(SEASONS[s]));
   if (ss.length > 1) out.push('Season selector: keys F1 to F4 or a small on-screen menu switch between the included seasons.');
   if (fest(v)) out.push('Present these holiday celebrations together as a Festival of Lights: each tradition in its own zone with its own light color, connected by a lantern-lit path.');
-  hols(v).forEach(k => out.push(k === 'hajj' ? HOLIDAY.hajj + '\n' + hajjWhen(v) : HOLIDAY[k]));
+  hols(v).forEach(k => out.push(k === 'hajj' ? (hajjRegion(v) ? HOLIDAY.hajj : HOLIDAY.eidHome) + '\n' + hajjWhen(v) : HOLIDAY[k]));
   return out.join('\n\n');
 };
 
@@ -1285,7 +1309,7 @@ ${sp.map(s => '  - ' + s).join('\n')}`;
 T.sacred = v => {
   const out = ['## Sacred spaces',
     'Treat every sacred space in the scene (temple courts, shrines, sanctuaries, abbeys and holy sites) as a protected zone with a soft, invisible boundary.'];
-  if (hols(v).includes('hajj')) out.push('Hajj: the mataf around the Kaaba, the Kaaba itself and the Jamarat walls in Mina stay free of all figures, bots and added assets. The circling of the Tawaf is shown only as rings of light.');
+  if (hols(v).includes('hajj') && hajjRegion(v)) out.push('Hajj: the mataf around the Kaaba, the Kaaba itself and the Jamarat walls in Mina stay free of all figures, bots and added assets. The circling of the Tawaf is shown only as rings of light.');
   out.push('Other sacred spaces keep only what the scene description puts there, such as lamp-tending bots, and nothing new may be added inside them.');
   out.push('Placement guard: whenever the viewer places, drags or resizes an asset, bot or decoration (including the mini snow globe), check it against the protected zones. If it would land inside one, do not place it. Return it to its last allowed spot and show a short, polite notice, for example: "This is a sacred space, so nothing can be placed here. Try a spot along the paths outside it." The notice fades after a few seconds.');
   out.push('Assets inserted from code get the same check: the placement call returns that message instead of placing the asset.');
@@ -1319,6 +1343,7 @@ function fullPrompt(v) {
   // The full Georgia landscape lives on the snow globe floor; other builds get light Georgia touches.
   if (inc.has('georgia') && v.location === 'other') parts.push(T.other(v));
   else if (inc.has('georgia') && v.location === 'atlanta') parts.push(T.atlanta(v));
+  else if (inc.has('georgia') && v.location === 'mediterranean') parts.push(T.mediterranean(v));
   else if (inc.has('georgia') && v.location === 'georgia' && v.item.includes('snowglobe')) parts.push(T.georgia(v));
   else if (inc.has('georgia') && v.location === 'georgia') parts.push('## Location: Georgia\nAdd small Georgia touches where they fit: magnolias, peaches and Spanish moss.' + (kindOf(v) === 'scene' && v.miniGlobe ? ' The mini snow globe carries the full taste of Georgia.' : ''));
   if (inc.has('scene') && T.city(v)) parts.push(T.city(v));
@@ -1442,6 +1467,7 @@ function render() {
   if (v.location === 'georgia') show($('#o-georgia'), T.georgia(v));
   else if (v.location === 'atlanta') show($('#o-georgia'), T.atlanta(v));
   else if (v.location === 'other') show($('#o-georgia'), T.other(v));
+  else if (v.location === 'mediterranean') show($('#o-georgia'), T.mediterranean(v));
   if (v.item.includes('snowglobe')) show($('#o-globe'), T.globe(v));
   show($('#o-bots'), T.bots(v));
   if (it.kind === 'scene' && v.miniGlobe) show($('#o-mini'), T.mini(v));
