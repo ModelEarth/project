@@ -65,6 +65,8 @@ h1 em{font-style:normal}
 .modes.sm{flex-direction:column;gap:9px;padding:4px 0 10px 30px}
 .modes.sm label{font:500 14px var(--display)}
 .modes.sm input{width:16px;height:16px}
+.checks .hint{color:var(--muted);font-weight:400;font-size:14px;margin-left:10px}
+.modes.sm.row{flex-direction:row;gap:26px;padding:9px 0 6px}
 #pyField{margin:0 0 10px 30px;max-width:200px}
 #holField{gap:0}
 #holField>span{margin-bottom:7px}
@@ -584,6 +586,23 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
   <div class="grid">
     <div class="main card">
+      <div class="field" style="padding-bottom:6px"><span class="lab">Renderer</span>
+        <div class="modes sm row" role="radiogroup" aria-label="Renderer">
+          <label><input type="radio" name="renderer" value="webgpu" checked>WebGPU</label>
+          <label><input type="radio" name="renderer" value="three">Three.js with WebGPU</label>
+          <label><input type="radio" name="renderer" value="babylon">Babylon.js with WebGPU</label>
+        </div>
+        <p class="note" id="rendererNote" style="max-width:640px"></p>
+      </div>
+      <div class="field" style="padding-bottom:6px"><span class="lab">Files</span>
+        <div class="modes sm row" role="radiogroup" aria-label="Files">
+          <label><input type="radio" name="files" value="one" checked>One file (index.html)</label>
+          <label><input type="radio" name="files" value="multi">Individual files</label>
+        </div>
+        <div class="checks row" style="padding:4px 0 6px">
+          <label><input type="checkbox" name="extLibs">External support files<span class="hint">Libraries from shared cloud servers</span></label>
+        </div>
+      </div>
       <div class="filters">
         <div class="field"><span class="lab">Targets</span>
           <div class="checks row" style="padding:9px 0">
@@ -1410,7 +1429,7 @@ Weather: starts with ${v.globeWeather === 'snow' ? 'falling snow' : 'sunshine'}.
 - File: snow-globe-asset.js, an ES module that exports createSnowGlobe(device, format, options) and returns { update(dt), encode(pass, viewProj), setSnow(on), setSunshine(on), setBlur(on), dispose() }.
 - Size: no more than 1/${v.miniRatio} of the full scene (gzip). It keeps the glass, base, weather and the landscape's main silhouettes with far fewer features (impostor towns, instanced trees, fewer particles).
 - Quality: renders at ${v.miniSS}x supersampling at small scale, so it stays crisp when the viewer moves close or enters it from a host scene.
-- A host scene that adds it later inlines this file's contents, so the host stays a single index.html.`);
+- ${v.files === 'multi' ? 'A host scene that adds it later imports this module.' : "A host scene that adds it later inlines this file's contents, so the host stays a single index.html."}`);
   }
   return out.join('\n');
 };
@@ -1477,9 +1496,10 @@ Priorities (in this order when they conflict)
 3. Small bundle size
 
 Constraints
-- No engines or 3D libraries (no Three.js, Babylon, Blender, Unity or Unreal). WebGPU only.
-- Everything procedural: no texture, model or audio files. One self-contained index.html.
-- Size budget: about ${v.budget} KB gzip or less. Report minified and gzip size.
+${RENDERER[v.renderer || 'webgpu'].spec}
+${v.renderer === 'three' || v.renderer === 'babylon' ? '' : '- WebGPU is required. Do not fall back to another graphics API: if navigator.gpu or an adapter is missing, show a short friendly message instead of the scene.\n'}${filesSpec(v)}
+- Everything procedural: no texture, model or audio files.
+- Size budget: about ${v.budget} KB gzip or less${v.renderer && v.renderer !== 'webgpu' ? ' for the scene code, not counting the pinned library' : ''}. Report minified and gzip size${v.renderer && v.renderer !== 'webgpu' ? ', for the scene code and the library separately' : ''}.
 - Avoid allocations in the steady-state update and render loop. Preallocate reusable buffers, and verify allocation and GC behavior during the tour.
 - Retain the MIT license and credit Noniv/abyssal-garden in the delivered HTML, and repeat the credit in a README if one is supplied.
 
@@ -1501,6 +1521,24 @@ ${sp.map(s => '  - ' + s).join('\n')}`;
 };
 
 // Sacred spaces stay free of figures, and the scene refuses placements inside them.
+// Renderer choice for the Technical specs.
+const RENDERER = {
+  webgpu: { name: 'WebGPU', note: 'Hand-written WebGPU and WGSL with no libraries. Smallest files and full control of every pass. This is how the original Heritage Grove prompt works.',
+    spec: '- Renderer: hand-written WebGPU and WGSL. No engines or 3D libraries (no Three.js, Babylon, Blender, Unity or Unreal).' },
+  three: { name: 'Three.js with WebGPU', note: 'Three.js WebGPURenderer with TSL node materials. Faster to build and easier to extend, with ready-made post-processing. Older computers without WebGPU still see the scene through the automatic fallback. The library adds several hundred KB, so the size budget covers only the scene code.',
+    spec: "- Renderer: Three.js WebGPURenderer (import from 'three/webgpu', TSL node materials and post-processing). Pin one recent Three.js release in an import map. Let WebGPURenderer pick the backend: it uses WebGPU where the computer supports it and falls back to WebGL 2 on its own, so never request WebGPU directly. Check renderer.backend.isWebGPUBackend after init and scale down the costliest effects on the fallback. Verify the scene on both backends. No other engines." },
+  babylon: { name: 'Babylon.js with WebGPU', note: 'Babylon.js WebGPUEngine. Strong built-in lighting, shadows and post-processing pipelines. Older computers without WebGPU still see the scene through the automatic fallback. The library is large, so the size budget covers only the scene code.',
+    spec: '- Renderer: Babylon.js. Pin one recent Babylon.js release. If await BABYLON.WebGPUEngine.IsSupportedAsync is true, create a WebGPUEngine and await engine.initAsync(); otherwise fall back to the standard BABYLON.Engine (WebGL 2). Never request WebGPU on a computer that does not support it. Check engine.isWebGPU and scale down the costliest effects on the fallback. Verify the scene on both engines. No other engines.' }
+};
+// File layout and external libraries, for the Technical specs.
+function filesSpec(v) {
+  const one = v.files !== 'multi', lib = (v.renderer || 'webgpu') !== 'webgpu';
+  const out = [one ? '- Files: one self-contained index.html, with all scene code, shaders and styles inline.'
+    : '- Files: individual files. index.html loads separate ES modules and WGSL shader files from folders such as js/ and shaders/, using relative paths. Keep each file focused on one part of the scene and give files descriptive names.'];
+  if (v.extLibs) out.push('- External support files: libraries may load from shared public CDNs (for example jsDelivr or unpkg), pinned to exact versions. Make no other network requests.');
+  else out.push('- No external support files: the build makes no network requests.' + (lib ? (one ? ' Inline the pinned library in index.html.' : ' Keep a local copy of the pinned library in a lib/ folder.') : ''));
+  return out.join('\n');
+}
 // Sacred spaces guidance only when Pilgrimage to Mecca is checked (Winter Holidays theme).
 const sacredOn = v => v.theme.includes('holidays') && v.holiday.includes('hajj');
 T.sacred = v => {
@@ -1520,12 +1558,12 @@ T.deliver = v => {
   if (v.mockups) out.push('1. mockups.html with the small mockups, plus their PNG previews and mockups/mockups.json' + (v.mockStop ? ', then wait for my pick.' : '.'));
   const n = v.mockups ? 2 : 1;
   if (v.item.includes('snowglobe')) {
-    out.push(`${n}. index.html, the full Snow Globe World scene.`);
+    out.push(`${n}. index.html${v.files === 'multi' ? ' and its files' : ''}, the full Snow Globe World scene.`);
     if (v.miniBuild) out.push(`${n + 1}. snow-globe-asset.js, the snow-globe asset that other scenes can add later, generated after the full scene (no more than 1/${v.miniRatio} of its size), plus asset-demo.html that places it in a simple room.`);
   } else if (it.kind === 'asset') {
     out.push(`${n}. ${v.folder}.js, the insertable asset module, plus index.html that shows it in a simple room with a free camera.`);
   } else {
-    out.push(`${n}. index.html, the whole ${it.name} scene.`);
+    out.push(`${n}. index.html${v.files === 'multi' ? ' and its files' : ''}, the whole ${it.name} scene.`);
   }
   out.push(`- Report minified and gzip size, the performance report, the critic's final review and ${v.spPoses ? v.poses : 6} screenshots.`);
   return out.join('\n');
@@ -1685,6 +1723,7 @@ function render() {
   if (v.item.includes('snowglobe')) show($('#o-globe'), T.globe(v));
   show($('#o-bots'), T.bots(v));
   show($('#o-mockups'), T.mockups(v));
+  $('#rendererNote').textContent = RENDERER[v.renderer || 'webgpu'].note;
   show($('#o-tech'), T.tech(v) + (sacredOn(v) ? '\n\n' + T.sacred(v) : ''));
   show($('#o-cli'), cliText(v), true);
   if (!edited) $('#full').value = fullPrompt(v);
