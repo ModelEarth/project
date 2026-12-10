@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DreamStudio</title>
+<meta name="description" content="Design interface for procedural WebGPU scenes and insertable assets. Generates build prompts for Claude Code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&family=Geist+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Page style after ArtCraft (hairlines, mono labels, flat near-black). Form controls after the Motion page (pill segments, outline pills, periwinkle accent). */
+:root{
+  --bg:#121316;--text:#f2f1ee;--muted:rgba(242,241,238,.62);--dim:rgba(242,241,238,.42);
+  --line:rgba(242,241,238,.12);--line2:rgba(242,241,238,.22);
+  --track:rgba(242,241,238,.07);--track2:rgba(242,241,238,.11);
+  --accent:#8098ff;--on:rgba(128,152,255,.26);--onText:#e3e8ff;--ok:#5fd6a0;--bad:#ff6b7a;
+  --pill:999px;
+  --sans:"Inter","Inter Fallback",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --display:"Familjen Grotesk","Inter",ui-sans-serif,system-ui,sans-serif;
+  --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+h1,h2,h3{margin:0}
+.wrap{max-width:1440px;margin:0 auto;padding:0 28px 80px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.app.narrow{max-width:420px;margin:0 auto;border-left:1px dashed var(--line2);border-right:1px dashed var(--line2);padding:0 12px}
+
+/* Top bar */
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.topin{max-width:1440px;margin:0 auto;padding:10px 28px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.logo{width:26px;height:26px;border-radius:50%;border:2px solid var(--text);position:relative}
+.logo:after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--accent)}
+.brand b{font:700 17px var(--display);letter-spacing:-.01em}
+.brand small{display:block;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);line-height:1.3}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+nav.chips{display:flex;gap:2px;overflow-x:auto;padding:8px 28px;max-width:1440px;margin:0 auto;scrollbar-width:none;border-top:1px solid var(--line)}
+nav.chips::-webkit-scrollbar{display:none}
+.chip{display:inline-flex;white-space:nowrap;padding:5px 12px;border-radius:var(--pill);color:var(--muted);text-decoration:none;font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.chip:hover{color:var(--text)}
+.chip.on{background:var(--on);color:var(--onText)}
+
+/* Buttons: half-circle ends */
+.btn{appearance:none;border:1.5px solid var(--line2);background:transparent;color:var(--text);padding:9px 18px;border-radius:var(--pill);font:600 14px var(--display);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;transition:border-color .15s,background .15s}
+.btn:hover{border-color:rgba(242,241,238,.5)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#93a7ff;border-color:#93a7ff}
+.btn.ghost{border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--text)}
+.btn.sm{padding:5px 13px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* Hero */
+.hero{padding:40px 0 30px;border-bottom:1px solid var(--line)}
+.hero h1{font:700 clamp(36px,5.2vw,66px)/.98 var(--display);letter-spacing:-.045em}
+.herorow{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;flex-wrap:wrap}
+.modes{display:flex;gap:26px;flex-wrap:wrap;padding-right:20px}
+.modes label{display:flex;align-items:center;gap:10px;font:600 18px var(--display);cursor:pointer;white-space:nowrap}
+.modes input{appearance:none;-webkit-appearance:none;flex:none;width:18px;height:18px;margin:0;border-radius:50%;border:1.5px solid var(--text);display:grid;place-items:center;cursor:pointer}
+.modes input:checked::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--text)}
+.modes input:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.hero h1 span{color:var(--accent)}
+.hero p{color:var(--muted);max-width:760px;margin:18px 0 0;font-size:17px}
+
+/* Section pairs: left text 2/3 + right config 1/3, tabs when the parent is narrow */
+.pair{container-type:inline-size;padding:28px 0 36px;border-bottom:1px solid var(--line);scroll-margin-top:110px}
+.phead{display:flex;align-items:baseline;gap:14px;margin:0 0 22px;flex-wrap:wrap}
+.phead .num{font:500 11px var(--mono);letter-spacing:.14em;color:var(--dim)}
+.phead .num:after{content:" /"}
+.phead h2{font:700 30px/1.1 var(--display);letter-spacing:-.025em}
+.phead .tag{margin-left:auto;font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.tabs{display:none;gap:2px;padding:4px;border-radius:var(--pill);background:var(--track);width:max-content;margin-bottom:18px}
+.tabs button{appearance:none;border:0;background:transparent;color:var(--text);font:600 15px var(--display);padding:7px 18px;border-radius:var(--pill);cursor:pointer}
+.tabs button.on{background:var(--on);color:var(--onText)}
+.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}
+.main{padding-right:32px}
+.side{padding-left:28px;border-left:1px solid var(--line);position:sticky;top:110px;align-self:start}
+.side h3,.main h3{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:0 0 14px}
+@container (max-width:760px){
+  .grid{grid-template-columns:1fr}
+  .tabs{display:flex}
+  .main{padding-right:0}
+  .side{padding-left:0;border-left:0;position:static}
+  .pair[data-view=main] .side{display:none}
+  .pair[data-view=side] .main{display:none}
+}
+
+/* Filters in the 2/3 text side */
+.filters{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-end;margin-bottom:20px}
+.field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.field>span,.lab{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.field.grow{flex:1 1 220px}
+select,input[type=text],input[type=number],input[type=url]{appearance:none;background:var(--track);color:var(--text);border:0;border-radius:var(--pill);padding:10px 18px;font:600 15px var(--display);outline:none;width:100%}
+select{padding-right:40px;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 22px) 55%,calc(100% - 17px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+select:hover,input[type=text]:hover,input[type=number]:hover,input[type=url]:hover{background-color:var(--track2)}
+select:focus,input:focus{box-shadow:0 0 0 2px var(--accent)}
+optgroup{background:#1b1c20;color:var(--muted)}option{background:#1b1c20;color:var(--text)}
+
+/* Segmented pills (Motion-style): the selected option is a light pill, no dots */
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:4px;border-radius:26px;background:var(--track)}
+.seg label{display:inline-flex;align-items:center;padding:7px 16px;border-radius:var(--pill);cursor:pointer;font:600 15px var(--display);color:var(--text);user-select:none;transition:background .15s,color .15s}
+.seg label:hover{background:var(--track2)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--on);color:var(--onText)}
+.seg label:has(input:focus-visible){box-shadow:0 0 0 2px var(--accent)}
+.checks{display:flex;flex-direction:column}
+.checks label{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font:600 15px var(--display);cursor:pointer}
+.checks label:first-child{border-top:0;padding-top:0}
+.checks.hol{padding-top:6px}
+.checks.hol label{border-top:0;padding:5px 0}
+.checks label.gap{margin-top:18px}
+.checks input{appearance:none;-webkit-appearance:none;flex:none;width:18px;height:18px;margin:0;border-radius:5px;border:1.5px solid var(--line2);background:transparent;cursor:pointer;display:grid;place-items:center}
+.checks input:checked{background:var(--accent);border-color:var(--accent)}
+.checks input:checked::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.checks input:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+
+/* Toggle rows, separated by hairlines */
+.rows{display:flex;flex-direction:column}
+.rows>*{padding:12px 0;border-top:1px solid var(--line)}
+.rows>*:first-child{border-top:0;padding-top:0}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;font:600 15px var(--display)}
+.tog small{display:block;color:var(--dim);font:400 12.5px var(--sans);margin-top:2px}
+.sw{position:relative;flex:none;width:40px;height:22px}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw i{position:absolute;inset:0;border-radius:var(--pill);background:var(--track2);transition:.2s;cursor:pointer}
+.sw i:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:.2s}
+.sw input:checked+i{background:var(--accent)}
+.sw input:checked+i:after{transform:translateX(18px);background:#fff}
+.sw input:focus-visible+i{box-shadow:0 0 0 2px var(--on)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:var(--pill);background:var(--track2)}
+input[type=range]::-moz-range-track{height:6px;border-radius:var(--pill);background:var(--track2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;background:var(--accent);border:0}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--accent);border:0}
+.rangeval{font:600 12px var(--mono);color:var(--text);letter-spacing:0;text-transform:none}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,210px));gap:18px;margin:4px 0 6px}
+.tile{border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:14px;color:var(--text);font:700 21px/1.15 var(--display);letter-spacing:-.01em;padding:8px;text-align:center}
+.sq{display:grid;place-items:center;width:84px;height:84px;border-radius:24px;color:#fff;transition:transform .15s,box-shadow .15s}
+.sq svg{width:52px;height:52px}
+.tile:hover .sq{transform:translateY(-3px);box-shadow:0 12px 28px rgba(0,0,0,.4)}
+.tile:focus-visible{outline:2px solid var(--text);outline-offset:3px}
+.t-holidays{background:linear-gradient(150deg,#7d93ff,#4157d0)}
+.t-ancient{background:linear-gradient(150deg,#eaa463,#b8562f)}
+.t-gardens{background:linear-gradient(150deg,#74d39c,#2b8a5e)}
+.themebar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin:0 0 24px}
+.checks.row{flex-direction:row;flex-wrap:wrap;gap:10px 26px}
+.checks.row label{border:0;padding:0}
+.tn{display:flex;flex-direction:column;line-height:1.15}
+.tn b{font:700 20px var(--display);letter-spacing:-.015em;display:flex;align-items:center;gap:10px}
+.checks.row input{border:1.5px solid var(--text)}
+.checks.row input:checked{background:transparent;border:1.5px solid var(--text)}
+.checks.row input:checked::after{border-color:var(--text)}
+.tn small{font:400 13px var(--sans);color:var(--muted);margin-top:4px}
+.tile small{display:none} /* the second line appears with the checkbox menu */
+.mini{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;flex:none;color:#fff}
+.mini svg{width:26px;height:26px}
+.ttl{width:100%;margin-left:0;margin-top:8px;padding-top:16px;border-top:1px solid var(--line);font:700 38px/1.1 var(--display);letter-spacing:-.025em;color:var(--accent)}
+@container (max-width:760px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.tile{font-size:15px;gap:10px}.ttl{margin-left:0;width:100%}}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.duo>.field{min-width:0}
+.note{margin:0;font-size:13.5px;color:var(--muted)}
+.note b{color:var(--text)}
+.okdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dim);margin-right:8px}
+.okdot.ok{background:var(--ok)}.okdot.bad{background:var(--bad)}
+hr.sep{display:none}
+.rows>h3{padding-top:22px}
+
+/* Output text: one line per row, separated by hairlines, no panel background */
+.out{position:relative;border-top:1px solid var(--line2)}
+.out .copy{position:absolute;top:8px;right:0;background:var(--bg)}
+.lines .ln:first-child{padding-right:84px}
+.lines{max-height:640px;overflow:auto}
+.ln{padding:11px 0;border-bottom:1px solid var(--line);color:rgba(242,241,238,.86);font-size:15.5px;line-height:1.6}
+.ln.h{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);padding-top:22px}
+.ln.h1{font:700 22px var(--display);letter-spacing:-.02em;color:var(--text);text-transform:none;padding-top:14px}
+.ln.sub{padding-left:22px;color:var(--muted)}
+.ln.code{font:13px/1.6 var(--mono);white-space:pre-wrap}
+.ln.c{color:var(--dim)}
+.ln.chg{color:var(--accent);box-shadow:inset 3px 0 0 var(--accent);padding-left:14px}
+#o-default{border-top:1px solid var(--line2);max-height:720px}
+select.small{width:auto;padding:5px 34px 5px 14px;font-size:13px;background-position:calc(100% - 19px) 55%,calc(100% - 14px) 55%}
+.viewsw{display:inline-flex;gap:2px;padding:4px;border-radius:var(--pill);background:var(--track)}
+.viewsw button{appearance:none;border:0;background:transparent;color:var(--text);font:600 15px var(--display);padding:7px 18px;border-radius:var(--pill);cursor:pointer}
+.viewsw button.on{background:var(--on);color:var(--onText)}
+textarea.full{width:100%;min-height:560px;resize:vertical;background:transparent;color:var(--text);border:0;border-top:1px solid var(--line2);border-bottom:1px solid var(--line);padding:16px 0;font:13.5px/1.65 var(--mono);outline:none}
+textarea.full:focus{border-top-color:var(--accent)}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px}
+.stat{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.stat b{color:var(--text)}
+.log{font:12.5px/1.55 var(--mono);border-top:1px solid var(--line2);border-bottom:1px solid var(--line);padding:14px 0;min-height:120px;max-height:320px;overflow:auto;white-space:pre-wrap;color:var(--muted)}
+
+/* Brief: a row of figures divided by hairlines */
+.brief{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);margin-bottom:26px}
+.bc.wide{grid-column:span 2}
+.bc.wide b{font-size:22px}
+@container (max-width:560px){.brief{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bc{padding:12px 16px 14px 0;border-bottom:1px solid var(--line)}
+.bc span{display:block;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+.bc b{font:700 18px/1.2 var(--display);letter-spacing:-.01em}
+.kind{display:inline-block;margin-left:8px;font:500 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent);vertical-align:middle}
+footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding-top:28px;text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:#2a2f4a;color:var(--onText);padding:9px 18px;border-radius:var(--pill);font:600 14px var(--display);transition:.25s;z-index:50;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media (max-width:640px){.wrap{padding-left:16px;padding-right:16px;border:0}.topin,nav.chips{padding-left:16px;padding-right:16px}.brand small{display:none}.hide-sm{display:none}.hero{padding-top:32px}.phead h2{font-size:24px}.phead .tag{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <div class="brand"><div class="logo"></div><div><b>Scene &amp; Asset Builder</b><small>Procedural WebGPU worlds · prompt studio</small></div></div>
+    <div class="actions">
+      <button class="btn primary" id="copyAll" type="button">Copy prompt</button>
+      <button class="btn" id="dlPrompt" type="button">prompt.md</button>
+      <button class="btn hide-sm" id="dlConfig" type="button">config.json</button>
+      <label class="btn hide-sm">Import<input type="file" id="importCfg" accept="application/json,.json" hidden></label>
+      <button class="btn ghost hide-sm" id="narrowBtn" type="button" title="Preview this page inside a narrow parent">Narrow preview</button>
+      <button class="btn ghost" id="resetBtn" type="button">Reset</button>
+    </div>
+  </div>
+  <nav class="chips" id="nav"></nav>
+</header>
+
+<div class="wrap">
+<div class="app" id="app">
+<form id="f" autocomplete="off" onsubmit="return false">
+
+<section class="hero">
+  <div class="herorow"><h1>Dream<span>Studio</span></h1><div class="modes" role="radiogroup" aria-label="What to make"><label><input type="radio" name="mode" value="scene" checked>Build Scene</label><label><input type="radio" name="mode" value="asset">Add Asset</label></div></div>
+  <p>Pick one or more themes, choose a scene or asset, tune the settings, and the text panels on the left update as you go. The shared technical spec lives in its own section and applies to every build. Copy or download the finished prompt, or send it to Claude Code on this computer.</p>
+</section>
+
+<!-- 1. GENERATE -->
+<section class="pair" id="s-generate" data-title="Themes" data-view="main">
+  <div class="phead"><span class="num">01</span><h2 id="themesH">Themes</h2><span class="tag">Pick one or more</span></div>
+  <div class="tiles" id="tiles"><button type="button" class="tile" data-theme="ancient"><i class="sq t-ancient"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15L24 5l19 10z"/><path d="M8 15h32M8 40h32M5 44h38"/><path d="M12 19v17M20 19v17M28 19v17M36 19v17"/></svg></i><span>Ancient Worlds<small>Ancient Mediterranean, Global Trade</small></span></button><button type="button" class="tile" data-theme="gardens"><i class="sq t-gardens"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 44V22"/><path d="M24 26c0-9 6-15 16-15 0 9-6 15-16 15z"/><path d="M24 22c0-7-5-12-13-12 0 7 5 12 13 12z"/><path d="M14 44h20"/></svg></i><span>Gardens<small>Caretaker bots and garden planning</small></span></button><button type="button" class="tile" data-theme="holidays"><i class="sq t-holidays"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/><path d="M19 7l5 5 5-5M19 41l5-5 5 5M7.5 21.5l6.8-1.8-1.8-6.8M40.5 26.5l-6.8 1.8 1.8 6.8M7.5 26.5l6.8 1.8-1.8 6.8M40.5 21.5l-6.8-1.8 1.8-6.8"/></svg></i><span>Winter Holidays<small>Xmas, Hanukkah, Kwanzaa and Eid</small></span></button></div>
+  <div class="themebar" id="themeMenu" hidden>
+    <div class="checks row"><label><i class="mini t-ancient"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15L24 5l19 10z"/><path d="M8 15h32M8 40h32M5 44h38"/><path d="M12 19v17M20 19v17M28 19v17M36 19v17"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="ancient">Ancient Worlds</b><small>Ancient Mediterranean, Global Trade</small></span></label><label><i class="mini t-gardens"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 44V22"/><path d="M24 26c0-9 6-15 16-15 0 9-6 15-16 15z"/><path d="M24 22c0-7-5-12-13-12 0 7 5 12 13 12z"/><path d="M14 44h20"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="gardens">Gardens</b><small>Caretaker bots and garden planning</small></span></label><label><i class="mini t-holidays"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/><path d="M19 7l5 5 5-5M19 41l5-5 5 5M7.5 21.5l6.8-1.8-1.8-6.8M40.5 26.5l-6.8 1.8 1.8 6.8M7.5 26.5l6.8 1.8-1.8 6.8M40.5 21.5l-6.8-1.8 1.8-6.8"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="holidays">Winter Holidays</b><small>Xmas, Hanukkah, Kwanzaa and Eid</small></span></label></div>
+    <h3 class="ttl" id="themeTitle"></h3>
+  </div>
+  <div id="genBody">
+  <div class="tabs"><button type="button" data-tab="main" class="on">Brief</button><button type="button" data-tab="side">Config</button></div>
+  <div class="grid">
+    <div class="main card">
+      <div class="filters">
+        <label class="field grow"><span>Choose location</span>
+          <select name="location"><option value="georgia" selected>Georgia</option><option value="atlanta">Atlanta</option><option value="other">Other</option><option value="none">No specific location</option></select>
+        </label>
+        <label class="field grow" id="locNameField" hidden><span>Location name</span><input type="text" name="locName" placeholder="e.g. Kyoto, Japan" maxlength="80"></label>
+      </div>
+      <div class="filters">
+        <label class="field grow"><span>Choose a scene or asset to generate</span>
+          <select name="item" id="itemSel">
+            <optgroup label="Assets (insertable into other scenes)">
+              <option value="snowglobe" selected>Georgia Snow Globe World</option>
+              <option value="tree">Decorated Christmas Tree with Presents</option>
+              <option value="kwanzaa">Kwanzaa Family Gathering</option>
+            </optgroup>
+            <optgroup label="Whole scenes">
+              <option value="hanukkah">Ancient Hanukkah World</option>
+              <option value="snowball">Snowball Fight Land</option>
+              <option value="reflective">World Citizen Reflective</option>
+              <option value="garden">Garden Planning</option>
+            </optgroup>
+          </select>
+        </label>
+        <p class="note" id="modeNote" hidden style="width:100%"></p>
+      </div>
+      <div class="filters">
+        <div class="field"><span class="lab">Light</span>
+          <div class="seg">
+            <label><input type="checkbox" name="light" value="night" checked>Night scene</label>
+            <label><input type="checkbox" name="light" value="day">Day scene</label>
+          </div>
+        </div>
+        <div class="field"><span class="lab">Seasons</span>
+          <div class="seg">
+            <label><input type="checkbox" name="season" value="spring">Spring</label>
+            <label><input type="checkbox" name="season" value="summer">Summer</label>
+            <label><input type="checkbox" name="season" value="autumn">Autumn</label>
+            <label><input type="checkbox" name="season" value="winter" checked>Winter</label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <aside class="side card">
+      <div class="rows">
+        <div class="field" id="holField"><span>Holiday Celebrations</span>
+          <div class="checks hol">
+            <label><input type="checkbox" name="holiday" value="carol">A Christmas Carol (Victorian)</label>
+            <label><input type="checkbox" name="holiday" value="hanukkah">Hanukkah lights</label>
+            <label><input type="checkbox" name="holiday" value="kwanzaa">Kwanzaa harvest</label>
+            <label><input type="checkbox" name="holiday" value="eid">Ramadan and Eid lanterns</label>
+            <label class="gap"><input type="checkbox" name="holidayAll" id="holidayAll">As a festival of lights</label>
+          </div>
+        </div>
+        <label class="tog"><span>Start with small mockups<small>Default for the snow globe and other assets</small></span><span class="sw"><input type="checkbox" name="mockups" id="mockupsChk" checked><i></i></span></label>
+        <label class="tog" id="miniRow"><span>Place the mini snow globe<small>A small globe inside this scene</small></span><span class="sw"><input type="checkbox" name="miniGlobe" checked><i></i></span></label>
+        <label class="field" id="miniWhere"><span>Mini globe placement</span>
+          <select name="miniPlace"><option value="hero">Hero pedestal near the first viewpoint</option><option value="window">Window sill or mantel</option><option value="table">Table centerpiece</option><option value="hidden">Hidden easter egg</option></select>
+        </label>
+        <label class="field"><span>Project / output folder name</span><input type="text" name="folder" value="georgia-snow-globe" maxlength="60"></label>
+      </div>
+    </aside>
+  </div>
+  </div>
+</section>
+
+<!-- 2. SCENE / ASSET SPEC -->
+<section class="pair" id="s-scene" data-title="Scene spec" data-view="main">
+  <div class="phead"><span class="num">02</span><h2 id="sceneTitle">Scene spec</h2><span class="tag" id="sceneKind">Asset</span></div>
+  <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
+  <div class="grid">
+    <div class="main card">
+      <div class="filters">
+        <label class="field grow"><span>Detail level</span>
+          <select name="detail"><option value="hero">Hero (full detail)</option><option value="balanced" selected>Balanced</option><option value="lean">Lean (fastest build)</option></select>
+        </label>
+        <label class="field grow"><span>Art direction</span>
+          <select name="art"><option value="scene" selected>Scene default</option><option value="dust">Dusty low sun (original Heritage Grove look)</option><option value="storybook">Storybook pastel</option><option value="cinematic">Cinematic high contrast</option></select>
+        </label>
+      </div>
+      <div class="out"><button class="btn sm copy" type="button" data-copy="o-scene">Copy</button><div class="lines" id="o-scene"></div></div>
+    </div>
+    <aside class="side card">
+      <h3>Scene attributes</h3>
+      <div class="rows" data-item="snowglobe">
+        <p class="note">Settings for the globe itself are in <b>Snow globe</b> and the landscape is in <b>Location</b>.</p>
+      </div>
+      <div class="rows" data-item="tree">
+        <label class="field"><span>Tree height (m)</span><input type="number" name="treeHeight" value="2.4" min="0.5" max="12" step="0.1"></label>
+        <label class="field"><span>Ornament style</span><select name="treeStyle"><option value="victorian">Victorian blown glass</option><option value="southern">Southern magnolia, pinecone and peach</option><option value="brass">Bot-made brass and copper</option></select></label>
+        <label class="field"><span>Unwrap stages</span><select name="unwrap"><option value="all" selected>All stages shown</option><option value="early">Mostly still wrapped</option><option value="late">Mostly opened</option></select></label>
+        <label class="field"><span>Tree lights</span><select name="treeLights"><option value="warm">Warm white</option><option value="multi">Multicolor</option><option value="candle">Candle style</option></select></label>
+        <label class="tog"><span>Penguin helper bots</span><span class="sw"><input type="checkbox" name="treeBots" checked><i></i></span></label>
+      </div>
+      <div class="rows" data-item="kwanzaa">
+        <label class="field"><span>Day of Kwanzaa (candles lit) <span class="rangeval" data-for="kwDay"></span></span><input type="range" name="kwDay" min="1" max="7" value="7"></label>
+        <label class="field"><span>Setting</span><select name="kwSetting"><option value="home">Home living room</option><option value="hall">Community hall</option><option value="porch">Screened porch, string lights</option></select></label>
+        <label class="tog"><span>Karamu feast table</span><span class="sw"><input type="checkbox" name="kwFeast" checked><i></i></span></label>
+      </div>
+      <div class="rows" data-item="hanukkah">
+        <label class="field"><span>Night of Hanukkah <span class="rangeval" data-for="hkNight"></span></span><input type="range" name="hkNight" min="1" max="8" value="8"></label>
+        <label class="tog"><span>Night selector in scene<small>Let the viewer step through nights 1 to 8</small></span><span class="sw"><input type="checkbox" name="hkSelector" checked><i></i></span></label>
+        <label class="tog"><span>Olive oil press district</span><span class="sw"><input type="checkbox" name="hkPress" checked><i></i></span></label>
+      </div>
+      <div class="rows" data-item="snowball">
+        <label class="field"><span>Snow forts <span class="rangeval" data-for="forts"></span></span><input type="range" name="forts" min="2" max="8" value="4"></label>
+        <label class="field"><span>Play energy</span><select name="energy"><option value="gentle">Gentle and cozy</option><option value="lively" selected>Lively</option><option value="festival">Festival of flurries</option></select></label>
+        <label class="tog"><span>Sledding hill</span><span class="sw"><input type="checkbox" name="sled" checked><i></i></span></label>
+      </div>
+      <div class="rows" data-item="reflective">
+        <label class="field"><span>Destinations in network <span class="rangeval" data-for="nodes"></span></span><input type="range" name="nodes" min="6" max="14" value="10"></label>
+        <label class="field"><span>Signal mode</span><select name="signal"><option value="both" selected>Sun mirrors by day, beacon fires by night</option><option value="mirror">Sun mirrors only</option><option value="beacon">Beacon fires only</option></select></label>
+        <label class="tog"><span>Route map overlay<small>Toggle a glowing line map with a key</small></span><span class="sw"><input type="checkbox" name="routeMap" checked><i></i></span></label>
+      </div>
+      <div class="rows" data-item="garden">
+        <label class="field"><span>Neighborhood style</span><select name="hood"><option value="brick" selected>Brick rowhouses and corner stores</option><option value="shotgun">Shotgun houses and front porches</option><option value="mill">Converted mill lofts and warehouses</option><option value="mix">Mix of all three</option></select></label>
+        <label class="tog"><span>Air-to-water towers and stream</span><span class="sw"><input type="checkbox" name="gWater" checked><i></i></span></label>
+        <label class="tog"><span>Underground maintenance bay</span><span class="sw"><input type="checkbox" name="gBay" checked><i></i></span></label>
+        <label class="tog"><span>Resize handles on objects</span><span class="sw"><input type="checkbox" name="gHandles" checked><i></i></span></label>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- 3. LOCATION: GEORGIA (shown when Georgia is selected) -->
+<section class="pair" id="s-georgia" data-title="Location" data-view="main">
+  <div class="phead"><span class="num">03</span><h2 id="locH">Location: Georgia</h2><span class="tag">Shown when a location is selected</span></div>
+  <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
+  <div class="grid">
+    <div class="main card">
+      <div class="filters geo-only">
+        <label class="field grow"><span>Region layout</span>
+          <select name="gaLayout"><option value="geo" selected>True to the map (coast southeast, mountains north)</option><option value="ring">Ring around a center</option><option value="spiral">Spiral path from coast to summit</option></select>
+        </label>
+        <div class="field"><span class="lab">Regions</span>
+          <div class="seg">
+            <label><input type="checkbox" name="ga" value="savannah" checked>Savannah coast</label>
+            <label><input type="checkbox" name="ga" value="macon" checked>Macon music</label>
+            <label><input type="checkbox" name="ga" value="atlanta" checked>Atlanta nights</label>
+            <label><input type="checkbox" name="ga" value="mountains" checked>Georgia Mountains</label>
+          </div>
+        </div>
+      </div>
+      <div class="out"><button class="btn sm copy" type="button" data-copy="o-georgia">Copy</button><div class="lines" id="o-georgia"></div></div>
+    </div>
+    <aside class="side card">
+      <div class="atl-only">
+        <h3>Atlanta features</h3>
+        <div class="checks">
+          <label><input type="checkbox" name="atl" value="bridge" checked>5th Street green bridge</label>
+          <label><input type="checkbox" name="atl" value="gt" checked>Georgia Tech campus</label>
+          <label><input type="checkbox" name="atl" value="skyline" checked>Midtown skyline</label>
+          <label><input type="checkbox" name="atl" value="traffic" checked>Highway light trails</label>
+        </div>
+      </div>
+      <div class="geo-only">
+      <h3>More destinations</h3>
+      <div class="seg" style="margin-bottom:14px">
+        <label><input type="checkbox" name="gaX" value="driftwood">Driftwood Beach</label>
+        <label><input type="checkbox" name="gaX" value="okefenokee">Okefenokee Swamp</label>
+        <label><input type="checkbox" name="gaX" value="peach">Peach orchards</label>
+        <label><input type="checkbox" name="gaX" value="canyon">Providence Canyon</label>
+        <label><input type="checkbox" name="gaX" value="amicalola" checked>Amicalola Falls</label>
+        <label><input type="checkbox" name="gaX" value="tybee">Tybee lighthouse</label>
+      </div>
+      <div class="rows">
+        <label class="field"><span>Local wildlife bots</span><select name="gaFauna"><option value="yes" selected>Brown thrasher, bobwhite, gopher tortoise and right whale bots</option><option value="no">None</option></select></label>
+        <label class="tog"><span>Live music sound bed<small>Procedural blues and Southern rock riffs near Macon</small></span><span class="sw"><input type="checkbox" name="gaMusic" checked><i></i></span></label>
+      </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- 4. SNOW GLOBE (shown when snow globe is selected) -->
+<section class="pair" id="s-globe" data-title="Snow globe" data-view="main">
+  <div class="phead"><span class="num">04</span><h2>Snow globe</h2><span class="tag">Shown when the snow globe is selected</span></div>
+  <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
+  <div class="grid">
+    <div class="main card">
+      <div class="filters">
+        <label class="field grow"><span>Starting weather inside</span>
+          <select name="globeWeather"><option value="snow" selected>Falling snow</option><option value="sun">Sunshine</option></select>
+        </label>
+        <label class="field grow"><span>Entry transition</span>
+          <select name="globeEntry"><option value="ripple" selected>Refraction ripple through the glass</option><option value="dolly">Smooth dolly and scale</option><option value="frost">Frost wipe</option></select>
+        </label>
+      </div>
+      <div class="out"><button class="btn sm copy" type="button" data-copy="o-globe">Copy</button><div class="lines" id="o-globe"></div></div>
+    </div>
+    <aside class="side card">
+      <h3>Globe attributes</h3>
+      <div class="rows">
+        <label class="tog"><span>Snow can be turned off<small>Swap to sunshine filling the dome</small></span><span class="sw"><input type="checkbox" name="snowToggle" checked><i></i></span></label>
+        <label class="tog"><span>Dreamy blur effect<small>Optional depth-of-field bokeh on the flakes</small></span><span class="sw"><input type="checkbox" name="blur" checked><i></i></span></label>
+        <div class="duo"><label class="field"><span>Snow density <span class="rangeval" data-for="snowDensity"></span></span><input type="range" name="snowDensity" min="10" max="100" value="55" step="5"></label>
+        <label class="field"><span>Blur strength <span class="rangeval" data-for="blurAmt"></span></span><input type="range" name="blurAmt" min="0" max="100" value="40" step="5"></label></div>
+        <label class="field"><span>Base style</span><select name="globeBase"><option value="walnut" selected>Turned walnut with a brass band</option><option value="marble">Georgia white marble</option><option value="pine">Hand-carved Georgia pine</option></select></label>
+        <hr class="sep">
+        <label class="tog"><span>Generate the mini globe<small>Separate file, made after the full scene</small></span><span class="sw"><input type="checkbox" name="miniBuild" checked><i></i></span></label>
+        <div class="duo"><label class="field"><span>Mini size limit <span class="rangeval" data-for="miniRatio"></span></span><input type="range" name="miniRatio" min="3" max="10" value="10"></label>
+        <label class="field"><span>Mini supersampling <span class="rangeval" data-for="miniSS"></span></span><input type="range" name="miniSS" min="1" max="4" value="2"></label></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- 4b. MINI SNOW GLOBE (shown when the mini globe is placed in a whole scene) -->
+<section class="pair" id="s-mini" data-title="Mini globe" data-view="main">
+  <div class="phead"><span class="num">04</span><h2>Mini snow globe</h2><span class="tag">Shown when the mini globe is placed</span></div>
+  <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
+  <div class="grid">
+    <div class="main card">
+      <div class="filters">
+        <label class="field grow"><span>Reveal</span>
+          <select name="miniReveal"><option value="glow" selected>Glows and swirls as the viewer approaches</option><option value="sparkle">Sparkle and chime when found</option><option value="spotlight">Spotlight at the first viewpoint</option></select>
+        </label>
+      </div>
+      <div class="out"><button class="btn sm copy" type="button" data-copy="o-mini">Copy</button><div class="lines" id="o-mini"></div></div>
+    </div>
+    <aside class="side card">
+      <h3>Mini globe attributes</h3>
+      <div class="rows">
+        <label class="field"><span>Height in the scene (cm) <span class="rangeval" data-for="miniCm"></span></span><input type="range" name="miniCm" min="10" max="60" step="5" value="25"></label>
+        <label class="tog"><span>Snow falling inside<small>Off fills it with sunshine</small></span><span class="sw"><input type="checkbox" name="miniSnow" checked><i></i></span></label>
+        <label class="tog"><span>Viewer can enter it<small>Fly through the glass into the tiny world</small></span><span class="sw"><input type="checkbox" name="miniEnter" checked><i></i></span></label>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- 5. BOTS -->
+<section class="pair" id="s-bots" data-title="Bots" data-view="main">
+  <div class="phead"><span class="num">05</span><h2>Animal-Bot Caretakers</h2><span class="tag">No human figures</span></div>
+  <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
+  <div class="grid">
+    <div class="main card">
+      <div class="filters">
+        <div class="field"><span class="lab">Bot families</span>
+          <div class="seg">
+            <label><input type="checkbox" name="bots" value="caretakers" checked>Animal caretakers</label>
+            <label><input type="checkbox" name="bots" value="christmas">Christmas</label>
+            <label><input type="checkbox" name="bots" value="hanukkah">Hanukkah</label>
+            <label><input type="checkbox" name="bots" value="kwanzaa">Kwanzaa</label>
+            <label><input type="checkbox" name="bots" value="eid">Ramadan and Eid</label>
+          </div>
+        </div>
+      </div>
+      <div class="out"><button class="btn sm copy" type="button" data-copy="o-bots">Copy</button><div class="lines" id="o-bots"></div></div>
+    </div>
+    <aside class="side card">
+      <h3>Bot attributes</h3>
+      <div class="rows">
+        <label class="tog"><span>Add the scene's own bots<small>Also includes the families this scene needs</small></span><span class="sw"><input type="checkbox" name="botsAuto" checked><i></i></span></label>
+        <label class="field"><span>Finish</span><select name="finish"><option value="ceramic" selected>Cream ceramic, brushed brass, natural wood</option><option value="glass">Frosted glass and silver</option><option value="tin">Painted tin toy</option><option value="copper">Copper with verdigris</option></select></label>
+        <div class="duo"><label class="field"><span>Bot scale <span class="rangeval" data-for="botScale"></span></span><input type="range" name="botScale" min="50" max="200" value="100" step="10"></label>
+        <label class="field"><span>Bots active at once <span class="rangeval" data-for="botCount"></span></span><input type="range" name="botCount" min="2" max="40" value="12"></label></div>
+        <label class="tog"><span>Status rings<small>Green when active, amber when charging</small></span><span class="sw"><input type="checkbox" name="rings" checked><i></i></span></label>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- 6. MOCKUPS -->
+<section class="pair" id="s-mockups" data-title="Mockups" data-view="main">
+  <div class="phead"><span class="num">06</span><h2>Mockups first</h2><span class="tag">Optional</span></div>
+  <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
+  <div class="grid">
+    <div class="main card">
+      <div class="filters">
+        <label class="field grow"><span>Mockups explore</span>
+          <select name="mockFocus"><option value="layout" selected>General layout</option><option value="light">Lighting and mood</option><option value="camera">Camera paths</option></select>
+        </label>
+      </div>
+      <div class="out"><button class="btn sm copy" type="button" data-copy="o-mockups">Copy</button><div class="lines" id="o-mockups"></div></div>
+    </div>
+    <aside class="side card">
+      <h3>Mockup settings</h3>
+      <div class="rows">
+        <label class="field"><span>Number of mockups <span class="rangeval" data-for="mockCount"></span></span><input type="range" name="mockCount" min="2" max="9" value="4"></label>
+        <label class="field"><span>Mockup size</span><select name="mockSize"><option value="480x270" selected>480 × 270</option><option value="640x360">640 × 360</option><option value="320x180">320 × 180</option></select></label>
+        <label class="tog"><span>Stop for my review<small>Pause after mockups before the full build</small></span><span class="sw"><input type="checkbox" name="mockStop" checked><i></i></span></label>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- 7. SHARED TECHNICAL -->
+<section class="pair" id="s-tech" data-title="Technical specs" data-view="main">
+  <div class="phead"><span class="num">07</span><h2>Technical specs</h2><span class="tag">Common to every scene and asset</span></div>
+  <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
+  <div class="grid">
+    <div class="main card">
+      <div class="filters">
+        <div class="field"><span class="lab">Targets</span>
+          <div class="checks row" style="padding:9px 0">
+            <label><input type="checkbox" name="target" value="win" checked>Windows high end</label>
+            <label><input type="checkbox" name="target" value="maclinux" checked>Apple and Linux 1440p</label>
+            <label><input type="checkbox" name="target" value="laptop">Laptops and tablets</label>
+          </div>
+          <p class="note" id="laptopNote" hidden style="max-width:560px">Laptops and tablets is not recommended because it adds a second performance target that has to pass. Claude may then play it safe across the whole scene, with fewer particles, simpler lighting or lower resolution, which can soften the high-end look. It also adds build time. File size barely changes.</p>
+        </div>
+        <div class="field"><span class="lab">Background sound</span>
+          <div class="checks row" style="padding:9px 0"><label><input type="checkbox" name="sound" value="ambience" checked>Ambience</label><label><input type="checkbox" name="sound" value="music" checked>Subtle Music</label></div>
+        </div>
+      </div>
+      <div class="out"><button class="btn sm copy" type="button" data-copy="o-tech">Copy</button><div class="lines" id="o-tech"></div></div>
+    </div>
+    <aside class="side card">
+      <h3>Iterations</h3>
+      <div class="rows">
+        <div class="duo"><label class="field"><span>Repeats, % of original <span class="rangeval" data-for="repeatPct"></span></span><input type="range" name="repeatPct" min="0" max="100" step="10" value="20"></label>
+        <label class="field"><span>Original critic rounds</span><input type="number" name="origRounds" min="1" max="20" value="6"></label></div>
+        <p class="note" id="iterNote"></p>
+        <hr class="sep">
+        <h3 style="margin:0">Speed-ups</h3>
+        <label class="tog"><span>Fewer critic poses</span><span class="sw"><input type="checkbox" name="spPoses" checked><i></i></span></label>
+        <div class="duo"><label class="field"><span>Poses per round <span class="rangeval" data-for="poses"></span></span><input type="range" name="poses" min="1" max="6" value="3"></label>
+        <label class="field"><span>Fly-through (s) <span class="rangeval" data-for="flySec"></span></span><input type="range" name="flySec" min="10" max="60" step="5" value="20"></label></div>
+        <label class="tog"><span>Half-resolution drafts<small>1280 × 720 renders until the final round</small></span><span class="sw"><input type="checkbox" name="spHalfRes" checked><i></i></span></label>
+        <label class="tog"><span>Benchmark on the final round only</span><span class="sw"><input type="checkbox" name="spPerfFinal" checked><i></i></span></label>
+        <label class="tog"><span>Stop at "no major issues"<small>Instead of nothing above minor</small></span><span class="sw"><input type="checkbox" name="spEarly" checked><i></i></span></label>
+        <label class="tog"><span>Reuse shared modules<small>Sky, haze, terrain noise, bot rigs from earlier builds</small></span><span class="sw"><input type="checkbox" name="spReuse" checked><i></i></span></label>
+        <label class="tog"><span>Build only the selected modes<small>Skip unselected seasons and light modes</small></span><span class="sw"><input type="checkbox" name="spOnlySel" checked><i></i></span></label>
+        <label class="tog"><span>Faster model for draft critiques</span><span class="sw"><input type="checkbox" name="spFastCritic"><i></i></span></label>
+        <hr class="sep">
+        <div class="duo"><label class="field"><span>Size, gzip (KB)</span><input type="number" name="budget" min="20" max="2000" value="300"></label>
+        <label class="field"><span>GPU average (ms)</span><input type="number" name="gpuMs" min="2" max="33" step="0.1" value="11"></label></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- 8. CLAUDE CODE (optional) -->
+<section class="pair" id="s-claude" data-title="Claude Code" data-view="main">
+  <div class="phead"><span class="num">08</span><h2>Claude Code on this computer</h2><span class="tag">Optional</span></div>
+  <div class="tabs"><button type="button" data-tab="main" class="on">Run</button><button type="button" data-tab="side">Config</button></div>
+  <div class="grid">
+    <div class="main card">
+      <div class="filters">
+        <span class="stat"><span class="okdot" id="bridgeDot"></span><span id="bridgeStatus">Bridge not checked</span></span>
+        <button class="btn sm" type="button" id="checkBridge">Check connection</button>
+        <button class="btn sm primary" type="button" id="sendClaude" disabled>Send to Claude Code</button>
+        <button class="btn sm ghost" type="button" id="stopClaude" disabled>Stop</button>
+        <a class="btn sm ghost" id="openBuild" href="#" target="_blank" rel="noopener" hidden>Open result</a>
+      </div>
+      <div class="log" id="claudeLog">To use this, run the bridge once: save bridge.mjs next to this index.html, run "node bridge.mjs", then open http://localhost:8787. Claude Code CLI must be installed and signed in.</div>
+      <h3 style="margin-top:16px">Or run it yourself</h3>
+      <div class="out"><button class="btn sm copy" type="button" data-copy="o-cli">Copy</button><div class="lines" id="o-cli"></div></div>
+    </div>
+    <aside class="side card">
+      <h3>Connection</h3>
+      <div class="rows">
+        <label class="tog"><span>Enable Claude Code<small>Off keeps this page fully offline</small></span><span class="sw"><input type="checkbox" name="ccOn" id="ccOn"><i></i></span></label>
+        <label class="field"><span>Bridge address</span><input type="url" name="ccUrl" value="http://localhost:8787"></label>
+        <label class="field"><span>Model</span><select name="ccModel"><option value="" selected>Claude Code default</option><option value="opus">Opus</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option></select></label>
+        <label class="field"><span>Permissions</span><select name="ccPerm"><option value="acceptEdits" selected>Accept file edits</option><option value="plan">Plan only, no changes</option><option value="default">Ask each time</option></select></label>
+        <button class="btn sm" type="button" id="dlBridge">Download bridge.mjs</button>
+        <p class="note">The bridge only listens on this computer and only accepts requests from this page. Builds are written to <b>builds/&lt;folder&gt;</b> next to bridge.mjs.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- 9. SUMMARY -->
+<section class="pair" id="s-summary" data-title="Summary" data-view="main">
+  <div class="phead"><span class="num">09</span><h2>Summary</h2><span class="tag">Your choices at a glance</span></div>
+  <div class="brief" id="brief"></div>
+  <div class="out"><button class="btn sm copy" type="button" data-copy="o-generate">Copy</button><div class="lines" id="o-generate"></div></div>
+</section>
+
+<!-- 10. FULL PROMPT -->
+<section class="pair" id="s-full" data-title="Full prompt" data-view="main">
+  <div class="phead"><span class="num">10</span><h2>Full prompt</h2><span class="tag">Editable</span></div>
+  <div class="tabs"><button type="button" data-tab="main" class="on">Prompt</button><button type="button" data-tab="side">Config</button></div>
+  <div class="grid">
+    <div class="main card">
+      <div class="filters">
+        <label class="field"><span>Format</span><select name="fmt" class="small"><option value="md" selected>Markdown</option><option value="plain">Plain text</option></select></label>
+      </div>
+      <div class="filters">
+        <div class="viewsw" id="viewSw"><button type="button" data-v="output" class="on">Output</button><button type="button" data-v="custom">Customized</button></div>
+        <span class="stat" id="diffCount"></span>
+        <button class="btn sm" type="button" id="copyFull" style="margin-left:auto">Copy</button>
+      </div>
+      <div id="v-output">
+        <div class="lines" id="o-default"></div>
+      </div>
+      <div id="v-custom" hidden>
+        <textarea class="full" id="full" spellcheck="false"></textarea>
+        <div class="stats" id="stats"></div>
+      </div>
+    </div>
+    <aside class="side card">
+      <h3>Include sections</h3>
+      <div class="checks">
+        <label><input type="checkbox" name="inc" value="scene" checked>Scene spec</label>
+        <label><input type="checkbox" name="inc" value="georgia" checked>Location</label>
+        <label><input type="checkbox" name="inc" value="globe" checked>Snow globe</label>
+        <label><input type="checkbox" name="inc" value="bots" checked>Bots</label>
+        <label><input type="checkbox" name="inc" value="light" checked>Light, seasons, holiday</label>
+        <label><input type="checkbox" name="inc" value="mockups" checked>Mockups</label>
+        <label><input type="checkbox" name="inc" value="tech" checked>Shared technical</label>
+        <label><input type="checkbox" name="inc" value="deliver" checked>Deliverables</label>
+      </div>
+    </aside>
+  </div>
+</section>
+
+</form>
+<footer>Scene &amp; Asset Builder · one self-contained page · settings are saved in this browser. Generated scenes credit Noniv/abyssal-garden (MIT).</footer>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="text/plain" id="bridge-src">// bridge.mjs: connects the Scene & Asset Builder page to the Claude Code CLI on this computer.
+// Usage: put this file next to index.html, run "node bridge.mjs", then open http://localhost:8787
+// Needs Node 18+ and Claude Code CLI ("claude") installed and signed in.
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT || 8787);
+const BUILDS = path.join(HERE, 'builds');
+const CLAUDE = process.env.CLAUDE_BIN || 'claude';
+const WIN = process.platform === 'win32';
+const ALLOWED = new Set(['http://localhost:' + PORT, 'http://127.0.0.1:' + PORT]);
+const MODES = new Set(['acceptEdits', 'plan', 'default']);
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.md': 'text/markdown; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8' };
+
+function send(res, code, body, type = 'application/json') {
+  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
+  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+}
+function run(args, opts) {
+  const a = WIN ? args.map(x => (/[\s"]/.test(x) ? '"' + x.replace(/"/g, '') + '"' : x)) : args;
+  return spawn(CLAUDE, a, { ...opts, shell: WIN });
+}
+
+http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://localhost:' + PORT);
+    const p = decodeURIComponent(url.pathname);
+
+    if (req.method === 'GET' && (p === '/' || p === '/index.html')) {
+      return send(res, 200, await readFile(path.join(HERE, 'index.html')), TYPES['.html']);
+    }
+    if (req.method === 'GET' && p.startsWith('/builds/')) {
+      const file = path.resolve(HERE, '.' + p);
+      if (!file.startsWith(BUILDS + path.sep)) return send(res, 403, { error: 'forbidden' });
+      const f = p.endsWith('/') ? path.join(file, 'index.html') : file;
+      try { return send(res, 200, await readFile(f), TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream'); }
+      catch { return send(res, 404, { error: 'not found' }); }
+    }
+    if (p.startsWith('/api/')) {
+      // Only this page may call the API: same origin plus a custom header (forces a CORS preflight we never approve).
+      const origin = req.headers.origin;
+      if (origin && !ALLOWED.has(origin)) return send(res, 403, { error: 'origin not allowed' });
+      if (req.headers['x-scene-builder'] !== '1') return send(res, 403, { error: 'missing header' });
+    }
+    if (req.method === 'GET' && p === '/api/health') {
+      let out = '';
+      const c = run(['--version'], {});
+      c.stdout.on('data', d => (out += d));
+      c.on('error', () => { if (!res.headersSent) send(res, 200, { ok: true, claude: null }); });
+      c.on('close', code => { if (!res.headersSent) send(res, 200, { ok: true, claude: code === 0 ? out.trim() : null }); });
+      return;
+    }
+    if (req.method === 'POST' && p === '/api/build') {
+      let body = '';
+      for await (const chunk of req) { body += chunk; if (body.length > 2e6) return send(res, 413, { error: 'too large' }); }
+      let job;
+      try { job = JSON.parse(body); } catch { return send(res, 400, { error: 'bad json' }); }
+      const name = String(job.folder || 'scene').replace(/[^a-z0-9_-]/gi, '-').slice(0, 60) || 'scene';
+      const dir = path.join(BUILDS, name);
+      await mkdir(dir, { recursive: true });
+      const prompt = String(job.prompt || '');
+      await writeFile(path.join(dir, 'prompt.md'), prompt);
+      await writeFile(path.join(dir, 'config.json'), JSON.stringify(job.config || {}, null, 2));
+      const args = ['-p', 'Build what prompt.md describes, in this folder. The same text is on stdin and the form settings are in config.json.',
+        '--permission-mode', MODES.has(job.permissionMode) ? job.permissionMode : 'acceptEdits'];
+      if (/^[a-z0-9.-]+$/i.test(job.model || '')) args.push('--model', job.model);
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Build-Path': '/builds/' + name + '/' });
+      res.write('[bridge] folder: ' + dir + '\n[bridge] claude ' + args.join(' ') + '\n\n');
+      const child = run(args, { cwd: dir });
+      child.stdin.on('error', () => {});
+      child.stdin.end(prompt);
+      child.stdout.on('data', d => res.write(d));
+      child.stderr.on('data', d => res.write(d));
+      child.on('error', e => { if (!res.writableEnded) res.end('\n[bridge] could not start Claude Code: ' + e.message + '\n'); });
+      child.on('close', code => { if (!res.writableEnded) res.end('\n[bridge] Claude Code finished with code ' + code + '\n'); });
+      res.on('close', () => { if (child.exitCode === null) child.kill(); });
+      return;
+    }
+    send(res, 404, { error: 'not found' });
+  } catch (e) {
+    if (!res.headersSent) send(res, 500, { error: String(e && e.message || e) });
+  }
+}).listen(PORT, '127.0.0.1', () => console.log('Scene & Asset Builder: http://localhost:' + PORT));
+</script>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const form = $('#f');
+const KEY = 'sceneAssetBuilder.v1';
+
+/* ---------- Catalog ---------- */
+const ITEMS = {
+  snowglobe: { name: 'Georgia Snow Globe World', themes: ['holidays'], kind: 'asset', bots: ['caretakers'], folder: 'georgia-snow-globe' },
+  tree:      { name: 'Decorated Christmas Tree with Presents', themes: ['holidays'], kind: 'asset', bots: ['christmas'], folder: 'christmas-tree' },
+  kwanzaa:   { name: 'Kwanzaa Family Gathering', themes: ['holidays'], kind: 'asset', bots: ['kwanzaa'], folder: 'kwanzaa-gathering' },
+  hanukkah:  { name: 'Ancient Hanukkah World', themes: ['holidays', 'ancient'], kind: 'scene', bots: ['hanukkah'], folder: 'ancient-hanukkah' },
+  snowball:  { name: 'Snowball Fight Land', themes: ['holidays'], kind: 'scene', bots: ['caretakers'], folder: 'snowball-fight-land' },
+  reflective:{ name: 'World Citizen Reflective', themes: ['ancient'], kind: 'scene', bots: ['caretakers'], folder: 'world-citizen-reflective' },
+  garden:    { name: 'Garden Planning', themes: ['gardens'], kind: 'scene', bots: ['caretakers'], folder: 'garden-planning' }
+};
+// Holiday celebrations only apply when the Winter Holidays theme is checked.
+const hols = v => (!v.theme.includes('holidays') ? [] : v.holidayAll && !v.holiday.length ? ['carol', 'hanukkah', 'kwanzaa', 'eid'] : v.holiday);
+const fest = v => v.theme.includes('holidays') && v.holidayAll;
+const THEME_NAMES = { holidays: 'Winter Holidays', ancient: 'Ancient Worlds', gardens: 'Gardens' };
+function themeTitle(th) {
+  const a = th.includes('ancient'), g = th.includes('gardens'), hol = th.includes('holidays');
+  if (a && g && hol) return 'Ancient Garden for the Holidays';
+  if (a && g) return 'Ancient Garden';
+  if (a && hol) return 'Ancient Holiday Celebrations';
+  if (g && hol) return 'Holiday Garden';
+  return th.length ? THEME_NAMES[th[0]] : '';
+}
+const BLEND = {
+  'ancient+gardens': 'Blend the themes into an ancient garden: terraced stone courtyards and colonnades, olive, fig and pomegranate trees, clay planters, stone water channels and lamp-lit reflecting pools, tended by the caretaker bots.',
+  'ancient+holidays': 'Blend the themes into ancient holiday celebrations: oil lamps, beacon fires, lanterns and festival lights across an ancient setting of stone, terraces and harbors, with holiday bots in finishes that suit the era.',
+  'gardens+holidays': 'Blend the themes into a holiday garden: lantern-lit garden paths, evergreen garlands on arbors and gates, frost on the beds and festive bots working among the plants.',
+  'ancient+gardens+holidays': 'Blend all three themes into an ancient garden for the holidays: terraced stone gardens with olive, fig and pomegranate trees, stone water channels and reflecting pools, lit by the oil lamps, lanterns and candles of the winter holidays, and cared for by caretaker and holiday bots together.'
+};
+const SEASONS = {
+  spring: 'Spring: blossoms in full bloom with petals drifting on the breeze. Planter bots are busy sowing, and misty mornings feed the water towers.',
+  summer: 'Summer: a lush green canopy and full sun glinting off solar surfaces. Waterer bots and drones are most active, sprinklers arc in the heat, and dragonflies skim the water.',
+  autumn: 'Autumn: crimson maples, golden ginkgos and bronze larches, with leaves drifting on gusts. Harvester bots fill woven crates, and pumpkins line the steps.',
+  winter: 'Winter (default): frost dusts every branch and plants are lightly wrapped. Streams are edged with thin ice while their centers still flow. Most bots rest at their chargers, and one weeder pair clears snow from the paths.'
+};
+const LIGHT = {
+  night: 'Night (default): a blue-hour sky fading to stars, warm light glowing from windows and doorways, and the bots\' accent lights as the main light source. Water reflects the lit buildings, and stone channels are underlit. Batteries charged during the day power the night activity.',
+  day: 'Day: a golden low-angle sun, crisp god rays, long warm shadows and soft bounce light off pale surfaces. Solar surfaces visibly charge with a soft shimmer.'
+};
+const HOLIDAY = {
+  carol: `Holiday celebrations: "A Christmas Carol" (Victorian, inspired by Dickens)
+- Historic lampposts: black cast-iron gas lamps in the 1840s style, with fluted posts, ladder bars and four-sided glass lanterns. Their warm, slightly flickering flame light pools on fresh snow.
+- Decor: evergreen garlands and red ribbon on rails, a fresh wreath on every door, a candle in each window, a brass lion-head door knocker and a tall decorated tree glowing behind a front window.
+- Three Spirits zones: Christmas Past is a soft silvery-white glow over the oldest trees and stone lanterns. Christmas Present is a warm, abundant workshop with garlands, golden light and a feast table seen through the windows. Christmas Yet to Come is a misty far edge of the scene, quiet, dim and fog-wrapped.
+- Bots: the heron waterer wears a tiny knit scarf, harvester tripods carry evergreen boughs and wrapped parcels, and firefly micro-bots blink warm gold like tiny candles.
+- Motion: gentle snowfall drifts through the lamplight, frost sparkles, a thin plume of chimney smoke rises and faint bot footprints run along the cobblestones.`,
+  hanukkah: `Holiday celebrations: Hanukkah lights
+- A nine-branched hanukkiah glows in each window, lit from right to left by the shamash for the current night.
+- Blue and silver bunting, olive-oil lamps along low walls, and dreidel-shaped lanterns that slowly spin.
+- Hanukkah bots (see Bots) carry flames and spin dreidels. Warm oil-lamp light mixes with cool blue snow shadows.`,
+  kwanzaa: `Holiday celebrations: Kwanzaa harvest
+- Red, black and green banners and woven kente-pattern runners in doorways.
+- A kinara with seven candles in a front window (three red on the left, one black in the center, three green on the right), harvest baskets of fruit and ears of corn on the steps.
+- Kwanzaa bots (see Bots) tend the candles and the harvest. Warm amber light with rich red and green accents.`,
+  eid: `Holiday celebrations: Ramadan and Eid lanterns
+- Strings of pierced-metal fanous lanterns cast star-and-lattice patterns across walls and snow.
+- A slim crescent moon low in the night sky, geometric arabesque screens glowing from within, and bowls of dates and glasses of water set out at sunset.
+- Ramadan and Eid bots (see Bots) carry lanterns and watch for the new moon. Deep indigo sky with gold and turquoise light.`,
+};
+HOLIDAY.all = 'Holiday celebrations: Festival of Lights (all four traditions together, each in its own zone with its own light color, connected by a lantern-lit path)\n\n' + ['carol', 'hanukkah', 'kwanzaa', 'eid'].map(k => HOLIDAY[k]).join('\n\n');
+
+const BOTS = {
+  caretakers: `Animal caretaker bots
+- Planter: a tortoise-shaped walker on four short padded legs that lowers a telescoping dibber and drops seeds from a brass carousel on its back.
+- Waterer: a heron bot on slender stilt legs with a long articulated neck, releasing fine mist from a beak nozzle.
+- Feeder: a river-stone beetle that hovers low, with a glass hopper showing the feed inside, dispensing softly from underneath.
+- Weeders: firefly micro-bots, palm-sized and spider-legged, working in pairs with precision pincers and tiny blinking lights.
+- Harvester: a tall, graceful crane-like tripod walker with woven-basket arms that gently picks fruit.
+- Precision drone: a hummingbird drone that hovers and delivers single droplets to individual plants.
+- Snow and ice helper: an otter bot that slides along icy paths, sweeping them with a soft bristle tail.
+- Night watch: an owl bot on posts and rooftops whose eyes act as soft area lights.`,
+  christmas: `Christmas bots
+- Lamplighter: a reindeer bot with brass antlers that each end in a small warm lantern, lighting the lamps one by one at dusk.
+- Gift wrappers: a team of penguin bots that fold paper, curl ribbons and stack presents, waddling between table and tree.
+- Ornament hanger: a fox bot with a telescoping tail that loops ornaments and garland onto high branches.
+- Star topper: a snowy owl drone that carries the star to the top of the tree and hovers to adjust it.
+- Sleigh hauler: a polar bear bot pulling a small sled of parcels, its breath a soft puff of steam vapor.`,
+  hanukkah: `Hanukkah bots
+- Shamash keeper: a dove bot with a silver wick-beak that carries the helper flame and lights the candles right to left.
+- Oil bearer: a small donkey bot with clay jars of olive oil in its panniers, recalling the oil that lasted eight nights.
+- Dreidel spinners: hedgehog bots that spin dreidels on stone tabletops and count the letters that land face up.
+- Gelt gatherers: squirrel bots that collect and stack foil-wrapped chocolate coins in neat towers.
+- Lamp watcher: an ibex bot on the high ledges that checks each lamp stays lit through the night.`,
+  kwanzaa: `Kwanzaa bots
+- Kinara keeper: a crowned-crane bot that lights one candle each day, starting with the black candle in the center.
+- Elder storyteller: an elephant bot that projects the Nguzo Saba (the seven principles) as soft glowing words for each day.
+- Unity cup bearer: a tortoise bot that carries the kikombe cha umoja (unity cup) to the center of the table.
+- Mat weavers: weaver-bird bots that weave the mkeka (mat) from raffia strands in red, black and green.
+- Harvest carriers: gazelle bots that bring the mazao (crops) and muhindi (ears of corn) and set out zawadi (gifts).`,
+  eid: `Ramadan and Eid bots
+- Lantern bearer: a camel bot carrying strings of fanous lanterns on its saddle frame and hanging them along the streets.
+- Moon watcher: a falcon bot that perches on a high tower to spot the new crescent moon that marks Eid.
+- Iftar servers: gazelle bots that set out dates, water and bowls of soup at sunset.
+- Lantern tender: a cat bot (a well-loved companion in Muslim tradition) that walks the rooftops and relights lanterns.
+- Pattern painter: a peacock bot whose tail fans out into glowing geometric arabesque tiles.`
+};
+const FINISH = {
+  ceramic: 'cream ceramic with brushed brass and natural wood accents',
+  glass: 'frosted glass shells over silver frames, softly lit from within',
+  tin: 'painted tin-toy panels with visible rivets and wind-up keys',
+  copper: 'copper with a blue-green verdigris patina and walnut trim'
+};
+const GA = {
+  savannah: 'Savannah coast: Southern magnolia trees with glossy leaves and big cream blooms, live oaks draped in Spanish moss, cobblestone riverfront streets, wrought-iron balconies around shaded garden squares, a tiered park fountain, and golden marsh grass where the land meets the tidal creeks.',
+  macon: 'Macon music scene: a Victorian downtown with a glowing theater marquee, warm music-hall windows, record-shop displays and murals of guitars. Animal bots play on a small stage: a raccoon bot on guitar, a bullfrog bot on bass and a songbird bot singing. In spring, the Yoshino cherry trees flood the streets with pink.',
+  atlanta: 'Atlanta night life: a skyline of towers with lit crowns, tree-lined avenues glowing with taxi and streetcar light trails, a trail along an old rail line strung with lights and murals, a Ferris wheel turning above the park and rooftop terraces buzzing with light.',
+  mountains: 'Georgia Mountains: folksy cabins with smoke curling from stone chimneys, quilt patterns hung on porch rails, apple orchards on the slopes, an alpine-style village and layered blue ridgelines fading into haze. A banjo-playing bear bot rocks on a porch.'
+};
+const GAX = {
+  driftwood: 'Driftwood Beach: bleached, sculptural fallen trees on pale sand at the shoreline.',
+  okefenokee: 'Okefenokee Swamp: blackwater channels, cypress knees and lily pads, with a gator-shaped canoe bot.',
+  peach: 'Peach orchards: neat rows of peach trees, blossoms in spring and fruit in summer.',
+  canyon: 'Providence Canyon: layered pink, orange and purple soil walls.',
+  amicalola: 'Amicalola Falls: a tall, ribboned waterfall cascading down the mountain region.',
+  tybee: 'Tybee lighthouse: a black-and-white lighthouse sweeping its beam across the coast.'
+};
+
+/* ---------- Form state ---------- */
+const DEFAULTS = (() => { const o = {}; read(o); return o; })();
+function read(o = {}) {
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    if (el.type === 'radio') { if (el.checked) o[el.name] = el.value; continue; }
+    if (el.type === 'checkbox') {
+      if (el.value && el.value !== 'on') { (o[el.name] ||= []); if (el.checked) o[el.name].push(el.value); }
+      else o[el.name] = el.checked;
+    } else if (el.type === 'range' || el.type === 'number') o[el.name] = el.value === '' ? '' : Number(el.value);
+    else o[el.name] = el.value;
+  }
+  return o;
+}
+function write(o) {
+  for (const el of form.elements) {
+    if (!el.name || !(el.name in o)) continue;
+    const v = o[el.name];
+    if (el.type === 'radio') el.checked = el.value === v;
+    else if (el.type === 'checkbox') el.checked = Array.isArray(v) ? v.includes(el.value) : !!v;
+    else el.value = v;
+  }
+}
+function save(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch {} }
+function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } }
+
+/* ---------- Helpers ---------- */
+const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const rounds = v => Math.max(1, Math.round((Number(v.origRounds) || 6) * (Number(v.repeatPct) || 0) / 100));
+function botFamilies(v) {
+  const s = new Set(v.bots);
+  if (v.botsAuto) ITEMS[v.item].bots.forEach(b => s.add(b));
+  hols(v).forEach(k => s.add({ carol: 'christmas', hanukkah: 'hanukkah', kwanzaa: 'kwanzaa', eid: 'eid' }[k]));
+  return ['caretakers', 'christmas', 'hanukkah', 'kwanzaa', 'eid'].filter(b => s.has(b));
+}
+const lightNames = v => v.light.map(l => l === 'night' ? 'Night' : 'Day');
+
+/* ---------- Text builders ---------- */
+const T = {};
+T.generate = v => {
+  const it = ITEMS[v.item];
+  const lines = [
+    `# ${it.name}`,
+    `Theme: ${themeTitle(v.theme) || 'None'}`,
+    `Type: ${it.kind === 'asset' ? 'Asset (can be inserted into other scenes)' : 'Whole scene (not insertable as an asset)'}`,
+    `Location: ${v.location === 'atlanta' ? 'Atlanta (Tech Square and Georgia Tech)' : locLabel(v)}`,
+    `Light: ${lightNames(v).join(' and ') || 'Not specified'}`,
+    `Seasons: ${v.season.map(cap).join(', ') || 'Not specified'}`,
+    `Holiday celebrations: ${hols(v).map(k => ({ carol: 'A Christmas Carol', hanukkah: 'Hanukkah lights', kwanzaa: 'Kwanzaa harvest', eid: 'Ramadan and Eid lanterns' })[k]).join(', ') || 'None'}${fest(v) ? ' (as a festival of lights)' : ''}`,
+    `Bots: ${botFamilies(v).map(b => ({ caretakers: 'animal caretakers', christmas: 'Christmas', hanukkah: 'Hanukkah', kwanzaa: 'Kwanzaa', eid: 'Ramadan and Eid' })[b]).join(', ')}`,
+    `Mockups first: ${v.mockups ? 'yes, ' + v.mockCount + ' small mockups' : 'no'}`,
+  ];
+  if (it.kind === 'scene') lines.push(`Mini Georgia snow globe: ${v.miniGlobe ? $('select[name=miniPlace]').selectedOptions[0].text.toLowerCase() : 'not placed'}`);
+  lines.push(`Critic rounds: ${rounds(v)} (the original Heritage Grove prompt used up to ${v.origRounds})`);
+  lines.push(`Output folder: ${v.folder}`);
+  return lines.join('\n');
+};
+
+const ART = {
+  scene: '',
+  dust: 'Art direction (Heritage Grove original): late afternoon low sun with long raking shadows; one pose looks toward the sun near the horizon where the sky around it turns blue (Martian sunset effect). Dominant rust orange and butterscotch dust, secondary warm tan and deep brown shadow, and shadows and distance haze tinted cool blue-violet rather than gray, with ONE accent of small pale blue-green mineral patches. Thin dusty atmosphere with weak per-channel extinction (blue dies slower than red), strong forward scatter toward the sun (blue core, orange halo) and haze that thickens in valleys. Depth layers: foreground pebbles and rock detail, mid-ground silhouettes, far ridge-lines in haze.',
+  storybook: 'Art direction: storybook pastel. Soft rounded forms, gentle rim light, desaturated pastel palette with one warm accent, and a light painterly grain.',
+  cinematic: 'Art direction: cinematic. Strong key light, deep shadows, anamorphic-style bloom on lights, rich color contrast and atmospheric depth haze.'
+};
+const DETAIL = { hero: 'Detail level: hero. Spend the size budget on close-up detail.', balanced: 'Detail level: balanced between close-up detail and build speed.', lean: 'Detail level: lean. Favor fast builds and a small file; keep silhouettes strong and detail light.' };
+
+T.scene = v => {
+  const out = [];
+  switch (v.item) {
+    case 'snowglobe':
+      out.push(`## Georgia Snow Globe World (asset)
+A detailed snow globe world that gives a taste of Georgia. The full scene is built first. A small copy is then generated as a separate file so other scenes can place it. The globe, glass and weather are described under "Snow globe", and the landscape on its floor under "Location: Georgia".`);
+      break;
+    case 'tree': {
+      const stage = { all: 'Presents appear in every stage of unwrapping: perfectly wrapped with crisp bows, ribbon loosened, paper half torn, a box open with tissue spilling out, and a gift fully revealed beside its crumpled paper.', early: 'Most presents are still perfectly wrapped, with one or two ribbons loosened and a single gift peeking out.', late: 'Most presents are opened: drifts of torn paper and curled ribbon, open boxes with tissue, revealed gifts, and one last wrapped box left.' }[v.unwrap];
+      const style = { victorian: 'Victorian blown-glass baubles, glass icicles, paper chains and tinsel', southern: 'Southern magnolia leaves, pinecones, cotton bolls and little glass peaches', brass: 'bot-made brass and copper ornaments with tiny gears and etched stars' }[v.treeStyle];
+      const lights = { warm: 'warm white string lights', multi: 'multicolor string lights', candle: 'candle-style lights with a gentle flicker' }[v.treeLights];
+      out.push(`## Decorated Christmas Tree with Presents (asset)
+A ${v.treeHeight} m fir tree with layered, slightly irregular branches, decorated with ${style} and ${lights}, topped with a star. ${stage}
+Presents vary in size, paper pattern and ribbon, and each stage is a separate variant so host scenes can choose how far along the morning is.${v.treeBots ? '\nPenguin helper bots work around the tree: one tugs a ribbon, one peeks into an open box and one carries a new present.' : ''}
+Insertable: one file with a small API to place it, set its scale and choose the unwrap stage. It looks good both lit by its own lights in a dark room and in daylight.`);
+      break;
+    }
+    case 'kwanzaa': {
+      const n = v.kwDay, red = Math.min(3, Math.floor(n / 2)), green = Math.min(3, Math.ceil((n - 1) / 2));
+      const setting = { home: 'a warm home living room', hall: 'a community hall with long tables', porch: 'a screened porch hung with string lights' }[v.kwSetting];
+      out.push(`## Kwanzaa Family Gathering (asset)
+A family of animal bots gathers in ${setting} on day ${n} of Kwanzaa. No human figures: elders are elephant bots, parents are giraffe and gazelle bots, and the young ones are small, playful bots.
+The kinara on the mkeka (straw mat) shows ${n} lit candle${n > 1 ? 's' : ''}: the black center candle${red ? `, ${red} red` : ''}${green ? ` and ${green} green` : ''}. Around it sit the mazao (fruits and vegetables), one muhindi (ear of corn) for each young bot, the kikombe cha umoja (unity cup) and small zawadi (gifts).${v.kwFeast ? '\nA karamu feast table glows with warm light, covered in serving bowls and woven runners in red, black and green.' : ''}
+The gathering is lively but calm: the elephant elder tells a story, young bots lean in, and candlelight flickers on every surface. It is insertable as one group with a single placement point and scale.`);
+      break;
+    }
+    case 'hanukkah':
+      out.push(`## Ancient Hanukkah World (whole scene)
+An ancient Judean hill town at dusk on night ${v.hkNight} of Hanukkah. Golden limestone houses step up terraced hillsides among olive groves, with arched doorways, flat roofs and narrow stone lanes. In every window and doorway a nine-branched oil lamp holds ${v.hkNight} lit flame${v.hkNight > 1 ? 's' : ''} plus the shamash. The light spreads across the town as night deepens, until the hills glitter.
+At the summit, a great columned temple courtyard glows with a tall golden lampstand and a broad stone plaza.${v.hkPress ? '\nAn olive oil press district sits on the lower terraces, with stone presses, clay jars and small lamps being filled with the pure oil.' : ''}
+No human figures: the lamps are tended by the Hanukkah bots.${v.hkSelector ? '\nA night selector lets the viewer step from night 1 to night 8. Each step lights one more flame in every lamp, with a gentle ripple of new light across the town.' : ''}
+Sky: deep indigo with early stars over the hills, and a thin moon.`);
+      break;
+    case 'snowball': {
+      const e = { gentle: 'cozy and slow, with soft lobs and lots of laughing tumbles', lively: 'lively and playful, with arcs of snowballs, dodges and happy pratfalls', festival: 'a joyful festival of flurries, with snowball cannons that shoot puffs of glitter snow' }[v.energy];
+      out.push(`## Snowball Fight Land (whole scene)
+A sparkling winter valley where beautiful, friendly animal bots hold a snowball fight that is ${e}. ${v.forts} snow forts with crenellated walls, ice-block windows and pennant flags are spread over the rolling snow.
+Players: otter bots that slide on their bellies to scoop snow, penguin bots that waddle with armloads of snowballs, polar bear cub bots that roll giant snowballs, fox bots that pounce out of drifts, and rabbit bots that hop between forts as messengers. A snowy owl bot keeps score from a pine branch.
+Hits burst into soft powder puffs with tiny sparkles. Nobody is ever hurt: bots giggle with chirps and beeps, shake off the snow and throw again.${v.sled ? '\nA sledding hill runs down one side, with bots riding wooden sleds and a tow-rope lift.' : ''}
+Pine forests, frozen ponds with skating bots and snow-capped peaks frame the valley.`);
+      break;
+    }
+    case 'reflective': {
+      const sig = { both: 'By day, polished bronze mirrors flash sunlight from node to node. At night, beacon fires take over.', mirror: 'Polished bronze mirrors flash sunlight from node to node.', beacon: 'Beacon fires blaze from node to node.' }[v.signal];
+      out.push(`## World Citizen Reflective (whole scene)
+An original world in the ancient Mediterranean: ${v.nodes} destinations (harbor towns, lighthouse capes, hilltop temples, island citadels and desert caravan stops) linked by perfectly straight lines of light into a mirror communication network. The network is a web of straight routes between points, not a grid of tiles.
+Signals: ${sig} Each message travels as a visible beam along the straight route, hops to the next relay tower and fans out across the network, so the whole sea feels connected.
+The setting: a turquoise sea with whitecaps, sun-bleached limestone coasts, terraced vineyards, olive groves, cypress lines and trading ships with patterned sails. Each destination has its own look (white cubes and blue domes, red-tiled colonnades, mudbrick towers with palms).
+Mirror-keeper bots: owl bots angle the mirrors, dolphin bots carry message tablets between harbors and hawk bots relay signals between distant towers. No human figures.${v.routeMap ? '\nA toggleable route-map overlay draws the network as glowing lines with a key of destinations.' : ''}
+Theme: every destination reflects every other. Free movement and shared messages make all of them world citizens.
+Original design only: no existing board game's name, art, tiles or look.`);
+      break;
+    }
+    case 'garden': {
+      const hood = { brick: 'a rustic urban neighborhood of weathered brick rowhouses with stoops, corner stores with painted signs and iron fire escapes', shotgun: 'a rustic urban neighborhood of colorful shotgun houses with deep front porches, picket fences and tin roofs', mill: 'a rustic urban neighborhood of converted mill lofts and brick warehouses with tall arched windows and water towers', mix: 'a rustic urban neighborhood mixing brick rowhouses, shotgun houses with deep porches and converted mill lofts' }[v.hood];
+      out.push(`## Garden Planning (whole scene)
+A real-time community garden set in ${hood}. It looks beautiful and lets the viewer fly a free camera through it while planning the garden.
+Terrain: vacant lots and back yards joined into a shared garden, with raised beds of reclaimed brick and timber, a terraced bonsai and herb sanctuary with dry-stacked stone walls and raked gravel, mossy boulders, stone lanterns, a small dwarf orchard and a kitchen garden. Paths are wide pale granite slabs with subtle edging that guides the bots. Rooftop gardens, string lights across alleys and a mural wall complete the block.
+Storage and maintenance: a carriage-house garage with doors partly open to show wall-mounted charging cradles, a brass parts cabinet, tool racks and a workbench where one bot is being serviced, under a living moss roof.${v.gBay ? ' Flush bronze hatches in the lawn slide open onto a softly lit ramp with recessed amber strips, leading down to a stone-vaulted maintenance grotto with diagnostic pedestals. A stone well lift lowers small bots straight into the grotto.' : ''}${v.gWater ? `
+Water system: copper-and-glass air-to-water towers, each with a slowly spinning condensing fin array, drip into bamboo spouts and narrow stone runnels. The trickles merge into a babbling koi stream lined with river rock, run under an arched footbridge and down a stepped stone cascade into a mirror-still pond with small floating solar lily pads.` : ''}${v.gHandles ? `
+Resizable elements: bots, trees, beds, pedestals, lanterns, lampposts and water features each have a visible scale handle. The viewer can resize and rearrange the plan in real time, and lighting and shadows update to match. The current layout can be exported as JSON.` : ''}
+Life and motion: a gentle wind moves the leaves and tall grass, sprinklers run in one bed only, dew beads on moss and leaves, light glints off the water and a koi occasionally breaks the surface.
+Atmosphere: light shafts through the trees (god-ray pass), long shadows across the lawn and soft bounce light off brick and gravel.
+World bounds: the edge stays hidden behind building lines, street trees and layered haze, so no boundary is visible at the start.`);
+      break;
+    }
+  }
+  if (ART[v.art]) out.push(ART[v.art]);
+  out.push(DETAIL[v.detail]);
+  return out.join('\n\n');
+};
+
+T.georgia = v => {
+  const regions = v.ga.length ? v.ga : ['savannah', 'macon', 'atlanta', 'mountains'];
+  const layout = { geo: 'true to the map: the coast in the southeast, Macon in the middle, Atlanta to the north-west of center and the mountains along the north edge', ring: 'as a ring around a central rise, each region a slice that blends into the next', spiral: 'along a spiral path that climbs from the coast at sea level to the mountain summit' }[v.gaLayout];
+  const out = [`## Location: Georgia
+A taste of Georgia that travels from the coast to the mountains. Arrange the regions ${layout}. Each region flows into the next without hard borders: magnolias give way to city lights, which give way to forested ridges.`];
+  regions.forEach(r => out.push('- ' + GA[r]));
+  if (v.gaX.length) { out.push('Extra destinations:'); v.gaX.forEach(x => out.push('- ' + GAX[x])); }
+  if (v.gaFauna === 'yes') out.push('Local wildlife bots: a brown thrasher bot (the state bird), bobwhite quail bots in the fields, a gopher tortoise bot near the coast and a right whale bot breaching offshore.');
+  if (v.gaMusic) out.push('Sound: near Macon, a procedural sound bed of blues and Southern rock riffs that fades with distance.');
+  out.push('Seasonal flavor: magnolias stay evergreen in winter, and when snow falls it should feel like rare Georgia magic.');
+  return out.join('\n');
+};
+
+T.atlanta = v => {
+  const f = new Set(v.atl);
+  const out = [`## Location: Atlanta, Tech Square
+Set the scene in Tech Square on 5th Street in Midtown Atlanta: modern glass and brick towers, ground-floor cafes and storefronts, and a busy tree-lined 5th Street with wide sidewalks and street lamps.`];
+  if (f.has('bridge')) out.push('To the west, 5th Street crosses the I-75/85 Downtown Connector on the 5th Street Bridge, a wide green bridge with a grass lawn, trees, benches and walkways above the highway.');
+  if (f.has('gt')) out.push('Across the bridge to the west is the Georgia Tech campus: red-brick academic buildings, green quads and leafy paths.');
+  if (f.has('skyline')) out.push('The Midtown skyline rises behind Tech Square to the east, with lit tower crowns at night.');
+  if (f.has('traffic')) out.push('Below the bridge, the Downtown Connector runs north and south with streams of white and red light trails.');
+  out.push('Keep the geography true: Tech Square on 5th Street east of the highway, Georgia Tech to the west across the 75/85 green bridge.');
+  return out.join('\n');
+};
+T.mini = v => {
+  const place = { hero: 'on a pedestal near the first viewpoint', window: 'on a window sill or mantel', table: 'as a table centerpiece', hidden: 'tucked away as an easter egg for the viewer to find' }[v.miniPlace];
+  const world = { georgia: 'a tiny Georgia, from Savannah magnolias and Macon music halls to Atlanta lights and the Georgia Mountains', atlanta: 'a tiny Georgia, from Savannah magnolias and Macon music halls to Atlanta lights and the Georgia Mountains', other: 'a tiny Georgia, from Savannah magnolias and Macon music halls to Atlanta lights and the Georgia Mountains' }[v.location] || 'a tiny, quiet winter village';
+  const reveal = {
+    glow: 'Reveal: the globe rests quietly until the viewer comes near. Then it brightens softly from within and its snow begins to swirl, inviting a closer look.',
+    sparkle: 'Reveal: the globe stays easy to miss until the viewer is close. Then a ring of sparkles and a soft chime reveal it.',
+    spotlight: 'Reveal: a gentle spotlight picks out the globe at the first viewpoint, so it is the first thing the viewer notices.'
+  }[v.miniReveal];
+  const out = [`## Mini snow globe
+A small snow globe, about ${v.miniCm} cm tall, sits ${place} in this scene. Inside its glass is ${world}.`, reveal,
+    v.miniSnow ? 'Inside, gentle snow falls and settles. Shaking it (G key while near) stirs the flakes.' : 'Inside, warm sunshine fills the dome with light shafts and drifting golden motes.'];
+  if (v.miniEnter) out.push('Entering: flying into the glass passes through a refraction ripple, and the viewer arrives inside the tiny world at full scale. It renders at higher resolution than its small size suggests. Flying up through the dome, or Esc, returns to this scene.');
+  out.push('Build: inline the contents of snowglobe-georgia-mini.js so this scene stays one file. If that file does not exist yet, build a simplified mini globe within the same 1/10 size limit.');
+  return out.join('\n');
+};
+const locLabel = v => ({ georgia: 'Georgia', atlanta: 'Atlanta' }[v.location] || (v.location === 'other' ? (v.locName.trim() || 'Other location') : 'None'));
+T.other = v => {
+  const n = v.locName.trim() || 'the location named in the form';
+  return `## Location: ${v.locName.trim() || 'Other'}
+Set the scene in ${n}. Use its real landmarks, landscape, architecture, plants and quality of light, and keep them true to its geography.`;
+};
+T.globe = v => {
+  const base = { walnut: 'a turned walnut base with an engraved brass band reading "Georgia"', marble: 'a polished Georgia white marble base with a carved peach-blossom border', pine: 'a hand-carved Georgia pine base showing the outline of the state' }[v.globeBase];
+  const entry = { ripple: 'a refraction ripple as the camera passes through the glass', dolly: 'a smooth dolly in while the world scales up around the viewer', frost: 'a soft frost wipe that clears to reveal the inside' }[v.globeEntry];
+  const out = [`## Snow globe
+A large glass snow globe on ${base}. The glass is a thin, clear shell with Fresnel reflections, subtle edge refraction and a faint chromatic shimmer. It shows the Georgia landscape (see Location) as a detailed miniature world on its floor.
+Navigation: the camera starts outside and orbits the globe. Flying toward the glass lets the viewer enter the dome through ${entry}. Inside, the miniature becomes a full landscape to explore, and the curved glass sky stays faintly visible overhead.
+Weather: starts with ${v.globeWeather === 'snow' ? 'falling snow' : 'sunshine'}. Snow drifts down slowly at density ${v.snowDensity}%, swirling a little when the globe is shaken (G key) and settling on roofs and trees.${v.blur ? ` An optional dreamy blur (depth-of-field bokeh at ${v.blurAmt}% strength) softens out-of-focus flakes for tremendous beauty and tranquility. B toggles it.` : ''}${v.snowToggle ? '\nSunshine mode: the viewer can turn off the snow (N key). The snow clears and warm sunshine fills the globe, with light shafts, sparkling glass highlights and drifting golden motes.' : ''}`];
+  if (v.miniBuild) {
+    out.push(`Mini globe (separate file, generated after the full scene is done and approved):
+- File: snowglobe-georgia-mini.js, an ES module that exports createSnowGlobe(device, format, options) and returns { update(dt), encode(pass, viewProj), setSnow(on), setSunshine(on), setBlur(on), dispose() }.
+- Size: no more than 1/${v.miniRatio} of the full scene (gzip). It keeps the glass, base, weather and the four region silhouettes with far fewer features (impostor towns, instanced trees, fewer particles).
+- Quality: renders at ${v.miniSS}x supersampling at small scale, so it stays crisp when the viewer moves close or enters it from a host scene.
+- Host scenes inline this file's contents so each host stays a single index.html.`);
+  }
+  return out.join('\n');
+};
+
+T.bots = v => {
+  const fam = botFamilies(v);
+  const out = [`## Bots
+No human figures anywhere. Every character is a bot with the features of an animal. Bots walk, glide on legs or hover, with no large wheels or tracks. Finish: ${FINISH[v.finish]}.${v.rings ? ' Each bot has a thin status ring that glows green when active and amber when charging.' : ''} Scale ${v.botScale}% of default, with about ${v.botCount} bots active at once.`];
+  fam.forEach(f => out.push(BOTS[f]));
+  out.push('Keep every holiday bot respectful: symbols are shown accurately and joyfully, and no bot imitates a religious figure.');
+  return out.join('\n\n');
+};
+
+T.light = v => {
+  const out = ['## Light and seasons'];
+  v.light.forEach(l => out.push(LIGHT[l]));
+  if (v.light.length === 2) out.push('Both modes: include a day and night toggle (T key) with a smooth dusk transition.');
+  const ss = v.season;
+  ss.forEach(s => out.push(SEASONS[s]));
+  if (ss.length > 1) out.push('Season selector: keys F1 to F4 or a small on-screen menu switch between the included seasons.');
+  if (fest(v)) out.push('Present these holiday celebrations together as a Festival of Lights: each tradition in its own zone with its own light color, connected by a lantern-lit path.');
+  hols(v).forEach(k => out.push(HOLIDAY[k]));
+  return out.join('\n\n');
+};
+
+T.mockups = v => {
+  if (!v.mockups) return '(Mockups are off. Turn on "Start with small mockups" in Generate.)';
+  const focus = { layout: 'the general layout', light: 'the lighting and mood', camera: 'the camera paths and viewpoints' }[v.mockFocus];
+  const isGlobe = v.item === 'snowglobe';
+  return `## Mockups first
+Before the full build, make a collection of ${v.mockCount} small mockups (${v.mockSize}) that explore ${focus}${isGlobe ? ' of the Georgia Snow Globe: how the four regions sit on the globe floor, the base style, and the path the camera takes into the dome' : ' of ' + ITEMS[v.item].name}.
+- Each mockup is a tiny, flat-shaded procedural WebGPU render that uses the same code path as the final build, at under 15 KB each.
+- Vary one big decision per mockup (arrangement, scale, focal point, color balance) and label each one with what it tests.
+- Put them side by side on one page, mockups.html, with a short note under each.
+${v.mockStop ? '- Then STOP and wait for my review. Build the full version from the mockup I pick.' : '- Then pick the strongest mockup yourself, say why, and continue to the full build.'}`;
+};
+
+T.tech = v => {
+  const r = rounds(v);
+  const tg = [];
+  if (v.target.includes('win')) tg.push('Windows 11 25H2, Chrome 157, RTX 5070 Ti, Ryzen 7800X3D, 180 Hz monitor');
+  if (v.target.includes('maclinux')) tg.push('Apple and Linux, Chrome stable, 2560x1440 at full resolution');
+  if (v.target.includes('laptop')) tg.push('Laptops and tablets: keep the high-end look unchanged, and only lower the render resolution automatically on devices that can\'t hold 60 fps');
+  const sp = [];
+  if (v.spPoses) sp.push(`Render ${v.poses} critic pose${v.poses > 1 ? 's' : ''} per round instead of 6.`);
+  if (v.spHalfRes) sp.push('Render draft rounds at 1280x720 and only the final round at 2560x1440.');
+  sp.push(`Scripted fly-through: ${v.flySec} s${v.flySec < 60 ? ' (the original was 60 s)' : ''}.`);
+  if (v.spPerfFinal) sp.push('Run the performance benchmark on the final round only.');
+  if (v.spEarly) sp.push('Stop iterating once the critic reports no major issues.');
+  if (v.spReuse) sp.push('Reuse shared procedural modules (sky, haze, terrain noise, bot rigs, snow particles) from earlier builds in this workspace when present.');
+  if (v.spOnlySel) sp.push('Build only the selected seasons and light modes. Do not stub the others.');
+  if (v.spFastCritic) sp.push('Use a faster model for draft critiques and the main model for the final review.');
+  if (v.mockups) sp.push('Lock the layout from the mockups before adding detail.');
+  const sAmb = v.sound.includes('ambience'), sMus = v.sound.includes('music');
+  const snd = sAmb && sMus ? 'Procedural Web Audio only: ambient sounds (wind, birds, water, bots) and gentle music. M mutes.'
+    : sAmb ? 'Procedural Web Audio ambient sounds only (wind, birds, water, bots). M mutes.'
+    : sMus ? 'Procedural Web Audio gentle music only. M mutes.' : 'No sound.';
+  return `## Shared technical spec (applies to every scene and asset)
+Priorities (in this order when they conflict)
+1. Visual quality
+2. Stable frame pacing at the target spec
+3. Small bundle size
+
+Constraints
+- No engines or 3D libraries (no Three.js, Babylon, Blender, Unity or Unreal). WebGPU only.
+- Everything procedural: no texture, model or audio files. One self-contained index.html.
+- Size budget: about ${v.budget} KB gzip or less. Report minified and gzip size.
+- Avoid allocations in the steady-state update and render loop. Preallocate reusable buffers, and verify allocation and GC behavior during the tour.
+- Retain the MIT license and credit Noniv/abyssal-garden in the delivered HTML, and repeat the credit in a README if one is supplied.
+
+Target
+${tg.map(t => '- ' + t).join('\n') || '- Chrome stable with WebGPU'}
+- GPU frame time no more than ${v.gpuMs} ms on average, and no frame over 16.7 ms during the scripted fly-through.
+
+Controls
+WASD move, mouse look (pointer lock), Q/E down and up, Shift fast, 1-6 viewpoints, Esc menu, M mute, H stats. Touch: one-finger look, two-finger move, on-screen viewpoint buttons.
+
+Sound
+${snd}
+
+Verification
+- Visual critic: a fresh subagent each round that sees ONLY the pose renders and a fly-through strip. Iterate for up to ${r} round${r > 1 ? 's' : ''}. That is ${v.repeatPct}% of the original Heritage Grove limit of ${v.origRounds} rounds.
+- Performance: GPU timestamp queries and a frame-time log from the scripted fly-through (average, p99, max), --bench --headed.
+- Speed-ups:
+${sp.map(s => '  - ' + s).join('\n')}`;
+};
+
+T.deliver = v => {
+  const it = ITEMS[v.item];
+  const out = ['## Done when', 'Visual, performance and advertised-control checks pass.', '', '## Deliver'];
+  if (v.mockups) out.push('1. mockups.html with the small mockups' + (v.mockStop ? ', then wait for my pick.' : '.'));
+  const n = v.mockups ? 2 : 1;
+  if (v.item === 'snowglobe') {
+    out.push(`${n}. index.html, the full Georgia Snow Globe World scene.`);
+    if (v.miniBuild) out.push(`${n + 1}. snowglobe-georgia-mini.js, the small insertable globe, generated after the full scene (no more than 1/${v.miniRatio} of its size), plus mini-demo.html that places it in a simple room.`);
+  } else if (it.kind === 'asset') {
+    out.push(`${n}. ${v.folder}.js, the insertable asset module, plus index.html that shows it in a simple room with a free camera.`);
+  } else {
+    out.push(`${n}. index.html, the whole ${it.name} scene.`);
+  }
+  out.push(`- Report minified and gzip size, the performance report, the critic's final review and ${v.spPoses ? v.poses : 6} screenshots.`);
+  return out.join('\n');
+};
+
+function fullPrompt(v) {
+  const inc = new Set(v.inc);
+  const parts = [`# Build: ${ITEMS[v.item].name}`, T.generate(v).split('\n').slice(1).join('\n')];
+  const blend = BLEND[[...v.theme].sort().join('+')];
+  if (blend) parts.push(`## Theme: ${themeTitle(v.theme)}\n${blend}`);
+  if (inc.has('scene')) parts.push(T.scene(v));
+  // The full Georgia landscape lives on the snow globe floor; other builds get light Georgia touches.
+  if (inc.has('georgia') && v.location === 'other') parts.push(T.other(v));
+  else if (inc.has('georgia') && v.location === 'atlanta') parts.push(T.atlanta(v));
+  else if (inc.has('georgia') && v.location === 'georgia' && v.item === 'snowglobe') parts.push(T.georgia(v));
+  else if (inc.has('georgia') && v.location === 'georgia') parts.push('## Location: Georgia\nAdd small Georgia touches where they fit: magnolias, peaches and Spanish moss.' + (ITEMS[v.item].kind === 'scene' && v.miniGlobe ? ' The mini snow globe carries the full taste of Georgia.' : ''));
+  if (inc.has('globe') && v.item === 'snowglobe') parts.push(T.globe(v));
+  if (inc.has('scene') && ITEMS[v.item].kind === 'scene' && v.miniGlobe) parts.push(T.mini(v));
+  if (inc.has('bots')) parts.push(T.bots(v));
+  if (inc.has('light')) parts.push(T.light(v));
+  if (inc.has('mockups') && v.mockups) parts.push(T.mockups(v));
+  if (inc.has('tech')) parts.push(T.tech(v));
+  if (inc.has('deliver')) parts.push(T.deliver(v));
+  let s = parts.join('\n\n');
+  if (v.fmt === 'plain') s = s.replace(/^#+\s*/gm, '').replace(/\*\*/g, '');
+  return s;
+}
+
+function cliText(v) {
+  const m = v.ccModel ? ` --model ${v.ccModel}` : '';
+  return `# In an empty folder named ${v.folder}, save the prompt as prompt.md (use the prompt.md button), then run:
+claude -p "Build what prompt.md describes, in this folder." --permission-mode ${v.ccPerm}${m} < prompt.md
+
+# Or start an interactive session and paste the prompt:
+claude${m}`;
+}
+
+/* ---------- Render ---------- */
+let edited = false;
+const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+// Show text one line per row, separated by hairlines. Headings become small labels and list markers are dropped.
+function show(el, text, code = false) {
+  el.dataset.raw = text;
+  el.innerHTML = text.split('\n').filter(l => l.trim()).map(l => {
+    if (code) return `<div class="ln code${l.startsWith('#') ? ' c' : ''}">${esc(l)}</div>`;
+    const m = l.match(/^(#+)\s+(.*)$/);
+    if (m) return `<div class="ln ${m[1].length === 1 ? 'h1' : 'h'}">${esc(m[2])}</div>`;
+    const sub = /^\s{2,}-\s/.test(l);
+    return `<div class="ln${sub ? ' sub' : ''}">${esc(l.replace(/^\s*-\s+/, ''))}</div>`;
+  }).join('');
+}
+function itemOk(k, th) { return ITEMS[k].themes.some(t => th.includes(t)); }
+function applyItem(k) {
+  $('#mockupsChk').checked = ITEMS[k].kind === 'asset';  // mockups are the default for assets
+  $('input[name=folder]').value = ITEMS[k].folder;
+}
+// Only offer scenes and assets that belong to the selected themes.
+function syncItems(v) {
+  const sel = $('#itemSel'), th = v.theme, want = v.mode === 'asset' ? 'asset' : 'scene';
+  const kindOk = k => ITEMS[k].kind === want;
+  let ok = k => kindOk(k) && itemOk(k, th);
+  const anyMatch = Object.keys(ITEMS).some(ok);
+  $('#modeNote').hidden = anyMatch || !th.length;
+  $('#modeNote').textContent = `No ${want}s belong to these themes yet, so every ${want} is listed.`;
+  if (!anyMatch) ok = kindOk;
+  for (const o of sel.options) o.hidden = o.disabled = !ok(o.value);
+  for (const g of $$('optgroup', sel)) g.hidden = [...g.children].every(o => o.hidden);
+  if (!ok(sel.value)) {
+    const first = [...sel.options].find(o => !o.hidden);
+    if (first) { sel.value = first.value; applyItem(first.value); return true; }
+  }
+  return false;
+}
+function render() {
+  let v = read();
+  if (syncItems(v)) v = read();
+  // keep light valid
+
+  const it = ITEMS[v.item];
+  $('#sceneTitle').textContent = it.name;
+  $('#sceneKind').textContent = it.kind === 'asset' ? 'Asset' : 'Whole scene';
+  $$('[data-item]').forEach(el => (el.hidden = el.dataset.item !== v.item));
+  $('#s-georgia').hidden = v.location === 'none';
+  $('#locH').textContent = 'Location: ' + locLabel(v);
+  $('#locNameField').hidden = v.location !== 'other';
+  $$('.geo-only').forEach(el => (el.hidden = v.location !== 'georgia'));
+  $$('.atl-only').forEach(el => (el.hidden = v.location !== 'atlanta'));
+  $('#s-globe').hidden = v.item !== 'snowglobe';
+  $('#s-mockups').hidden = !v.mockups;
+  $('#s-mini').hidden = !(it.kind === 'scene' && v.miniGlobe);
+  $('#miniRow').hidden = $('#miniWhere').hidden = it.kind !== 'scene';
+  if (!v.miniGlobe) $('#miniWhere').hidden = true;
+  // Themes: big tiles until one is picked, then a checkbox menu. Theme-specific parts stay hidden until then.
+  const anyTheme = v.theme.length > 0;
+  $('#tiles').hidden = anyTheme;
+  $('#themeMenu').hidden = !anyTheme;
+  $('#genBody').hidden = !anyTheme;
+  $('#themeTitle').textContent = themeTitle(v.theme);
+  $('#holField').hidden = !v.theme.includes('holidays');
+  $('#laptopNote').hidden = !v.target.includes('laptop');
+  $('#themesH').textContent = anyTheme ? 'Themes' : 'Choose a theme';
+  ['#s-scene', '#s-bots', '#s-summary', '#s-full'].forEach(s => ($(s).hidden = !anyTheme));
+  if (!anyTheme) ['#s-georgia', '#s-globe', '#s-mini', '#s-mockups'].forEach(s => ($(s).hidden = true));
+  $$('.rangeval').forEach(el => { const val = v[el.dataset.for]; el.textContent = el.dataset.for === 'miniRatio' ? '1/' + val : /Pct|Density|Amt|Scale/.test(el.dataset.for) ? val + '%' : el.dataset.for === 'miniSS' ? val + 'x' : val; });
+  const r = rounds(v);
+  $('#iterNote').innerHTML = `<b>${r} critic round${r > 1 ? 's' : ''}</b> at ${v.repeatPct}%. The original Heritage Grove prompt runs up to <b>${v.origRounds} rounds</b> of a fresh visual critic, each viewing 6 poses at 2560 × 1440 plus a 60 s fly-through.`;
+
+  $('#brief').innerHTML = [
+    ['Theme', themeTitle(v.theme), 1],
+    [it.kind === 'asset' ? 'Asset' : 'Scene', it.name, 1],
+    ['Location', locLabel(v)],
+    ['Light', lightNames(v).join(' + ') || 'None'],
+    ['Seasons', v.season.map(cap).join(', ') || 'None'],
+    ['Critic rounds', `${r} of ${v.origRounds}`]
+  ].map(([a, b, wide]) => `<div class="bc${wide ? ' wide' : ''}"><span>${a}</span><b>${b}</b></div>`).join('');
+
+  show($('#o-generate'), T.generate(v));
+  show($('#o-scene'), T.scene(v) + '\n\n' + T.light(v));
+  if (v.location === 'georgia') show($('#o-georgia'), T.georgia(v));
+  else if (v.location === 'atlanta') show($('#o-georgia'), T.atlanta(v));
+  else if (v.location === 'other') show($('#o-georgia'), T.other(v));
+  if (v.item === 'snowglobe') show($('#o-globe'), T.globe(v));
+  show($('#o-bots'), T.bots(v));
+  if (it.kind === 'scene' && v.miniGlobe) show($('#o-mini'), T.mini(v));
+  show($('#o-mockups'), T.mockups(v));
+  show($('#o-tech'), T.tech(v));
+  show($('#o-cli'), cliText(v), true);
+  if (!edited) $('#full').value = fullPrompt(v);
+  showDiff(v);
+  stats();
+  const on = v.ccOn;
+  $('#checkBridge').disabled = !on; $('#sendClaude').disabled = !on || !bridgeOk || running;
+  save(v);
+  return v;
+}
+function stats() {
+  const s = $('#full').value;
+  const words = (s.match(/\S+/g) || []).length;
+  $('#stats').innerHTML = `<span class="stat"><b>${words.toLocaleString()}</b> words</span><span class="stat"><b>${s.length.toLocaleString()}</b> characters</span><span class="stat">about <b>${Math.round(s.length / 4).toLocaleString()}</b> tokens</span>`;
+}
+
+/* ---------- Events ---------- */
+form.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'full') return;
+  edited = false; // a settings change rebuilds the Customized prompt
+  if (t.id === 'itemSel') applyItem(t.value);
+  render();
+});
+$('#tiles').addEventListener('click', e => {
+  const b = e.target.closest('.tile'); if (!b) return;
+  $(`input[name=theme][value=${b.dataset.theme}]`).checked = true;
+  edited = false;
+  render();
+  $('#s-generate').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('#full').addEventListener('input', () => { edited = true; stats(); showDiff(read()); });
+$('#viewSw').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $$('button', $('#viewSw')).forEach(x => x.classList.toggle('on', x === b));
+  $('#v-output').hidden = b.dataset.v !== 'output';
+  $('#v-custom').hidden = b.dataset.v !== 'custom';
+});
+// Output = the prompt from default settings. Lines that differ in the Customized prompt are highlighted.
+function showDiff(v) {
+  const def = fullPrompt({ ...DEFAULTS, fmt: v.fmt, inc: v.inc });
+  const a = def.split('\n'), b = $('#full').value.split('\n');
+  const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const keep = new Set();
+  for (let i = 0, j = 0; i < n && j < m;) { if (a[i] === b[j]) { keep.add(i); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+  const el = $('#o-default');
+  show(el, def);
+  const rows = [...el.children];
+  let k = 0, changed = 0;
+  a.forEach((line, i) => { if (!line.trim()) return; const r = rows[k++]; if (!keep.has(i)) { r.classList.add('chg'); changed++; } });
+  const added = b.filter(l => l.trim()).length - a.filter(l => l.trim()).length;
+  $('#diffCount').innerHTML = changed || added > 0 ? `<b>${changed}</b> default line${changed === 1 ? '' : 's'} change in Customized${added > 0 ? ` · <b>${added}</b> added` : ''}` : 'Customized matches the default';
+}
+
+$$('.pair').forEach(p => p.querySelector('.tabs')?.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  p.dataset.view = b.dataset.tab;
+  $$('button', b.parentNode).forEach(x => x.classList.toggle('on', x === b));
+}));
+
+// Nav chips
+const nav = $('#nav');
+$$('.pair').forEach(p => { const a = document.createElement('a'); a.href = '#' + p.id; a.className = 'chip'; a.textContent = p.dataset.title; a.dataset.id = p.id; nav.append(a); });
+function navVis() { $$('a', nav).forEach(a => (a.hidden = $('#' + a.dataset.id).hidden)); }
+new MutationObserver(navVis).observe(form, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) $$('a', nav).forEach(a => a.classList.toggle('on', a.dataset.id === e.target.id)); }), { rootMargin: '-40% 0px -55% 0px' });
+$$('.pair').forEach(p => io.observe(p));
+
+// Copy / download
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 1800); }
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement('textarea'); ta.value = text; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast('Copied');
+}
+function download(name, text, type = 'text/plain') {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) { const el = $('#' + b.dataset.copy); copy(el.dataset.raw || el.textContent); } });
+$('#copyAll').onclick = () => copy($('#full').value);
+// Copies whichever view is showing: the default Output or the Customized prompt.
+$('#copyFull').onclick = () => copy($('#v-custom').hidden ? $('#o-default').dataset.raw : $('#full').value);
+$('#dlPrompt').onclick = () => download('prompt.md', $('#full').value, 'text/markdown');
+$('#dlConfig').onclick = () => download('config.json', JSON.stringify(read(), null, 2), 'application/json');
+$('#dlBridge').onclick = () => download('bridge.mjs', $('#bridge-src').textContent.trimStart(), 'text/javascript');
+$('#importCfg').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { write(JSON.parse(await f.text())); edited = false; render(); toast('Settings imported'); } catch { toast('That file is not a valid config'); }
+  e.target.value = '';
+};
+$('#resetBtn').onclick = () => { write(DEFAULTS); edited = false; render(); toast('Reset to defaults'); };
+$('#narrowBtn').onclick = () => { const on = $('#app').classList.toggle('narrow'); $('#narrowBtn').textContent = on ? 'Full width' : 'Narrow preview'; };
+
+/* ---------- Claude Code bridge (optional) ---------- */
+let bridgeOk = false, running = null;
+const log = $('#claudeLog');
+const bridgeBase = () => (read().ccUrl || 'http://localhost:8787').replace(/\/+$/, '');
+function setStatus(ok, text) { $('#bridgeDot').className = 'okdot ' + (ok ? 'ok' : 'bad'); $('#bridgeStatus').textContent = text; }
+async function checkBridge() {
+  try {
+    const r = await fetch(bridgeBase() + '/api/health', { headers: { 'X-Scene-Builder': '1' } });
+    const j = await r.json();
+    bridgeOk = !!j.claude;
+    setStatus(bridgeOk, j.claude ? 'Connected · Claude Code ' + j.claude : 'Bridge running, but the claude command was not found');
+  } catch {
+    bridgeOk = false;
+    setStatus(false, location.protocol === 'file:' ? 'Open this page from the bridge (http://localhost:8787)' : 'Bridge not reachable');
+  }
+  render();
+}
+$('#checkBridge').onclick = checkBridge;
+$('#ccOn').addEventListener('change', e => { if (e.target.checked) checkBridge(); else { bridgeOk = false; setStatus(false, 'Claude Code is off'); $('#bridgeDot').className = 'okdot'; } });
+$('#sendClaude').onclick = async () => {
+  const v = read();
+  running = new AbortController();
+  $('#sendClaude').disabled = true; $('#stopClaude').disabled = false; $('#openBuild').hidden = true;
+  log.textContent = 'Sending to Claude Code...\n';
+  try {
+    const r = await fetch(bridgeBase() + '/api/build', {
+      method: 'POST', signal: running.signal,
+      headers: { 'Content-Type': 'application/json', 'X-Scene-Builder': '1' },
+      body: JSON.stringify({ prompt: $('#full').value, config: v, folder: v.folder, model: v.ccModel, permissionMode: v.ccPerm })
+    });
+    if (!r.ok) throw new Error((await r.text()) || r.statusText);
+    const p = r.headers.get('X-Build-Path');
+    if (p) { $('#openBuild').href = bridgeBase() + p; }
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    for (;;) { const { done, value } = await rd.read(); if (done) break; log.textContent += dec.decode(value, { stream: true }); log.scrollTop = log.scrollHeight; }
+    if (p) $('#openBuild').hidden = false;
+  } catch (e) {
+    log.textContent += '\n' + (e.name === 'AbortError' ? 'Stopped.' : 'Error: ' + e.message) + '\n';
+  }
+  running = null; $('#stopClaude').disabled = true; render();
+};
+$('#stopClaude').onclick = () => running && running.abort();
+
+/* ---------- Init ---------- */
+const saved = load();
+if (saved && !Array.isArray(saved.sound)) delete saved.sound;
+if (saved && !Array.isArray(saved.holiday)) delete saved.holiday; // older saved setting was a dropdown
+if (saved) write(saved);
+render();
+navVis();
+if (read().ccOn) checkBridge();
+})();
+</script>
+</body>
+</html>
