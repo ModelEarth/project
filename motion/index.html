@@ -58,7 +58,8 @@
   @media (min-height: 980px) { .camera-col { position: sticky; top: 20px; } }
   .camera { position: relative; aspect-ratio: 4 / 3; border-radius: var(--round);
             overflow: hidden; background: var(--stage); }
-  .mirror { position: absolute; inset: 0; transform: scaleX(-1); }
+  .camera:fullscreen { border-radius: 0; width: 100vw; height: 100vh; }
+  .mirror { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; }
   #cam, #backdrop, #overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   /* Background blur: the scene, the snow or drifting lights, and the camera video. Lines, dots and characters stay sharp. */
   .scene { position: absolute; inset: -40px; filter: blur(var(--bg-blur, 0px)); }
@@ -88,17 +89,26 @@
       radial-gradient(circle at 84% 16%, #FFF4D2 0 26px, #FFF4D244 27px 40px, transparent 41px),
       radial-gradient(ellipse 120% 40% at 50% 112%, #2F6B4F 0 60%, transparent 61%),
       linear-gradient(#2E2860, #17142F 75%); }
-  .mirror.flat { transform: none; }
-  .camera-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
+  .camera-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
   .legend { display: flex; gap: 16px; color: var(--muted); font-size: 14px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .cam-tools { display: flex; gap: 6px; }
+  .cam-tools { display: flex; gap: 6px; align-items: center; margin-left: auto; }
   .cam-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px 4px 11px; border: 0;
              border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600;
              color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
   .cam-btn:hover, .cam-btn[aria-expanded=true] { box-shadow: inset 0 0 0 1px var(--muted); }
   .cam-btn svg { width: 12px; height: 12px; transition: transform .15s; }
   #pause2 { padding: 4px 11px 4px 9px; }
+  #fsBtn { padding: 6px; justify-content: center; }
+  #fsBtn svg { width: 14px; height: 14px; }
+  /* In fullscreen mode, dock the fullscreen toggle over the lower-right corner of the video */
+  .camera:fullscreen #fsBtn {
+    position: fixed; right: 18px; bottom: 18px; z-index: 35;
+    padding: 10px; background: rgba(34, 30, 61, 0.85); color: #ECE9F4;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(6px);
+  }
+  .camera:fullscreen #fsBtn:hover { background: var(--cobalt); color: #fff; }
   .cam-btn:disabled { opacity: .5; cursor: default; }
   .cam-btn[aria-expanded=true] svg { transform: rotate(180deg); }
   .menu .menu-title + button, .menu hr + .menu-title { margin-top: 0; }
@@ -109,6 +119,10 @@
   [aria-checked=true] .check::after { content: ""; width: 9px; height: 5px; margin-top: -2px;
            border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
   .key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
+  .title-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%;
+               margin-right: 9px; vertical-align: middle; transform: translateY(-1px); }
+  .title-dot.red { background: var(--pink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pink) 20%, transparent); }
+  .title-dot.blue { background: var(--cobalt); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cobalt) 20%, transparent); }
 
   /* Face pointer panel */
   .face-panel { margin-top: 16px; padding: 18px 20px 20px; border-radius: var(--round);
@@ -139,6 +153,7 @@
   .meter.adjusting em, .meter:hover em, .meter:focus-within em { opacity: 1; }
   .panel-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px;
                 flex-wrap: wrap; margin-top: 12px; padding: 0 4px; }
+  .panel-sliders { display: flex; align-items: center; gap: 14px 22px; flex-wrap: wrap; }
   .panel-foot output { min-width: 3.2em; color: var(--ink); font-weight: 600; font-size: 14px; }
   .btn.small { padding: 6px 14px; font-size: 14px; }
   .bar.signed::after { content: ""; position: absolute; left: calc(50% - 1px); top: -3px; bottom: -3px;
@@ -303,14 +318,17 @@
           <span id="msgText">Allow camera access when your browser asks. The trackers take a few seconds to download.</span>
         </div>
         <div class="hud"><div id="toast" role="status" aria-live="polite"></div></div>
+        <button class="cam-btn" id="fsBtn" aria-label="Enter full screen" aria-pressed="false" title="Toggle full screen" data-local>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
       </div>
-      <div class="camera-foot">
+      <div class="camera-foot" id="cameraFoot">
         <p class="legend" aria-label="Line colors">
           <span><span class="key" style="background:#F2367A"></span>Hands</span>
           <span><span class="key" style="background:#FFC94A"></span>Face</span>
           <span><span class="key" style="background:#8098FF"></span>Body</span>
         </p>
-        <div class="cam-tools" data-local>
+        <div class="cam-tools" id="camTools" data-local>
           <button class="cam-btn" id="linesBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="linesMenu">Lines and dots <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button class="cam-btn" id="videoBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="videoMenu">Video <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button class="cam-btn" id="pause2" aria-pressed="false" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3.5" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="9.4" y="3.5" width="2.6" height="9" rx="1" fill="currentColor"/></svg>Pause</button>
@@ -320,7 +338,7 @@
       <section class="face-panel" aria-labelledby="faceTitle">
         <div class="face-head">
           <div>
-            <h2 id="faceTitle">Eye pointer</h2>
+            <h2 id="faceTitle"><span class="title-dot blue" aria-hidden="true"></span>Eye pointer</h2>
             <p id="faceStatus">Waiting for your face</p>
           </div>
           <div class="face-controls" data-local>
@@ -332,15 +350,20 @@
         <div class="meters" id="meters" data-local></div>
       </section>
       <div class="panel-foot" data-local>
-        <label class="sens">Background blur
-          <input type="range" id="bgBlur" min="0" max="20" step="1" value="0">
-          <output id="bgBlurOut" for="bgBlur">0 px</output></label>
+        <div class="panel-sliders">
+          <label class="sens">Background blur
+            <input type="range" id="bgBlur" min="0" max="20" step="1" value="0">
+            <output id="bgBlurOut" for="bgBlur">0 px</output></label>
+          <label class="sens">Face close-up
+            <input type="range" id="faceZoom" min="1" max="2.5" step="0.05" value="1">
+            <output id="faceZoomOut" for="faceZoom">1.0x</output></label>
+        </div>
         <button class="btn quiet small" id="restoreDefaults">Restore defaults</button>
       </div>
     </div>
 
     <section class="guide" aria-labelledby="guideTitle">
-      <h2 id="guideTitle">Gestures</h2>
+      <h2 id="guideTitle"><span class="title-dot red" aria-hidden="true"></span>Gestures</h2>
       <p>Each gesture lights up as it's recognized. Held gestures fill a bar until they fire. A dot on a tab means something there is active.</p>
 
       <div class="tabs" role="tablist" aria-label="Gesture groups" data-local>
@@ -468,10 +491,10 @@
 
 <div class="menu" id="linesMenu" role="menu" aria-label="Lines and dots" hidden data-local>
   <p class="menu-title">Style</p>
+  <button role="menuitemradio" data-style="mesh" aria-checked="false"><span class="radio"></span><span>Lines and Face Mesh<small>Every triangle the face tracker fits.</small></span></button>
   <button role="menuitemradio" data-style="both" aria-checked="false"><span class="radio"></span><span>Lines and dots</span></button>
   <button role="menuitemradio" data-style="lines" aria-checked="false"><span class="radio"></span><span>Lines only</span></button>
   <button role="menuitemradio" data-style="dots" aria-checked="false"><span class="radio"></span><span>Dots only<small>The face becomes a cloud of 478 points.</small></span></button>
-  <button role="menuitemradio" data-style="mesh" aria-checked="false"><span class="radio"></span><span>Detailed face mesh<small>Every triangle the face tracker fits.</small></span></button>
   <button role="menuitemradio" data-style="off" aria-checked="false"><span class="radio"></span><span>Off</span></button>
   <hr>
   <p class="menu-title">Show</p>
@@ -607,30 +630,57 @@ function handSVG({ index = "up", middle = "up" } = {}) {
 $("pointGlyph").innerHTML = handSVG();
 
 // Camera view settings, remembered between visits
-const view = { style: "both", hands: true, face: true, body: true, trails: false, video: "dark", mirror: true };
+const view = { style: "mesh", hands: true, face: true, body: true, trails: false, video: "dark", mirror: true };
 try {
   Object.assign(view, JSON.parse(localStorage.getItem("gesture-view") || "{}"));
   // Dark background became the default: switch to it once, then remember your choices as usual
   if (!localStorage.getItem("gesture-dark-default")) { view.video = "dark"; localStorage.setItem("gesture-dark-default", "1"); }
+  // Lines and Face Mesh became the default: switch to it once, then remember your choices as usual
+  if (!localStorage.getItem("gesture-mesh-default")) { view.style = "mesh"; localStorage.setItem("gesture-mesh-default", "1"); }
 } catch {}
 const COSTUMES = new Set(["rabbit", "santa", "reindeer", "snowman", "elf", "gingerbread"]);
 const NO_VIDEO = new Set(["dark", "snow", "relax", ...COSTUMES]);
 const SNOWING = new Set(["snow", "santa", "reindeer", "snowman", "elf", "gingerbread"]);
 let pauseDark = false;   // set while paused: show the dark background without changing your saved choice
 const shownVideo = () => pauseDark ? "dark" : view.video;
+let applyCameraCrop = () => {};
 function applyView() {
   if (!COSTUMES.has(view.video) && !document.querySelector(`#videoMenu [data-video="${view.video}"]`)) view.video = "camera";
   const v = shownVideo();
   $("camera").dataset.video = v;
   $("camera").classList.toggle("novideo", NO_VIDEO.has(v));
   $("camera").classList.toggle("snowy", SNOWING.has(v));
-  $("mirror").classList.toggle("flat", !view.mirror);
+  applyCameraCrop();
   for (const it of document.querySelectorAll("#linesMenu [data-style]")) it.setAttribute("aria-checked", it.dataset.style === view.style);
   for (const it of document.querySelectorAll("#videoMenu [data-video]")) it.setAttribute("aria-checked", it.dataset.video === shownVideo());
   for (const it of document.querySelectorAll("[data-show]")) it.setAttribute("aria-checked", !!view[it.dataset.show]);
   try { localStorage.setItem("gesture-view", JSON.stringify(view)); } catch {}
 }
 applyView();
+
+// Full-screen toggle: docks below lower-right of video normally, and over lower-right when full-screen
+const fsBtn = $("fsBtn"), camBox = $("camera"), camTools = $("camTools");
+const FS_ENTER_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const FS_EXIT_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function syncFullscreenBtn() {
+  const isFs = document.fullscreenElement === camBox;
+  if (isFs) {
+    if (fsBtn.parentElement !== camBox) camBox.appendChild(fsBtn);
+  } else {
+    if (fsBtn.parentElement !== camTools) camTools.appendChild(fsBtn);
+  }
+  fsBtn.innerHTML = isFs ? FS_EXIT_ICON : FS_ENTER_ICON;
+  fsBtn.setAttribute("aria-pressed", isFs);
+  fsBtn.setAttribute("aria-label", isFs ? "Exit full screen" : "Enter full screen");
+}
+syncFullscreenBtn();
+fsBtn.onclick = async () => {
+  try {
+    if (document.fullscreenElement === camBox) await document.exitFullscreen();
+    else await camBox.requestFullscreen();
+  } catch (err) { console.error(err); }
+};
+document.addEventListener("fullscreenchange", syncFullscreenBtn);
 
 // Gesture guide tabs
 const tabs = [...document.querySelectorAll(".tab")];
@@ -836,26 +886,40 @@ function setFaceOn(v) {
 }
 $("faceToggle").onclick = () => setFaceOn(!faceOn);
 $("recenter").onclick = () => recenter();
-// Panel settings saved in this browser: eye-pointer sensitivity and background blur
-const SETTING_DEFAULTS = { sensitivity: 1, bgBlur: 0 };
+// Panel settings saved in this browser: eye-pointer sensitivity, background blur, and face close-up scale
+const SETTING_DEFAULTS = { sensitivity: 1, bgBlur: 0, faceZoom: 1 };
 const settings = { ...SETTING_DEFAULTS };
 try { Object.assign(settings, JSON.parse(localStorage.getItem("gesture-settings") || "{}")); } catch {}
+const faceFocus = { x: 0.5, y: 0.45 };
+applyCameraCrop = () => {
+  const z = settings.faceZoom || 1;
+  const maxShift = (z - 1) / 2;
+  const tx = z > 1 ? clamp(0.5 - faceFocus.x, -maxShift, maxShift) * 100 : 0;
+  const ty = z > 1 ? clamp(0.5 - faceFocus.y, -maxShift, maxShift) * 100 : 0;
+  const flip = view.mirror ? "scaleX(-1) " : "";
+  $("mirror").style.transform = z > 1 ? `${flip}translate(${tx.toFixed(2)}%, ${ty.toFixed(2)}%) scale(${z})` : (view.mirror ? "scaleX(-1)" : "none");
+};
 function applySettings() {
   sensitivity = settings.sensitivity;
   $("sens").value = settings.sensitivity;
   $("bgBlur").value = settings.bgBlur;
   $("bgBlurOut").textContent = settings.bgBlur + " px";
   $("camera").style.setProperty("--bg-blur", settings.bgBlur + "px");
+  $("faceZoom").value = settings.faceZoom;
+  $("faceZoomOut").textContent = settings.faceZoom.toFixed(1) + "x";
+  applyCameraCrop();
   try { localStorage.setItem("gesture-settings", JSON.stringify(settings)); } catch {}
 }
 applySettings();
 $("sens").oninput = e => { settings.sensitivity = +e.target.value; applySettings(); };
 $("bgBlur").oninput = e => { settings.bgBlur = +e.target.value; applySettings(); };
+$("faceZoom").oninput = e => { settings.faceZoom = +e.target.value; applySettings(); };
 $("restoreDefaults").onclick = () => {
   Object.assign(cutoff, CUTOFF_DEFAULTS);
   saveCutoffs();
   for (const key in CUTOFF_DEFAULTS) placeMarks(key);
   Object.assign(settings, SETTING_DEFAULTS);
+  faceFocus.x = 0.5; faceFocus.y = 0.45;
   applySettings();
   announce("Defaults restored");
 };
@@ -1315,6 +1379,13 @@ function handleFace(result, now, hands = []) {
     face.closedAt = 0;
     return;
   }
+  // Smoothly center face close-up crop on the active person's face center
+  const cx = (f[10].x + f[152].x + f[234].x + f[454].x) / 4;
+  const cy = (f[10].y + f[152].y + f[234].y + f[454].y) / 4;
+  faceFocus.x += (cx - faceFocus.x) * 0.2;
+  faceFocus.y += (cy - faceFocus.y) * 0.2;
+  applyCameraCrop();
+
   const shapes = {};
   for (const c of result.faceBlendshapes?.[0]?.categories ?? []) shapes[c.categoryName] = c.score;
   const s = n => shapes[n] ?? 0;
