@@ -65,9 +65,30 @@ $('#reset').addEventListener('click',()=>{preset('sunny');visit('overview');});
 $('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('#fullscreen').requestFullscreen)await $('#fullscreen').requestFullscreen();else announce('Fullscreen is not available in this browser.');}catch{announce('Fullscreen could not be opened.');}});
 addEventListener('fullscreenchange',()=>$('#full').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'));
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){pause();stopTour();}});
-try{world=createWorld($('#scene'),{onSelect:visit,onManual:stopTour,reduced});}catch(e){$('#fallback').hidden=false;$('#fallback').textContent+=' '+e.message;for(const b of[$('#tour'),$('#underground'),$('#delivery'),...document.querySelectorAll('[data-place]')])b.disabled=true;}
+const flightButton=$('#flight');
+flightButton.addEventListener('click',()=>world?.toggleFlight());
+function flightChange(active){
+ flightButton.setAttribute('aria-pressed',String(active));
+ flightButton.textContent=active?'Exit first person':'First person';
+ $('#flight-help').hidden=!active;
+ if(!active && document.activeElement===$('#scene'))flightButton.focus({preventScroll:true});
+}
+function worldUnavailable(error){
+ world?.destroy();
+ world=null;
+ $('#fallback').hidden=false;
+ $('#fallback').textContent='3D is unavailable. '+error.message+' The energy controls still work.';
+ for(const b of [flightButton,$('#tour'),$('#underground'),$('#delivery'),...document.querySelectorAll('[data-place]')])b.disabled=true;
+ stopTour();
+}
+try{
+ const created=createWorld($('#scene'),{onSelect:visit,onManual:stopTour,onLost:worldUnavailable,onFlightChange:flightChange,onStats:text=>{const stats=$('#flight-stats');stats.hidden=!text;stats.textContent=text;},reduced});
+ const ready=scene=>{world=scene;flightButton.disabled=false;if(currentPlace!=='overview')scene.visit(currentPlace);};
+ if(created.then)created.then(ready).catch(worldUnavailable);
+ else ready(created);
+}catch(error){worldUnavailable(error);}
 update('sunny');
-function frame(now){const dt=last?Math.min(.08,(now-last)/1000):0;last=now;if(!document.hidden){if(playing){accumulator+=dt;if(accumulator>=.1){config.hour=(config.hour+accumulator*.4)%24;accumulator=0;update();}}if(touring){tourElapsed+=dt;if(tourElapsed>=(stops[tourIndex]==='bots'?deliveryStopSeconds:8)){tourElapsed=0;tourIndex=(tourIndex+1)%stops.length;visit(stops[tourIndex],{manual:false});}}world?.render(state,dt);}requestAnimationFrame(frame);}requestAnimationFrame(frame);
+function frame(now){const dt=last?Math.min(.08,(now-last)/1000):0;last=now;if(!document.hidden){if(playing){accumulator+=dt;if(accumulator>=.1){config.hour=(config.hour+accumulator*.4)%24;accumulator=0;update();}}if(touring){tourElapsed+=dt;if(tourElapsed>=(stops[tourIndex]==='bots'?deliveryStopSeconds:8)){tourElapsed=0;tourIndex=(tourIndex+1)%stops.length;visit(stops[tourIndex],{manual:false});}}try{world?.render(state,dt);}catch(error){worldUnavailable(error);}}requestAnimationFrame(frame);}requestAnimationFrame(frame);
 // Common API for ordinary controls, a future gesture adapter, and page tools.
 const api={setTime,setWeather,preset,visit,tour,pause,get state(){return{...state,settings:{...config},playing,touring,place:currentPlace};}};
 window.EnergyWorld=api;

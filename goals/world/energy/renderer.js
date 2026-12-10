@@ -1,4 +1,6 @@
-// Small dependency-free WebGL renderer. All geometry is generated locally; no models/CDNs.
+import { createGpuScene } from './webgpu.js';
+import { createFlightControls } from './flight.js';
+// Small dependency-free WebGPU renderer. All geometry is generated locally; no models/CDNs.
 const TAU = Math.PI * 2;
 const C = { grass:'#738b68', edge:'#80755d', soil:'#675f4d', cream:'#d9cfb5', roof:'#4d6463', solar:'#244e64', cell:'#5d94aa', road:'#566369', path:'#b7b49a', metal:'#c6d6cf', battery:'#b0cd83', trunk:'#6b6850', leaves:'#4d806b', window:'#d4e3bc', grid:'#b6a2d4' };
 const rgb = h => h.match(/\w\w/g).map(n => parseInt(n,16)/255);
@@ -8,7 +10,7 @@ const norm = a => {const n=Math.hypot(...a)||1;return a.map(x=>x/n);};
 const dot = (a,b) => a.reduce((s,x,i)=>s+x*b[i],0);
 const identity = () => new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
 function multiply(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o;}
-function perspective(fov,aspect,near,far){const f=1/Math.tan(fov/2),m=new Float32Array(16);m[0]=f/aspect;m[5]=f;m[10]=(far+near)/(near-far);m[11]=-1;m[14]=2*far*near/(near-far);return m;}
+function perspective(fov,aspect,near,far){const f=1/Math.tan(fov/2),m=new Float32Array(16);m[0]=f/aspect;m[5]=f;m[10]=far/(near-far);m[11]=-1;m[14]=far*near/(near-far);return m;}
 function lookAt(eye,target){const z=norm(sub(eye,target)),x=norm(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]);}
 function transform(x,y,z,rot=0,axis='y'){const m=identity(),c=Math.cos(rot),s=Math.sin(rot);if(axis==='z'){m[0]=c;m[1]=s;m[4]=-s;m[5]=c;}else{m[0]=c;m[2]=-s;m[8]=s;m[10]=c;}m[12]=x;m[13]=y;m[14]=z;return m;}
 class Geometry {
@@ -22,18 +24,12 @@ class Geometry {
  cylinder(x,y,z,r,h,color,top=r,n=10){for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU,A=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],B=[x+Math.cos(b)*r,y,z+Math.sin(b)*r],T=[x+Math.cos(a)*top,y+h,z+Math.sin(a)*top],U=[x+Math.cos(b)*top,y+h,z+Math.sin(b)*top];this.quad(A,T,U,B,color);this.triangle([x,y+h,z],U,T,color);this.triangle([x,y,z],A,B,color);}}
  roof(x,y,z,w,d,h,color){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c=[x+w/2,y,z+d/2],q=[x-w/2,y,z+d/2],r=[x-w/2,y+h,z],s=[x+w/2,y+h,z];this.quad(q,c,s,r,color);this.quad(b,a,r,s,color);this.triangle(a,q,r,color);this.triangle(c,b,s,color);}
 }
-export function createWorld(canvas,{onSelect,onManual,reduced=false}){
- const gl=canvas.getContext('webgl',{antialias:true,alpha:true,preserveDrawingBuffer:false});
- if(!gl)throw new Error('WebGL is unavailable');
- const vertex=`attribute vec3 aPosition;attribute vec3 aNormal;attribute vec4 aColor;uniform mat4 uVP;uniform mat4 uModel;varying vec3 vNormal;varying vec4 vColor;varying float vDepth;void main(){vec4 p=uModel*vec4(aPosition,1.);gl_Position=uVP*p;vNormal=mat3(uModel)*aNormal;vColor=aColor;vDepth=gl_Position.w;}`;
- const fragment=`precision mediump float;varying vec3 vNormal;varying vec4 vColor;varying float vDepth;uniform vec3 uSun;uniform vec3 uSky;uniform float uDay;void main(){float lambert=max(0.,dot(normalize(vNormal),normalize(uSun)));float light=.22+uDay*(.32+.5*lambert);vec3 lit=vColor.rgb*light;lit=mix(lit,vColor.rgb,vColor.a);float fog=smoothstep(90.,200.,vDepth)*.65;gl_FragColor=vec4(mix(lit,uSky,fog),1.);}`;
- function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
- const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Unable to initialize 3D program');gl.useProgram(program);
- const uniforms=Object.fromEntries(['VP','Model','Sun','Sky','Day'].map(n=>[n,gl.getUniformLocation(program,'u'+n)]));
- const attrs=[['aPosition',3,0],['aNormal',3,12],['aColor',4,24]].map(([n,s,o])=>[gl.getAttribLocation(program,n),s,o]);
- gl.enable(gl.DEPTH_TEST);
- function upload(g){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.v),gl.STATIC_DRAW);return{buffer:b,count:g.v.length/10};}
- function draw(mesh,m=identity()){gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);for(const[a,s,o]of attrs){gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,s,gl.FLOAT,false,40,o);}gl.uniformMatrix4fv(uniforms.Model,false,m);gl.drawArrays(gl.TRIANGLES,0,mesh.count);}
+export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onStats,reduced=false}){
+ const gpu=await createGpuScene(canvas,onLost);
+ const upload=gpu.upload;
+ const baseModel=identity();
+ let light=1;
+ const draw=(mesh,model=baseModel)=>gpu.draw(mesh,model,light);
  const world=new Geometry(),windows=new Geometry();
  const box=(...v)=>world.box(...v),cyl=(...v)=>world.cylinder(...v);
  // A floating landscape with an intentionally open front-right underground vault.
@@ -254,24 +250,36 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
  const paths=[{kind:'solar',a:[-15,4.85,20],b:[0,.4,8],c:[11.5,.5,7]},{kind:'wind',a:[-3,14,-25],b:[-3,.4,8],c:[0,.4,8]},{kind:'battery',a:[22,-4,15],b:[11.5,-4,7],c:[11.5,.5,7]},{kind:'grid',a:[-28,2.7,3.4],b:[-28,.5,8],c:[0,.5,8]},{kind:'homes',a:[0,.5,8],b:[-12,.5,6],c:[-12,1,0]}];
  const conduit=new Geometry();for(const p of paths)for(const[a,b]of[[p.a,p.b],[p.b,p.c]]){const d=sub(b,a),steps=Math.ceil(Math.hypot(...d));for(let i=0;i<steps;i++){const t=i/steps;conduit.box(a[0]+d[0]*t,a[1]+d[1]*t,a[2]+d[2]*t,.12,.12,.12,'#8c9b7d');}}const conduitMesh=upload(conduit);
  let camera={target:[0,0,0],yaw:.54,pitch:.65,distance:88},destination=null,vp=identity(),drag=null,motion=0;
- const resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.6);const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);};
+ const flight=createFlightControls(canvas,{onManual:()=>{onManual();destination=null;following=false;},onChange:onFlightChange,onStats,onSelect});
+ const resize=()=>{
+  const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.6);
+  const width=Math.min(gpu.maxDimension,Math.max(1,Math.round(r.width*d)));
+  const height=Math.min(gpu.maxDimension,Math.max(1,Math.round(r.height*d)));
+  if(canvas.width!==width)canvas.width=width;
+  if(canvas.height!==height)canvas.height=height;
+ };
  const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
- canvas.addEventListener('pointerdown',e=>{onManual();destination=null;drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});});
- canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;camera.yaw-=(e.clientX-drag.x)*.007;camera.pitch=Math.min(1.3,Math.max(.12,camera.pitch+(e.clientY-drag.y)*.006));drag.x=e.clientX;drag.y=e.clientY;});
- canvas.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const click=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6;drag=null;if(click)pick(e.clientX,e.clientY);});
- canvas.addEventListener('pointercancel',()=>{drag=null;});
- canvas.addEventListener('wheel',e=>{e.preventDefault();onManual();destination=null;camera.distance=Math.min(140,Math.max(15,camera.distance*Math.exp(e.deltaY*.001)));},{passive:false});
- canvas.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return;e.preventDefault();onManual();destination=null;if(e.key==='ArrowLeft')camera.yaw-=.13;if(e.key==='ArrowRight')camera.yaw+=.13;if(e.key==='ArrowUp')camera.pitch=Math.min(1.3,camera.pitch+.08);if(e.key==='ArrowDown')camera.pitch=Math.max(.12,camera.pitch-.08);if(['+','='].includes(e.key))camera.distance=Math.max(15,camera.distance-4);if(e.key==='-')camera.distance=Math.min(140,camera.distance+4);});
+ const orbitEvents=new AbortController();
+ const orbit=(name,handler,options)=>canvas.addEventListener(name,handler,{...options,signal:orbitEvents.signal});
+ orbit('pointerdown',e=>{if(flight.active)return;onManual();destination=null;drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});});
+ orbit('pointermove',e=>{if(flight.active)return;if(!drag||drag.id!==e.pointerId)return;camera.yaw-=(e.clientX-drag.x)*.007;camera.pitch=Math.min(1.3,Math.max(.12,camera.pitch+(e.clientY-drag.y)*.006));drag.x=e.clientX;drag.y=e.clientY;});
+ orbit('pointerup',e=>{if(flight.active)return;if(!drag||drag.id!==e.pointerId)return;const click=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6;drag=null;if(click)pick(e.clientX,e.clientY);});
+ orbit('pointercancel',()=>{drag=null;});
+ orbit('wheel',e=>{if(flight.active)return;e.preventDefault();onManual();destination=null;camera.distance=Math.min(140,Math.max(15,camera.distance*Math.exp(e.deltaY*.001)));},{passive:false});
+ orbit('keydown',e=>{if(flight.active)return;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return;e.preventDefault();onManual();destination=null;if(e.key==='ArrowLeft')camera.yaw-=.13;if(e.key==='ArrowRight')camera.yaw+=.13;if(e.key==='ArrowUp')camera.pitch=Math.min(1.3,camera.pitch+.08);if(e.key==='ArrowDown')camera.pitch=Math.max(.12,camera.pitch-.08);if(['+','='].includes(e.key))camera.distance=Math.max(15,camera.distance-4);if(e.key==='-')camera.distance=Math.min(140,camera.distance+4);});
  function project(p){const v=[...p,1],q=[0,0,0,0];for(let r=0;r<4;r++)for(let k=0;k<4;k++)q[r]+=vp[k*4+r]*v[k];const rect=canvas.getBoundingClientRect();return[q[0]/q[3]*rect.width/2+rect.left+rect.width/2,-q[1]/q[3]*rect.height/2+rect.top+rect.height/2,q[3]];}
  function pick(x,y){let best=null,dist=65;for(const[k,p]of Object.entries({solar:[-15,4.5,20],wind:[-3,13,-25],battery:[22,-3,15],bots:leadCourier,grid:[-28,3,4]})){const q=project(p),d=Math.hypot(x-q[0],y-q[1]);if(q[2]>0&&d<dist){best=k;dist=d;}}if(best)onSelect(best);}
  const views={gallery:{target:[-7,-2.2,21],distance:56,yaw:.03,pitch:.13},overview:{target:[0,0,0],distance:88,yaw:.54,pitch:.65},solar:{target:[-15,2,17],distance:34,yaw:.5,pitch:.65},wind:{target:[-3,7,-22],distance:48,yaw:.5,pitch:.35},battery:{target:[22,-3,15],distance:26,yaw:-.18,pitch:.55},bots:{target:[19,-3,14],distance:10,yaw:-.85,pitch:.38},grid:{target:[-27,2,4],distance:31,yaw:.7,pitch:.42}};
- function visit(key){if(!views[key])return false;galleryOpen=key==='gallery';following=key==='bots';destination={...views[key],target:[...views[key].target]};if(following){deliveryStart=motion;destination.target=[...(reduced?leadCourier:exchangePosition)];}if(reduced){camera=destination;destination=null;}return true;}
- function render(state,dt){resize();motion+=reduced?0:dt;
+ function visit(key){if(!views[key])return false;flight.stop();galleryOpen=key==='gallery';following=key==='bots';destination={...views[key],target:[...views[key].target]};if(following){deliveryStart=motion;destination.target=[...(reduced?leadCourier:exchangePosition)];}if(reduced){camera=destination;destination=null;}return true;}
+ function render(state,dt){flight.update(dt);motion+=reduced?0:dt;
   if(following && destination)destination.target=[...leadCourier];
   if(destination){const f=1-Math.exp(-dt*3);for(const k of['yaw','pitch','distance'])camera[k]+=(destination[k]-camera[k])*f;camera.target=camera.target.map((v,i)=>v+(destination.target[i]-v)*f);}
-  const day=Math.max(.04,state.sun),sky=[.055+day*.43,.11+day*.53,.16+day*.49];gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  const cp=Math.cos(camera.pitch),eye=[camera.target[0]+Math.sin(camera.yaw)*camera.distance*cp,camera.target[1]+Math.sin(camera.pitch)*camera.distance,camera.target[2]+Math.cos(camera.yaw)*camera.distance*cp];
-  vp=multiply(perspective(.65,canvas.width/canvas.height,.2,300),lookAt(eye,camera.target));gl.uniformMatrix4fv(uniforms.VP,false,vp);gl.uniform3fv(uniforms.Sun,[-Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35]);gl.uniform3fv(uniforms.Sky,sky);gl.uniform1f(uniforms.Day,day);
+  const day=Math.max(.04,state.sun),sky=[.055+day*.43,.11+day*.53,.16+day*.49];
+  light=day;
+  const cp=Math.cos(camera.pitch);
+  const eye=flight.active?flight.eye:[camera.target[0]+Math.sin(camera.yaw)*camera.distance*cp,camera.target[1]+Math.sin(camera.pitch)*camera.distance,camera.target[2]+Math.cos(camera.yaw)*camera.distance*cp];
+  vp=multiply(perspective(.65,canvas.width/canvas.height,.2,300),lookAt(eye,flight.active?flight.target:camera.target));
+  gpu.begin(vp,[-Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35],sky);
   draw(staticMesh);
   if(!galleryOpen)draw(coverMesh);
   draw(conduitMesh);
@@ -290,7 +298,7 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
     pulse(solarArrow,-23.7,-8.6,-2.24,state.solar*.4);
     pulse(storageArrow,-5.5,13.7,-3.59,state.charge-state.discharge);
   }
-  gl.uniform1f(uniforms.Day,Math.max(day,.22));draw(windowMesh);gl.uniform1f(uniforms.Day,day);
+  light=Math.max(day,.22);draw(windowMesh);light=day;
   towers.forEach(([x,z,h],i)=>{const angle=motion*(state.wind>0?(.3+state.wind/12):0)+i;for(let j=0;j<3;j++)draw(bladeMesh,transform(x,h+.15,z+1.3,angle+j*TAU/3,'z'));draw(hubMesh,transform(x,h+.15,z+1.3));});
   const deliveryTime=following&&!reduced?motion-deliveryStart:motion+5;
   leadCourier=courier(19,deliveryTime%28);
@@ -300,7 +308,7 @@ export function createWorld(canvas,{onSelect,onManual,reduced=false}){
   }
 
   for(const p of paths){let power=0,reverse=false;if(p.kind==='solar')power=state.solar;if(p.kind==='wind')power=state.wind;if(p.kind==='homes')power=state.demand;if(p.kind==='grid'){power=Math.abs(state.grid);reverse=state.grid<0;}if(p.kind==='battery'){power=Math.max(state.charge,state.discharge);reverse=state.charge>0;}if(power<.15)continue;for(let i=0;i<5;i++){let t=(motion*.2+i/5)%1;if(reverse)t=1-t;const a=t<.5?p.a:p.b,b=t<.5?p.b:p.c,k=(t% .5)*2;draw(orbMesh,transform(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k+.13,a[2]+(b[2]-a[2])*k));}}
+  gpu.end();
  }
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();document.getElementById('fallback').hidden=false;});
- return{render,visit,get camera(){return camera;},destroy(){ro.disconnect();}};
+ return{render,visit,toggleFlight:flight.toggle,get camera(){return flight.active?{target:flight.eye,yaw:flight.yaw}:camera;},destroy(){orbitEvents.abort();flight.destroy();ro.disconnect();gpu.destroy();}};
 }

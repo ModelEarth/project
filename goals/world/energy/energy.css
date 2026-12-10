@@ -802,3 +802,20 @@ footer {
   #gallery-reading { top: 143px; width: 88%; text-align: center; }
   .scene-caption { bottom: 145px; }
 }
+
+.flight-help,
+.flight-stats {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 6px 9px;
+  border-radius: 5px;
+  background: #0d1c23e8;
+  color: #f3f8f5;
+  font-size: 11px;
+  pointer-events: none;
+}
+.flight-help { top: 65px; }
+.flight-stats { top: 116px; }

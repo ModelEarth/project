@@ -4,16 +4,16 @@ Reviewable first scene for Goal 7. Everything changed is inside `goals/world/ene
 
 ## What is built
 
-- Dependency-free procedural WebGL neighborhood: eight homes with rooftop solar, thin solar parking canopies over cars, three wind turbines, an office datacenter, grid gateway, and a visible underground battery vault.
+- Dependency-free procedural WebGPU neighborhood: eight homes with rooftop solar, thin solar parking canopies over cars, three wind turbines, an office datacenter, grid gateway, and a visible underground battery vault.
 - Two yellow industrial quadrupeds use jointed legs and arm-mounted grippers to move battery packs from an underground exchange to the datacenter via twin freight lifts. Their delivery animation illustrates transport independently of the energy balance.
 - Day/night lighting, turbine animation, directional energy-flow particles, orbit/zoom controls, a seven-stop camera tour, and an underground close-up.
 - Time slider, day presets, playback, wind and cloud controls, and four learning scenarios.
 - Deterministic microgrid with AC power balance, battery capacity/reserve and power limits, charging/discharging efficiency, grid imports/exports, and live explanations.
-- Keyboard and touch/pointer controls, reduced-motion behavior, page tools, and a useful controls-only WebGL fallback. No external assets, packages, trackers or camera permission.
+- Keyboard and touch/pointer controls, reduced-motion behavior, page tools, and a useful controls-only fallback when WebGPU is unavailable. No external assets, packages, trackers or camera permission.
 
 ## Preview
 
-Open `preview.html` directly in Chrome, Brave, Safari or Edge. This generated single-file preview needs no server or Internet. It includes the scene and all standalone controls; shared world panels are omitted in this offline version. Project navigation links expect the normal website context.
+Open `preview.html` in a browser with WebGPU enabled. If the browser blocks WebGPU or pointer lock for local files, serve the scene over localhost or HTTPS instead. It includes the scene and all standalone controls; shared world panels are omitted in this offline version. Project navigation links expect the normal website context.
 
 For the normal modular page and shared panels:
 
@@ -35,13 +35,15 @@ node goals/world/energy/tools/build-preview.mjs
 | --- | --- |
 | `index.html`, `energy.css` | Responsive page, controls, explanations and assumptions |
 | `model.mjs` | Pure production, dispatch and repeatable day-preview calculations |
-| `renderer.js` | Procedural geometry, WebGL lighting, camera and animation |
+| `renderer.js` | Procedural geometry, camera and animation |
+| `webgpu.js` | WGSL shaders, pipeline, buffers and scene submission |
+| `flight.js` | First-person keyboard, pointer-lock and touch controls |
 | `energy.js` | UI, tour, common interaction API and shared-panel adapter |
 | `hotspots.csv`, `floorplan.svg` | Shared hotspot list and map |
 | `model.test.mjs`, `controls.test.mjs` | Model invariants and interaction-state tests |
 | `preview.html` | Generated offline review copy |
 
-The normal page imports existing `../panels.js`, the `loadHotspots` export from `../flythru.js`, and existing shared CSS. Its orbit camera has a small local adapter for the panels' visit/jump actions. It does not use shared flyThru's collision/pathfinding engine. No shared file has been modified. The map shows the camera target, not a first-person position. Free-ground double-click navigation is unsupported; use named stops or orbit controls.
+The normal page imports existing `../panels.js`, the `loadHotspots` export from `../flythru.js`, and existing shared CSS. Its orbit camera has a small local adapter for the panels' visit/jump actions. It does not use shared flyThru's collision/pathfinding engine. No shared file has been modified. The map shows the camera target in orbit mode and the viewer position in first person. **First person** starts free flight through the model. Use WASD to move, Q/E to move down/up, Shift to accelerate, and mouse look (drag when pointer lock is unavailable). On touch, drag one finger to look and two fingers to move. Keys 1–6 jump to the six named locations and return to the guided camera. Esc or the first-person toggle returns to orbit. H shows frame cadence in FPS. Movement is bounded by the scene extents and has no object collision.
 
 `window.EnergyWorld` exposes `setTime(hour)`, `setWeather({wind, cloud})`, `preset(name)`, `visit(place)`, `tour(on)`, `pause()`, and a read-only state snapshot. `pause()` stops day playback; `tour(false)` stops the camera tour. Weather uses m/s and a 0–1 cloud fraction. These actions are suitable for the team's future gesture adapter. Shared panels expose the time, scenario and visit actions as page tools. Standalone controls continue to work if the shared panels cannot load.
 
@@ -60,18 +62,18 @@ Open **Utility cutaway** and select **10:00** from the default weather settings 
 ## Validation
 
 ```sh
-node --test goals/world/energy/model.test.mjs goals/world/energy/controls.test.mjs
+node --test goals/world/energy/model.test.mjs goals/world/energy/controls.test.mjs goals/world/energy/flight.test.mjs
 node --input-type=module --check < goals/world/energy/energy.js
 node --input-type=module --check < goals/world/energy/renderer.js
 ```
 
-Thirteen tests cover power balance over 1,728 time/weather combinations, battery limits and losses, renewable operating limits, deterministic scrubbing, presets, tour progression/interruption, playback, reset and invalid API input. An earlier Chrome review confirmed that the offline scene rendered, the midnight control showed zero solar and battery discharge, and the underground control opened the vault view. The latest courier, utility gallery and mobile layout still need visual review. The environment blocked the loopback preview server, so shared panels have yet to be verified over HTTP.
+Fourteen tests cover power balance over 1,728 time/weather combinations, battery limits and losses, renewable operating limits, deterministic scrubbing, presets, tour progression/interruption, playback, reset, invalid API input, and first-person keyboard, touch, and pointer-lock transitions. The automated tests exercise the simulation and scripted controls. Browser/GPU rendering, real pointer lock, mobile feel and shared panels still need review. This environment blocked the loopback preview server.
 
 ## Coordination follow-ups
 
 This checkout was based on local project commit `84dc998` from December 8. Check current upstream before opening a PR.
 
-The live [Scene & Asset Builder](https://model.earth/project/builder/) calls for procedural WebGPU and a self-contained `index.html`, plus shared navigation, procedural audio, and a GPU timing report. This prototype uses WebGL, orbit controls and a separate self-contained `preview.html`. Confirm with Loren whether to review the prototype first or port it to the builder format before merging.
+The live [Scene & Asset Builder](https://model.earth/project/builder/) calls for procedural WebGPU and a self-contained `index.html`, plus shared navigation, procedural audio, and a GPU timing report. The scene uses WebGPU and provides first-person controls. The offline bundle remains `preview.html` while the normal page loads shared project panels. A self-contained production `index.html`, procedural audio, allocation profiling and GPU timing/visual reports remain follow-ups.
 
 - Agree the scene title, visual style and educational assumptions with Loren using the shared description/builder workflow.
 - Coordinate historical timeline/ECharts work with Gary and Harsha. No historical indicators or fabricated real-world statistics have been added.

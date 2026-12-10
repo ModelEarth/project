@@ -18,10 +18,12 @@
 <section class="world" id="fullscreen" aria-label="Interactive renewable neighborhood">
 <canvas id="scene" tabindex="0" aria-label="3D neighborhood. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom. Use the places below to explore objects." aria-describedby="camera-help"></canvas>
 <div class="scene-top"><div class="location"><span class="live-dot"></span> SUNHOLLOW COMMONS <small>Illustrative microgrid · 8 homes + datacenter</small></div><button id="full" class="glass" aria-label="Enter fullscreen">⛶</button></div>
-<div id="fallback" hidden role="status">The 3D view needs WebGL. You can still explore every scenario and energy metric using the controls.</div>
+<div id="fallback" hidden role="status">The 3D view needs WebGPU. You can still explore every scenario and energy metric using the controls.</div>
 <div class="scene-caption"><span id="view-label">01 / THE NEIGHBORHOOD</span><h2 id="view-title">Sunhollow Commons</h2><p id="view-copy">Explore the solar parking lot, then follow a battery to the datacenter.</p></div>
 <div id="gallery-reading" hidden></div>
-<div class="view-tools"><button class="glass" id="overview">↺ Overview</button><button class="glass" id="underground" aria-pressed="false">↓ Utility cutaway</button><button class="glass" id="delivery">Follow a battery</button><button class="glass" id="tour" aria-pressed="false">▷ Guided tour</button></div>
+<div class="view-tools"><button class="glass" id="flight" aria-pressed="false" disabled>First person</button><button class="glass" id="overview">↺ Overview</button><button class="glass" id="underground" aria-pressed="false">↓ Utility cutaway</button><button class="glass" id="delivery">Follow a battery</button><button class="glass" id="tour" aria-pressed="false">▷ Guided tour</button></div>
+<p id="flight-help" class="flight-help" hidden>WASD move · Q down / E up · Shift fast · 1–6 viewpoints · H stats · Esc exit<br>Touch: drag to look · two fingers to move</p>
+<output id="flight-stats" class="flight-stats" hidden></output>
 <p id="camera-help" class="camera-help">DRAG TO ORBIT · SCROLL TO ZOOM · SELECT A PLACE BELOW</p>
 <div class="scene-legend"><span class="solar-dot">Solar</span><span class="wind-dot">Wind</span><span class="battery-dot">Storage</span><span class="grid-dot">Grid</span></div>
 <div class="mobile-shade"></div>

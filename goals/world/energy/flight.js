@@ -1,0 +1,127 @@
+const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight']);
+const viewpoints = ['solar', 'wind', 'gallery', 'battery', 'bots', 'grid'];
+const clampFlight = (value, min, max) => Math.max(min, Math.min(max, value));
+
+export function createFlightControls(canvas, {onManual, onChange, onStats, onSelect}) {
+  const events = new AbortController();
+  const listen = (target, name, handler) => target.addEventListener(name, handler, {signal: events.signal});
+  const keys = new Set();
+  const touches = new Map();
+  const eye = [0, 2.2, 11];
+  const target = [0, 2.2, 10];
+  let yaw = 0, pitch = 0, active = false, locked = false, stats = false;
+  let elapsed = 0, frames = 0;
+
+  function stop() {
+    if (!active) return;
+    active = locked = false;
+    keys.clear();
+    touches.clear();
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    onChange(false);
+  }
+
+  function toggle() {
+    if (active) return stop();
+    active = true;
+    onManual();
+    onChange(true);
+    canvas.focus({preventScroll: true});
+    if (matchMedia('(pointer: fine)').matches && canvas.requestPointerLock) {
+      try {
+        // Drag-to-look remains available if the browser denies pointer lock.
+        canvas.requestPointerLock()?.catch(() => {});
+      } catch { /* Older browsers may throw synchronously. */ }
+    }
+  }
+
+  function look(dx, dy) {
+    yaw += dx * .004;
+    pitch = clampFlight(pitch - dy * .004, -1.5, 1.5);
+  }
+
+  function move(forward, right, up) {
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    eye[0] = clampFlight(eye[0] + forward * sin + right * cos, -33, 33);
+    eye[1] = clampFlight(eye[1] + up, -4.8, 28);
+    eye[2] = clampFlight(eye[2] - forward * cos + right * sin, -28, 30);
+  }
+
+  listen(document, 'pointerlockchange', () => {
+    if (document.pointerLockElement === canvas) {
+      if (active) locked = true;
+      else document.exitPointerLock();
+    } else if (locked) stop();
+  });
+  listen(document, 'mousemove', event => {
+    if (active && locked) look(event.movementX, event.movementY);
+  });
+  listen(window, 'keydown', event => {
+    const focused = canvas === document.activeElement;
+    if ((!active && !focused) || (event.target !== canvas && event.target.matches?.('input,textarea,select,[contenteditable]'))) return;
+    if (/^Digit[1-6]$/.test(event.code)) {
+      event.preventDefault();
+      onSelect(viewpoints[Number(event.code.at(-1)) - 1]);
+    } else if (event.code === 'KeyH' && !event.repeat) {
+      stats = !stats;
+      elapsed = frames = 0;
+      onStats(stats ? 'Measuring frame rate…' : '');
+    } else if (active && event.code === 'Escape') {
+      stop();
+    } else if (active && movementKeys.has(event.code)) {
+      event.preventDefault();
+      keys.add(event.code);
+    }
+  });
+  listen(window, 'keyup', event => keys.delete(event.code));
+  listen(window, 'blur', () => { keys.clear(); touches.clear(); });
+  listen(document, 'visibilitychange', () => {
+    if (document.hidden) stop();
+  });
+
+  listen(canvas, 'pointerdown', event => {
+    if (!active || locked) return;
+    canvas.setPointerCapture(event.pointerId);
+    touches.set(event.pointerId, [event.clientX, event.clientY]);
+  });
+  listen(canvas, 'pointermove', event => {
+    const point = touches.get(event.pointerId);
+    if (!active || locked || !point) return;
+    const dx = event.clientX - point[0], dy = event.clientY - point[1];
+    point[0] = event.clientX;
+    point[1] = event.clientY;
+    if (touches.size === 1) look(dx, dy);
+    else if (touches.size === 2) move(-dy * .018, dx * .018, 0);
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    listen(canvas, event, pointer => touches.delete(pointer.pointerId));
+  }
+
+  return {
+    eye, target, toggle, stop,
+    get active() { return active; },
+    get yaw() { return yaw; },
+    update(dt) {
+      if (stats && dt > 0) {
+        elapsed += dt;
+        frames++;
+        if (elapsed >= .5) {
+          onStats(`${Math.round(frames / elapsed)} FPS · frame cadence`);
+          elapsed = frames = 0;
+        }
+      }
+      if (!active) return;
+      const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
+      const right = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
+      const up = Number(keys.has('KeyE')) - Number(keys.has('KeyQ'));
+      const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 16 : 7) * dt;
+      const step = speed / Math.max(1, Math.hypot(forward, right, up));
+      if (forward || right || up) move(forward * step, right * step, up * step);
+      const horizontal = Math.cos(pitch);
+      target[0] = eye[0] + Math.sin(yaw) * horizontal;
+      target[1] = eye[1] + Math.sin(pitch);
+      target[2] = eye[2] - Math.cos(yaw) * horizontal;
+    },
+    destroy() { stop(); events.abort(); },
+  };
+}

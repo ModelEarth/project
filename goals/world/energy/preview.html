@@ -18,10 +18,12 @@
 <section class="world" id="fullscreen" aria-label="Interactive renewable neighborhood">
 <canvas id="scene" tabindex="0" aria-label="3D neighborhood. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom. Use the places below to explore objects." aria-describedby="camera-help"></canvas>
 <div class="scene-top"><div class="location"><span class="live-dot"></span> SUNHOLLOW COMMONS <small>Illustrative microgrid · 8 homes + datacenter</small></div><button id="full" class="glass" aria-label="Enter fullscreen">⛶</button></div>
-<div id="fallback" hidden role="status">The 3D view needs WebGL. You can still explore every scenario and energy metric using the controls.</div>
+<div id="fallback" hidden role="status">The 3D view needs WebGPU. You can still explore every scenario and energy metric using the controls.</div>
 <div class="scene-caption"><span id="view-label">01 / THE NEIGHBORHOOD</span><h2 id="view-title">Sunhollow Commons</h2><p id="view-copy">Explore the solar parking lot, then follow a battery to the datacenter.</p></div>
 <div id="gallery-reading" hidden></div>
-<div class="view-tools"><button class="glass" id="overview">↺ Overview</button><button class="glass" id="underground" aria-pressed="false">↓ Utility cutaway</button><button class="glass" id="delivery">Follow a battery</button><button class="glass" id="tour" aria-pressed="false">▷ Guided tour</button></div>
+<div class="view-tools"><button class="glass" id="flight" aria-pressed="false" disabled>First person</button><button class="glass" id="overview">↺ Overview</button><button class="glass" id="underground" aria-pressed="false">↓ Utility cutaway</button><button class="glass" id="delivery">Follow a battery</button><button class="glass" id="tour" aria-pressed="false">▷ Guided tour</button></div>
+<p id="flight-help" class="flight-help" hidden>WASD move · Q down / E up · Shift fast · 1–6 viewpoints · H stats · Esc exit<br>Touch: drag to look · two fingers to move</p>
+<output id="flight-stats" class="flight-stats" hidden></output>
 <p id="camera-help" class="camera-help">DRAG TO ORBIT · SCROLL TO ZOOM · SELECT A PLACE BELOW</p>
 <div class="scene-legend"><span class="solar-dot">Solar</span><span class="wind-dot">Wind</span><span class="battery-dot">Storage</span><span class="grid-dot">Grid</span></div>
 <div class="mobile-shade"></div>
@@ -849,6 +851,23 @@ footer {
   #gallery-reading { top: 143px; width: 88%; text-align: center; }
   .scene-caption { bottom: 145px; }
 }
+
+.flight-help,
+.flight-stats {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 6px 9px;
+  border-radius: 5px;
+  background: #0d1c23e8;
+  color: #f3f8f5;
+  font-size: 11px;
+  pointer-events: none;
+}
+.flight-help { top: 65px; }
+.flight-stats { top: 116px; }
 </style><script type="module">// Educational microgrid: power at the AC bus (kW), stored battery energy (kWh).
 const DEFAULTS = Object.freeze({ solarKW: 60, windKW: 30, batteryKWh: 120,
   chargeKW: 35, dischargeKW: 35, efficiency: .95, minimumSOC: .1, initialSOC: .5 });
@@ -906,7 +925,290 @@ function explanation(s) {
   return 'Local generation is matching neighborhood demand.';
 }
 
-// Small dependency-free WebGL renderer. All geometry is generated locally; no models/CDNs.
+// Owns GPU resources and draw submission. The scene builds and animates the geometry.
+async function createGpuScene(canvas, onLost) {
+  if (!navigator.gpu) throw new Error('WebGPU requires a supported browser and secure context.');
+  const adapter = await navigator.gpu.requestAdapter();
+  if (!adapter) throw new Error('No WebGPU adapter is available.');
+  const device = await adapter.requestDevice();
+  const context = canvas.getContext('webgpu');
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  if (!context) {
+    device.destroy();
+    throw new Error('Could not create a WebGPU canvas.');
+  }
+
+  const shader = device.createShaderModule({code: `
+    struct Scene {
+      viewProjection: mat4x4f,
+      sun: vec4f,
+      sky: vec4f,
+    };
+    struct Object {
+      model: mat4x4f,
+      day: f32,
+    };
+    @group(0) @binding(0) var<uniform> scene: Scene;
+    @group(1) @binding(0) var<uniform> object: Object;
+
+    struct Surface {
+      @builtin(position) position: vec4f,
+      @location(0) normal: vec3f,
+      @location(1) color: vec4f,
+      @location(2) depth: f32,
+    };
+
+    @vertex fn vertexMain(@location(0) position: vec3f,
+                          @location(1) normal: vec3f,
+                          @location(2) color: vec4f) -> Surface {
+      var surface: Surface;
+      let clip = scene.viewProjection * object.model * vec4f(position, 1);
+      surface.position = clip;
+      surface.normal = (object.model * vec4f(normal, 0)).xyz;
+      surface.color = color;
+      surface.depth = clip.w;
+      return surface;
+    }
+
+    @fragment fn fragmentMain(surface: Surface) -> @location(0) vec4f {
+      let lambert = max(0., dot(normalize(surface.normal), normalize(scene.sun.xyz)));
+      let light = .22 + object.day * (.32 + .5 * lambert);
+      let lit = mix(surface.color.rgb * light, surface.color.rgb, surface.color.a);
+      let fog = smoothstep(90., 200., surface.depth) * .65;
+      return vec4f(mix(lit, scene.sky.rgb, fog), 1.);
+    }
+  `});
+  const sceneBytes = 96;
+  const objectBytes = 80;
+  const alignment = device.limits.minUniformBufferOffsetAlignment;
+  const stride = Math.ceil(objectBytes / alignment) * alignment;
+  const drawCapacity = 512;
+  const sceneData = new Float32Array(sceneBytes / 4);
+  const objectData = new Float32Array(stride * drawCapacity / 4);
+  const sceneBuffer = device.createBuffer({size: sceneBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST});
+  const objectBuffer = device.createBuffer({size: objectData.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST});
+
+  const visibility = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
+  const sceneLayout = device.createBindGroupLayout({entries: [{binding: 0, visibility, buffer: {minBindingSize: sceneBytes}}]});
+  const objectLayout = device.createBindGroupLayout({entries: [{binding: 0, visibility, buffer: {hasDynamicOffset: true, minBindingSize: objectBytes}}]});
+  let pipeline;
+  try {
+    pipeline = await device.createRenderPipelineAsync({
+      layout: device.createPipelineLayout({bindGroupLayouts: [sceneLayout, objectLayout]}),
+      vertex: {module: shader, entryPoint: 'vertexMain', buffers: [{
+        arrayStride: 40,
+        attributes: [
+          {shaderLocation: 0, offset: 0, format: 'float32x3'},
+          {shaderLocation: 1, offset: 12, format: 'float32x3'},
+          {shaderLocation: 2, offset: 24, format: 'float32x4'},
+        ],
+      }]},
+      fragment: {module: shader, entryPoint: 'fragmentMain', targets: [{format}]},
+      primitive: {topology: 'triangle-list'},
+      depthStencil: {format: 'depth24plus', depthWriteEnabled: true, depthCompare: 'less'},
+    });
+    context.configure({device, format, alphaMode: 'premultiplied'});
+  } catch (error) {
+    device.destroy();
+    throw error;
+  }
+  const globals = device.createBindGroup({layout: sceneLayout, entries: [{binding: 0, resource: {buffer: sceneBuffer}}]});
+  const objects = device.createBindGroup({layout: objectLayout, entries: [{binding: 0, resource: {buffer: objectBuffer, size: objectBytes}}]});
+
+  let depth, width = 0, height = 0, encoder, pass, drawCount, disposed = false;
+  const offset = new Uint32Array(1);
+  device.addEventListener('uncapturederror', event => {
+    if (disposed) return;
+    event.preventDefault();
+    onLost(new Error(event.error.message || 'WebGPU could not submit the scene.'));
+  });
+  device.lost.then(info => {
+    if (!disposed) onLost(new Error(info.message || 'The WebGPU device was lost.'));
+  });
+
+  return {
+    maxDimension: device.limits.maxTextureDimension2D,
+    upload(geometry) {
+      const data = new Float32Array(geometry.v);
+      const buffer = device.createBuffer({size: data.byteLength, usage: GPUBufferUsage.VERTEX, mappedAtCreation: true});
+      new Float32Array(buffer.getMappedRange()).set(data);
+      buffer.unmap();
+      return {buffer, count: data.length / 10};
+    },
+    begin(vp, sun, sky) {
+      if (width !== canvas.width || height !== canvas.height) {
+        depth?.destroy();
+        width = canvas.width;
+        height = canvas.height;
+        depth = device.createTexture({size: [width, height], format: 'depth24plus', usage: GPUTextureUsage.RENDER_ATTACHMENT});
+      }
+      sceneData.set(vp);
+      sceneData.set(sun, 16);
+      sceneData.set(sky, 20);
+      encoder = device.createCommandEncoder();
+      pass = encoder.beginRenderPass({
+        colorAttachments: [{view: context.getCurrentTexture().createView(), clearValue: [0, 0, 0, 0], loadOp: 'clear', storeOp: 'store'}],
+        depthStencilAttachment: {view: depth.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'discard'},
+      });
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, globals);
+      drawCount = 0;
+    },
+    draw(mesh, model, day) {
+      if (drawCount === drawCapacity) throw new Error('WebGPU draw capacity exceeded.');
+      const byteOffset = drawCount * stride;
+      objectData.set(model, byteOffset / 4);
+      objectData[byteOffset / 4 + 16] = day;
+      offset[0] = byteOffset;
+      pass.setBindGroup(1, objects, offset, 0, 1);
+      pass.setVertexBuffer(0, mesh.buffer);
+      pass.draw(mesh.count);
+      drawCount++;
+    },
+    end() {
+      pass.end();
+      device.queue.writeBuffer(sceneBuffer, 0, sceneData);
+      device.queue.writeBuffer(objectBuffer, 0, objectData.buffer, 0, drawCount * stride);
+      device.queue.submit([encoder.finish()]);
+    },
+    destroy() {
+      if (disposed) return;
+      disposed = true;
+      context.unconfigure();
+      device.destroy();
+    },
+  };
+}
+
+const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight']);
+const viewpoints = ['solar', 'wind', 'gallery', 'battery', 'bots', 'grid'];
+const clampFlight = (value, min, max) => Math.max(min, Math.min(max, value));
+
+function createFlightControls(canvas, {onManual, onChange, onStats, onSelect}) {
+  const events = new AbortController();
+  const listen = (target, name, handler) => target.addEventListener(name, handler, {signal: events.signal});
+  const keys = new Set();
+  const touches = new Map();
+  const eye = [0, 2.2, 11];
+  const target = [0, 2.2, 10];
+  let yaw = 0, pitch = 0, active = false, locked = false, stats = false;
+  let elapsed = 0, frames = 0;
+
+  function stop() {
+    if (!active) return;
+    active = locked = false;
+    keys.clear();
+    touches.clear();
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    onChange(false);
+  }
+
+  function toggle() {
+    if (active) return stop();
+    active = true;
+    onManual();
+    onChange(true);
+    canvas.focus({preventScroll: true});
+    if (matchMedia('(pointer: fine)').matches && canvas.requestPointerLock) {
+      try {
+        // Drag-to-look remains available if the browser denies pointer lock.
+        canvas.requestPointerLock()?.catch(() => {});
+      } catch { /* Older browsers may throw synchronously. */ }
+    }
+  }
+
+  function look(dx, dy) {
+    yaw += dx * .004;
+    pitch = clampFlight(pitch - dy * .004, -1.5, 1.5);
+  }
+
+  function move(forward, right, up) {
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    eye[0] = clampFlight(eye[0] + forward * sin + right * cos, -33, 33);
+    eye[1] = clampFlight(eye[1] + up, -4.8, 28);
+    eye[2] = clampFlight(eye[2] - forward * cos + right * sin, -28, 30);
+  }
+
+  listen(document, 'pointerlockchange', () => {
+    if (document.pointerLockElement === canvas) {
+      if (active) locked = true;
+      else document.exitPointerLock();
+    } else if (locked) stop();
+  });
+  listen(document, 'mousemove', event => {
+    if (active && locked) look(event.movementX, event.movementY);
+  });
+  listen(window, 'keydown', event => {
+    const focused = canvas === document.activeElement;
+    if ((!active && !focused) || (event.target !== canvas && event.target.matches?.('input,textarea,select,[contenteditable]'))) return;
+    if (/^Digit[1-6]$/.test(event.code)) {
+      event.preventDefault();
+      onSelect(viewpoints[Number(event.code.at(-1)) - 1]);
+    } else if (event.code === 'KeyH' && !event.repeat) {
+      stats = !stats;
+      elapsed = frames = 0;
+      onStats(stats ? 'Measuring frame rate…' : '');
+    } else if (active && event.code === 'Escape') {
+      stop();
+    } else if (active && movementKeys.has(event.code)) {
+      event.preventDefault();
+      keys.add(event.code);
+    }
+  });
+  listen(window, 'keyup', event => keys.delete(event.code));
+  listen(window, 'blur', () => { keys.clear(); touches.clear(); });
+  listen(document, 'visibilitychange', () => {
+    if (document.hidden) stop();
+  });
+
+  listen(canvas, 'pointerdown', event => {
+    if (!active || locked) return;
+    canvas.setPointerCapture(event.pointerId);
+    touches.set(event.pointerId, [event.clientX, event.clientY]);
+  });
+  listen(canvas, 'pointermove', event => {
+    const point = touches.get(event.pointerId);
+    if (!active || locked || !point) return;
+    const dx = event.clientX - point[0], dy = event.clientY - point[1];
+    point[0] = event.clientX;
+    point[1] = event.clientY;
+    if (touches.size === 1) look(dx, dy);
+    else if (touches.size === 2) move(-dy * .018, dx * .018, 0);
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    listen(canvas, event, pointer => touches.delete(pointer.pointerId));
+  }
+
+  return {
+    eye, target, toggle, stop,
+    get active() { return active; },
+    get yaw() { return yaw; },
+    update(dt) {
+      if (stats && dt > 0) {
+        elapsed += dt;
+        frames++;
+        if (elapsed >= .5) {
+          onStats(`${Math.round(frames / elapsed)} FPS · frame cadence`);
+          elapsed = frames = 0;
+        }
+      }
+      if (!active) return;
+      const forward = Number(keys.has('KeyW')) - Number(keys.has('KeyS'));
+      const right = Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
+      const up = Number(keys.has('KeyE')) - Number(keys.has('KeyQ'));
+      const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 16 : 7) * dt;
+      const step = speed / Math.max(1, Math.hypot(forward, right, up));
+      if (forward || right || up) move(forward * step, right * step, up * step);
+      const horizontal = Math.cos(pitch);
+      target[0] = eye[0] + Math.sin(yaw) * horizontal;
+      target[1] = eye[1] + Math.sin(pitch);
+      target[2] = eye[2] - Math.cos(yaw) * horizontal;
+    },
+    destroy() { stop(); events.abort(); },
+  };
+}
+
+// Small dependency-free WebGPU renderer. All geometry is generated locally; no models/CDNs.
 const TAU = Math.PI * 2;
 const C = { grass:'#738b68', edge:'#80755d', soil:'#675f4d', cream:'#d9cfb5', roof:'#4d6463', solar:'#244e64', cell:'#5d94aa', road:'#566369', path:'#b7b49a', metal:'#c6d6cf', battery:'#b0cd83', trunk:'#6b6850', leaves:'#4d806b', window:'#d4e3bc', grid:'#b6a2d4' };
 const rgb = h => h.match(/\w\w/g).map(n => parseInt(n,16)/255);
@@ -916,7 +1218,7 @@ const norm = a => {const n=Math.hypot(...a)||1;return a.map(x=>x/n);};
 const dot = (a,b) => a.reduce((s,x,i)=>s+x*b[i],0);
 const identity = () => new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
 function multiply(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o;}
-function perspective(fov,aspect,near,far){const f=1/Math.tan(fov/2),m=new Float32Array(16);m[0]=f/aspect;m[5]=f;m[10]=(far+near)/(near-far);m[11]=-1;m[14]=2*far*near/(near-far);return m;}
+function perspective(fov,aspect,near,far){const f=1/Math.tan(fov/2),m=new Float32Array(16);m[0]=f/aspect;m[5]=f;m[10]=far/(near-far);m[11]=-1;m[14]=far*near/(near-far);return m;}
 function lookAt(eye,target){const z=norm(sub(eye,target)),x=norm(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]);}
 function transform(x,y,z,rot=0,axis='y'){const m=identity(),c=Math.cos(rot),s=Math.sin(rot);if(axis==='z'){m[0]=c;m[1]=s;m[4]=-s;m[5]=c;}else{m[0]=c;m[2]=-s;m[8]=s;m[10]=c;}m[12]=x;m[13]=y;m[14]=z;return m;}
 class Geometry {
@@ -930,18 +1232,12 @@ class Geometry {
  cylinder(x,y,z,r,h,color,top=r,n=10){for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU,A=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],B=[x+Math.cos(b)*r,y,z+Math.sin(b)*r],T=[x+Math.cos(a)*top,y+h,z+Math.sin(a)*top],U=[x+Math.cos(b)*top,y+h,z+Math.sin(b)*top];this.quad(A,T,U,B,color);this.triangle([x,y+h,z],U,T,color);this.triangle([x,y,z],A,B,color);}}
  roof(x,y,z,w,d,h,color){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c=[x+w/2,y,z+d/2],q=[x-w/2,y,z+d/2],r=[x-w/2,y+h,z],s=[x+w/2,y+h,z];this.quad(q,c,s,r,color);this.quad(b,a,r,s,color);this.triangle(a,q,r,color);this.triangle(c,b,s,color);}
 }
-function createWorld(canvas,{onSelect,onManual,reduced=false}){
- const gl=canvas.getContext('webgl',{antialias:true,alpha:true,preserveDrawingBuffer:false});
- if(!gl)throw new Error('WebGL is unavailable');
- const vertex=`attribute vec3 aPosition;attribute vec3 aNormal;attribute vec4 aColor;uniform mat4 uVP;uniform mat4 uModel;varying vec3 vNormal;varying vec4 vColor;varying float vDepth;void main(){vec4 p=uModel*vec4(aPosition,1.);gl_Position=uVP*p;vNormal=mat3(uModel)*aNormal;vColor=aColor;vDepth=gl_Position.w;}`;
- const fragment=`precision mediump float;varying vec3 vNormal;varying vec4 vColor;varying float vDepth;uniform vec3 uSun;uniform vec3 uSky;uniform float uDay;void main(){float lambert=max(0.,dot(normalize(vNormal),normalize(uSun)));float light=.22+uDay*(.32+.5*lambert);vec3 lit=vColor.rgb*light;lit=mix(lit,vColor.rgb,vColor.a);float fog=smoothstep(90.,200.,vDepth)*.65;gl_FragColor=vec4(mix(lit,uSky,fog),1.);}`;
- function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
- const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Unable to initialize 3D program');gl.useProgram(program);
- const uniforms=Object.fromEntries(['VP','Model','Sun','Sky','Day'].map(n=>[n,gl.getUniformLocation(program,'u'+n)]));
- const attrs=[['aPosition',3,0],['aNormal',3,12],['aColor',4,24]].map(([n,s,o])=>[gl.getAttribLocation(program,n),s,o]);
- gl.enable(gl.DEPTH_TEST);
- function upload(g){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.v),gl.STATIC_DRAW);return{buffer:b,count:g.v.length/10};}
- function draw(mesh,m=identity()){gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);for(const[a,s,o]of attrs){gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,s,gl.FLOAT,false,40,o);}gl.uniformMatrix4fv(uniforms.Model,false,m);gl.drawArrays(gl.TRIANGLES,0,mesh.count);}
+async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChange,onStats,reduced=false}){
+ const gpu=await createGpuScene(canvas,onLost);
+ const upload=gpu.upload;
+ const baseModel=identity();
+ let light=1;
+ const draw=(mesh,model=baseModel)=>gpu.draw(mesh,model,light);
  const world=new Geometry(),windows=new Geometry();
  const box=(...v)=>world.box(...v),cyl=(...v)=>world.cylinder(...v);
  // A floating landscape with an intentionally open front-right underground vault.
@@ -1162,24 +1458,36 @@ function createWorld(canvas,{onSelect,onManual,reduced=false}){
  const paths=[{kind:'solar',a:[-15,4.85,20],b:[0,.4,8],c:[11.5,.5,7]},{kind:'wind',a:[-3,14,-25],b:[-3,.4,8],c:[0,.4,8]},{kind:'battery',a:[22,-4,15],b:[11.5,-4,7],c:[11.5,.5,7]},{kind:'grid',a:[-28,2.7,3.4],b:[-28,.5,8],c:[0,.5,8]},{kind:'homes',a:[0,.5,8],b:[-12,.5,6],c:[-12,1,0]}];
  const conduit=new Geometry();for(const p of paths)for(const[a,b]of[[p.a,p.b],[p.b,p.c]]){const d=sub(b,a),steps=Math.ceil(Math.hypot(...d));for(let i=0;i<steps;i++){const t=i/steps;conduit.box(a[0]+d[0]*t,a[1]+d[1]*t,a[2]+d[2]*t,.12,.12,.12,'#8c9b7d');}}const conduitMesh=upload(conduit);
  let camera={target:[0,0,0],yaw:.54,pitch:.65,distance:88},destination=null,vp=identity(),drag=null,motion=0;
- const resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.6);const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);};
+ const flight=createFlightControls(canvas,{onManual:()=>{onManual();destination=null;following=false;},onChange:onFlightChange,onStats,onSelect});
+ const resize=()=>{
+  const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.6);
+  const width=Math.min(gpu.maxDimension,Math.max(1,Math.round(r.width*d)));
+  const height=Math.min(gpu.maxDimension,Math.max(1,Math.round(r.height*d)));
+  if(canvas.width!==width)canvas.width=width;
+  if(canvas.height!==height)canvas.height=height;
+ };
  const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
- canvas.addEventListener('pointerdown',e=>{onManual();destination=null;drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});});
- canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;camera.yaw-=(e.clientX-drag.x)*.007;camera.pitch=Math.min(1.3,Math.max(.12,camera.pitch+(e.clientY-drag.y)*.006));drag.x=e.clientX;drag.y=e.clientY;});
- canvas.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const click=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6;drag=null;if(click)pick(e.clientX,e.clientY);});
- canvas.addEventListener('pointercancel',()=>{drag=null;});
- canvas.addEventListener('wheel',e=>{e.preventDefault();onManual();destination=null;camera.distance=Math.min(140,Math.max(15,camera.distance*Math.exp(e.deltaY*.001)));},{passive:false});
- canvas.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return;e.preventDefault();onManual();destination=null;if(e.key==='ArrowLeft')camera.yaw-=.13;if(e.key==='ArrowRight')camera.yaw+=.13;if(e.key==='ArrowUp')camera.pitch=Math.min(1.3,camera.pitch+.08);if(e.key==='ArrowDown')camera.pitch=Math.max(.12,camera.pitch-.08);if(['+','='].includes(e.key))camera.distance=Math.max(15,camera.distance-4);if(e.key==='-')camera.distance=Math.min(140,camera.distance+4);});
+ const orbitEvents=new AbortController();
+ const orbit=(name,handler,options)=>canvas.addEventListener(name,handler,{...options,signal:orbitEvents.signal});
+ orbit('pointerdown',e=>{if(flight.active)return;onManual();destination=null;drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});});
+ orbit('pointermove',e=>{if(flight.active)return;if(!drag||drag.id!==e.pointerId)return;camera.yaw-=(e.clientX-drag.x)*.007;camera.pitch=Math.min(1.3,Math.max(.12,camera.pitch+(e.clientY-drag.y)*.006));drag.x=e.clientX;drag.y=e.clientY;});
+ orbit('pointerup',e=>{if(flight.active)return;if(!drag||drag.id!==e.pointerId)return;const click=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6;drag=null;if(click)pick(e.clientX,e.clientY);});
+ orbit('pointercancel',()=>{drag=null;});
+ orbit('wheel',e=>{if(flight.active)return;e.preventDefault();onManual();destination=null;camera.distance=Math.min(140,Math.max(15,camera.distance*Math.exp(e.deltaY*.001)));},{passive:false});
+ orbit('keydown',e=>{if(flight.active)return;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return;e.preventDefault();onManual();destination=null;if(e.key==='ArrowLeft')camera.yaw-=.13;if(e.key==='ArrowRight')camera.yaw+=.13;if(e.key==='ArrowUp')camera.pitch=Math.min(1.3,camera.pitch+.08);if(e.key==='ArrowDown')camera.pitch=Math.max(.12,camera.pitch-.08);if(['+','='].includes(e.key))camera.distance=Math.max(15,camera.distance-4);if(e.key==='-')camera.distance=Math.min(140,camera.distance+4);});
  function project(p){const v=[...p,1],q=[0,0,0,0];for(let r=0;r<4;r++)for(let k=0;k<4;k++)q[r]+=vp[k*4+r]*v[k];const rect=canvas.getBoundingClientRect();return[q[0]/q[3]*rect.width/2+rect.left+rect.width/2,-q[1]/q[3]*rect.height/2+rect.top+rect.height/2,q[3]];}
  function pick(x,y){let best=null,dist=65;for(const[k,p]of Object.entries({solar:[-15,4.5,20],wind:[-3,13,-25],battery:[22,-3,15],bots:leadCourier,grid:[-28,3,4]})){const q=project(p),d=Math.hypot(x-q[0],y-q[1]);if(q[2]>0&&d<dist){best=k;dist=d;}}if(best)onSelect(best);}
  const views={gallery:{target:[-7,-2.2,21],distance:56,yaw:.03,pitch:.13},overview:{target:[0,0,0],distance:88,yaw:.54,pitch:.65},solar:{target:[-15,2,17],distance:34,yaw:.5,pitch:.65},wind:{target:[-3,7,-22],distance:48,yaw:.5,pitch:.35},battery:{target:[22,-3,15],distance:26,yaw:-.18,pitch:.55},bots:{target:[19,-3,14],distance:10,yaw:-.85,pitch:.38},grid:{target:[-27,2,4],distance:31,yaw:.7,pitch:.42}};
- function visit(key){if(!views[key])return false;galleryOpen=key==='gallery';following=key==='bots';destination={...views[key],target:[...views[key].target]};if(following){deliveryStart=motion;destination.target=[...(reduced?leadCourier:exchangePosition)];}if(reduced){camera=destination;destination=null;}return true;}
- function render(state,dt){resize();motion+=reduced?0:dt;
+ function visit(key){if(!views[key])return false;flight.stop();galleryOpen=key==='gallery';following=key==='bots';destination={...views[key],target:[...views[key].target]};if(following){deliveryStart=motion;destination.target=[...(reduced?leadCourier:exchangePosition)];}if(reduced){camera=destination;destination=null;}return true;}
+ function render(state,dt){flight.update(dt);motion+=reduced?0:dt;
   if(following && destination)destination.target=[...leadCourier];
   if(destination){const f=1-Math.exp(-dt*3);for(const k of['yaw','pitch','distance'])camera[k]+=(destination[k]-camera[k])*f;camera.target=camera.target.map((v,i)=>v+(destination.target[i]-v)*f);}
-  const day=Math.max(.04,state.sun),sky=[.055+day*.43,.11+day*.53,.16+day*.49];gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  const cp=Math.cos(camera.pitch),eye=[camera.target[0]+Math.sin(camera.yaw)*camera.distance*cp,camera.target[1]+Math.sin(camera.pitch)*camera.distance,camera.target[2]+Math.cos(camera.yaw)*camera.distance*cp];
-  vp=multiply(perspective(.65,canvas.width/canvas.height,.2,300),lookAt(eye,camera.target));gl.uniformMatrix4fv(uniforms.VP,false,vp);gl.uniform3fv(uniforms.Sun,[-Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35]);gl.uniform3fv(uniforms.Sky,sky);gl.uniform1f(uniforms.Day,day);
+  const day=Math.max(.04,state.sun),sky=[.055+day*.43,.11+day*.53,.16+day*.49];
+  light=day;
+  const cp=Math.cos(camera.pitch);
+  const eye=flight.active?flight.eye:[camera.target[0]+Math.sin(camera.yaw)*camera.distance*cp,camera.target[1]+Math.sin(camera.pitch)*camera.distance,camera.target[2]+Math.cos(camera.yaw)*camera.distance*cp];
+  vp=multiply(perspective(.65,canvas.width/canvas.height,.2,300),lookAt(eye,flight.active?flight.target:camera.target));
+  gpu.begin(vp,[-Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35],sky);
   draw(staticMesh);
   if(!galleryOpen)draw(coverMesh);
   draw(conduitMesh);
@@ -1198,7 +1506,7 @@ function createWorld(canvas,{onSelect,onManual,reduced=false}){
     pulse(solarArrow,-23.7,-8.6,-2.24,state.solar*.4);
     pulse(storageArrow,-5.5,13.7,-3.59,state.charge-state.discharge);
   }
-  gl.uniform1f(uniforms.Day,Math.max(day,.22));draw(windowMesh);gl.uniform1f(uniforms.Day,day);
+  light=Math.max(day,.22);draw(windowMesh);light=day;
   towers.forEach(([x,z,h],i)=>{const angle=motion*(state.wind>0?(.3+state.wind/12):0)+i;for(let j=0;j<3;j++)draw(bladeMesh,transform(x,h+.15,z+1.3,angle+j*TAU/3,'z'));draw(hubMesh,transform(x,h+.15,z+1.3));});
   const deliveryTime=following&&!reduced?motion-deliveryStart:motion+5;
   leadCourier=courier(19,deliveryTime%28);
@@ -1208,9 +1516,9 @@ function createWorld(canvas,{onSelect,onManual,reduced=false}){
   }
 
   for(const p of paths){let power=0,reverse=false;if(p.kind==='solar')power=state.solar;if(p.kind==='wind')power=state.wind;if(p.kind==='homes')power=state.demand;if(p.kind==='grid'){power=Math.abs(state.grid);reverse=state.grid<0;}if(p.kind==='battery'){power=Math.max(state.charge,state.discharge);reverse=state.charge>0;}if(power<.15)continue;for(let i=0;i<5;i++){let t=(motion*.2+i/5)%1;if(reverse)t=1-t;const a=t<.5?p.a:p.b,b=t<.5?p.b:p.c,k=(t% .5)*2;draw(orbMesh,transform(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k+.13,a[2]+(b[2]-a[2])*k));}}
+  gpu.end();
  }
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();document.getElementById('fallback').hidden=false;});
- return{render,visit,get camera(){return camera;},destroy(){ro.disconnect();}};
+ return{render,visit,toggleFlight:flight.toggle,get camera(){return flight.active?{target:flight.eye,yaw:flight.yaw}:camera;},destroy(){orbitEvents.abort();flight.destroy();ro.disconnect();gpu.destroy();}};
 }
 
 const $=s=>document.querySelector(s),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1278,9 +1586,30 @@ $('#reset').addEventListener('click',()=>{preset('sunny');visit('overview');});
 $('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('#fullscreen').requestFullscreen)await $('#fullscreen').requestFullscreen();else announce('Fullscreen is not available in this browser.');}catch{announce('Fullscreen could not be opened.');}});
 addEventListener('fullscreenchange',()=>$('#full').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'));
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){pause();stopTour();}});
-try{world=createWorld($('#scene'),{onSelect:visit,onManual:stopTour,reduced});}catch(e){$('#fallback').hidden=false;$('#fallback').textContent+=' '+e.message;for(const b of[$('#tour'),$('#underground'),$('#delivery'),...document.querySelectorAll('[data-place]')])b.disabled=true;}
+const flightButton=$('#flight');
+flightButton.addEventListener('click',()=>world?.toggleFlight());
+function flightChange(active){
+ flightButton.setAttribute('aria-pressed',String(active));
+ flightButton.textContent=active?'Exit first person':'First person';
+ $('#flight-help').hidden=!active;
+ if(!active && document.activeElement===$('#scene'))flightButton.focus({preventScroll:true});
+}
+function worldUnavailable(error){
+ world?.destroy();
+ world=null;
+ $('#fallback').hidden=false;
+ $('#fallback').textContent='3D is unavailable. '+error.message+' The energy controls still work.';
+ for(const b of [flightButton,$('#tour'),$('#underground'),$('#delivery'),...document.querySelectorAll('[data-place]')])b.disabled=true;
+ stopTour();
+}
+try{
+ const created=createWorld($('#scene'),{onSelect:visit,onManual:stopTour,onLost:worldUnavailable,onFlightChange:flightChange,onStats:text=>{const stats=$('#flight-stats');stats.hidden=!text;stats.textContent=text;},reduced});
+ const ready=scene=>{world=scene;flightButton.disabled=false;if(currentPlace!=='overview')scene.visit(currentPlace);};
+ if(created.then)created.then(ready).catch(worldUnavailable);
+ else ready(created);
+}catch(error){worldUnavailable(error);}
 update('sunny');
-function frame(now){const dt=last?Math.min(.08,(now-last)/1000):0;last=now;if(!document.hidden){if(playing){accumulator+=dt;if(accumulator>=.1){config.hour=(config.hour+accumulator*.4)%24;accumulator=0;update();}}if(touring){tourElapsed+=dt;if(tourElapsed>=(stops[tourIndex]==='bots'?deliveryStopSeconds:8)){tourElapsed=0;tourIndex=(tourIndex+1)%stops.length;visit(stops[tourIndex],{manual:false});}}world?.render(state,dt);}requestAnimationFrame(frame);}requestAnimationFrame(frame);
+function frame(now){const dt=last?Math.min(.08,(now-last)/1000):0;last=now;if(!document.hidden){if(playing){accumulator+=dt;if(accumulator>=.1){config.hour=(config.hour+accumulator*.4)%24;accumulator=0;update();}}if(touring){tourElapsed+=dt;if(tourElapsed>=(stops[tourIndex]==='bots'?deliveryStopSeconds:8)){tourElapsed=0;tourIndex=(tourIndex+1)%stops.length;visit(stops[tourIndex],{manual:false});}}try{world?.render(state,dt);}catch(error){worldUnavailable(error);}}requestAnimationFrame(frame);}requestAnimationFrame(frame);
 // Common API for ordinary controls, a future gesture adapter, and page tools.
 const api={setTime,setWeather,preset,visit,tour,pause,get state(){return{...state,settings:{...config},playing,touring,place:currentPlace};}};
 window.EnergyWorld=api;
