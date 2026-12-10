@@ -61,6 +61,25 @@ nav.chips::-webkit-scrollbar{display:none}
 .modes input{appearance:none;-webkit-appearance:none;flex:none;width:18px;height:18px;margin:0;border-radius:50%;border:1.5px solid var(--text);display:grid;place-items:center;cursor:pointer}
 .modes input:checked::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--text)}
 .modes input:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+.modes.sm{flex-direction:column;gap:9px;padding:4px 0 10px 30px}
+.modes.sm label{font:500 14px var(--display)}
+.modes.sm input{width:16px;height:16px}
+#pyField{margin:0 0 10px 30px;max-width:200px}
+#holField{gap:0}
+#holField>span{margin-bottom:7px}
+#holField .checks.hol~.checks.hol{padding-top:0}
+.info{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:-4px;padding:0;border:0;border-radius:50%;background:none;color:var(--dim);cursor:pointer}
+.info:hover,.info:focus-visible{color:var(--text)}
+.info svg{width:18px;height:18px}
+.pop{position:fixed;max-width:680px;width:calc(100% - 40px);padding:24px 26px 18px;border:1px solid var(--line2);border-radius:16px;background:#17181c;color:var(--text);font-size:14px;line-height:1.55}
+.pop::backdrop{background:rgba(0,0,0,.5)}
+.pop h4{margin:0 0 8px;font:600 18px var(--display)}
+.pop p{margin:0 0 14px;color:var(--dim)}
+.pop .yr{padding:9px 0;border-top:1px solid var(--line)}
+.pop .yr b{font-weight:600}
+.pop .fine{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:12.5px}
+.pop .x{position:absolute;top:10px;right:12px;width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--dim);font-size:22px;line-height:1;cursor:pointer}
+.pop .x:hover{color:var(--text)}
 .hero h1 span{color:var(--accent)}
 .hero p{color:var(--muted);max-width:760px;margin:18px 0 0;font-size:17px}
 
@@ -237,9 +256,9 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
 <!-- 1. GENERATE -->
 <section class="pair" id="s-generate" data-title="Themes" data-view="main">
   <div class="phead"><span class="num">01</span><h2 id="themesH">Themes</h2><span class="tag">Pick one or more</span></div>
-  <div class="tiles" id="tiles"><button type="button" class="tile" data-theme="ancient"><i class="sq t-ancient"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15L24 5l19 10z"/><path d="M8 15h32M8 40h32M5 44h38"/><path d="M12 19v17M20 19v17M28 19v17M36 19v17"/></svg></i><span>Ancient Worlds<small>Ancient Mediterranean, Global Trade</small></span></button><button type="button" class="tile" data-theme="gardens"><i class="sq t-gardens"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 44V22"/><path d="M24 26c0-9 6-15 16-15 0 9-6 15-16 15z"/><path d="M24 22c0-7-5-12-13-12 0 7 5 12 13 12z"/><path d="M14 44h20"/></svg></i><span>Gardens<small>Caretaker bots and garden planning</small></span></button><button type="button" class="tile" data-theme="cities"><i class="sq t-cities"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 44h40"/><path d="M8 44V22h10v22"/><path d="M18 44V10h12v34"/><path d="M30 44V18h10v26"/><path d="M22 16h4M22 22h4M22 28h4M12 28h2M34 24h2M34 30h2"/></svg></i><span>Cities<small>Solar parking and battery-carrying bots</small></span></button><button type="button" class="tile" data-theme="holidays"><i class="sq t-holidays"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/><path d="M19 7l5 5 5-5M19 41l5-5 5 5M7.5 21.5l6.8-1.8-1.8-6.8M40.5 26.5l-6.8 1.8 1.8 6.8M7.5 26.5l6.8 1.8-1.8 6.8M40.5 21.5l-6.8-1.8 1.8-6.8"/></svg></i><span>Winter Holidays<small>Xmas, Hanukkah, Kwanzaa, Eid and Lunar New Year</small></span></button></div>
+  <div class="tiles" id="tiles"><button type="button" class="tile" data-theme="ancient"><i class="sq t-ancient"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15L24 5l19 10z"/><path d="M8 15h32M8 40h32M5 44h38"/><path d="M12 19v17M20 19v17M28 19v17M36 19v17"/></svg></i><span>Ancient Worlds<small>Ancient Mediterranean, Global Trade</small></span></button><button type="button" class="tile" data-theme="gardens"><i class="sq t-gardens"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 44V22"/><path d="M24 26c0-9 6-15 16-15 0 9-6 15-16 15z"/><path d="M24 22c0-7-5-12-13-12 0 7 5 12 13 12z"/><path d="M14 44h20"/></svg></i><span>Gardens<small>Caretaker bots and garden planning</small></span></button><button type="button" class="tile" data-theme="cities"><i class="sq t-cities"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 44h40"/><path d="M8 44V22h10v22"/><path d="M18 44V10h12v34"/><path d="M30 44V18h10v26"/><path d="M22 16h4M22 22h4M22 28h4M12 28h2M34 24h2M34 30h2"/></svg></i><span>Cities<small>Solar parking and battery-carrying bots</small></span></button><button type="button" class="tile" data-theme="holidays"><i class="sq t-holidays"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/><path d="M19 7l5 5 5-5M19 41l5-5 5 5M7.5 21.5l6.8-1.8-1.8-6.8M40.5 26.5l-6.8 1.8 1.8 6.8M7.5 26.5l6.8 1.8-1.8 6.8M40.5 21.5l-6.8-1.8 1.8-6.8"/></svg></i><span>Winter Holidays<small>Xmas, Hanukkah, Kwanzaa, Hajj and Lunar New Year</small></span></button></div>
   <div class="themebar" id="themeMenu" hidden>
-    <div class="checks row"><label><i class="mini t-ancient"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15L24 5l19 10z"/><path d="M8 15h32M8 40h32M5 44h38"/><path d="M12 19v17M20 19v17M28 19v17M36 19v17"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="ancient">Ancient Worlds</b><small>Ancient Mediterranean, Global Trade</small></span></label><label><i class="mini t-gardens"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 44V22"/><path d="M24 26c0-9 6-15 16-15 0 9-6 15-16 15z"/><path d="M24 22c0-7-5-12-13-12 0 7 5 12 13 12z"/><path d="M14 44h20"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="gardens">Gardens</b><small>Caretaker bots and garden planning</small></span></label><label><i class="mini t-cities"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 44h40"/><path d="M8 44V22h10v22"/><path d="M18 44V10h12v34"/><path d="M30 44V18h10v26"/><path d="M22 16h4M22 22h4M22 28h4M12 28h2M34 24h2M34 30h2"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="cities">Cities</b><small>Solar parking and battery-carrying bots</small></span></label><label><i class="mini t-holidays"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/><path d="M19 7l5 5 5-5M19 41l5-5 5 5M7.5 21.5l6.8-1.8-1.8-6.8M40.5 26.5l-6.8 1.8 1.8 6.8M7.5 26.5l6.8 1.8-1.8 6.8M40.5 21.5l-6.8-1.8 1.8-6.8"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="holidays">Winter Holidays</b><small>Xmas, Hanukkah, Kwanzaa, Eid and Lunar New Year</small></span></label></div>
+    <div class="checks row"><label><i class="mini t-ancient"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15L24 5l19 10z"/><path d="M8 15h32M8 40h32M5 44h38"/><path d="M12 19v17M20 19v17M28 19v17M36 19v17"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="ancient">Ancient Worlds</b><small>Ancient Mediterranean, Global Trade</small></span></label><label><i class="mini t-gardens"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 44V22"/><path d="M24 26c0-9 6-15 16-15 0 9-6 15-16 15z"/><path d="M24 22c0-7-5-12-13-12 0 7 5 12 13 12z"/><path d="M14 44h20"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="gardens">Gardens</b><small>Caretaker bots and garden planning</small></span></label><label><i class="mini t-cities"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 44h40"/><path d="M8 44V22h10v22"/><path d="M18 44V10h12v34"/><path d="M30 44V18h10v26"/><path d="M22 16h4M22 22h4M22 28h4M12 28h2M34 24h2M34 30h2"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="cities">Cities</b><small>Solar parking and battery-carrying bots</small></span></label><label><i class="mini t-holidays"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/><path d="M19 7l5 5 5-5M19 41l5-5 5 5M7.5 21.5l6.8-1.8-1.8-6.8M40.5 26.5l-6.8 1.8 1.8 6.8M7.5 26.5l6.8 1.8-1.8 6.8M40.5 21.5l-6.8-1.8 1.8-6.8"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="holidays">Winter Holidays</b><small>Xmas, Hanukkah, Kwanzaa, Hajj and Lunar New Year</small></span></label></div>
     <h3 class="ttl" id="themeTitle"></h3>
   </div>
   <div id="genBody">
@@ -292,7 +311,32 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
             <label><input type="checkbox" name="holiday" value="carol">A Christmas Carol (Victorian)</label>
             <label><input type="checkbox" name="holiday" value="hanukkah">Hanukkah lights</label>
             <label><input type="checkbox" name="holiday" value="kwanzaa">Kwanzaa harvest</label>
-            <label><input type="checkbox" name="holiday" value="eid">Ramadan and Eid lanterns</label>
+            <label><input type="checkbox" name="holiday" value="hajj">Pilgrimage to Mecca<button type="button" class="info" id="hajjInfoBtn" popovertarget="hajjInfo" aria-label="About the pilgrimage years" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button></label>
+          </div>
+          <div id="hajjYears" hidden>
+            <div class="modes sm" role="radiogroup" aria-label="Hajj year">
+              <label><input type="radio" name="hajjYear" value="2037" checked>2037, late January</label>
+              <label><input type="radio" name="hajjYear" value="2038">2038, mid-January</label>
+              <label><input type="radio" name="hajjYear" value="2039a">2039, early January</label>
+              <label><input type="radio" name="hajjYear" value="2039b">2039, late December</label>
+              <label><input type="radio" name="hajjYear" value="2040">2040, mid-December</label>
+              <label><input type="radio" name="hajjYear" value="2041">2041, early December</label>
+              <label><input type="radio" name="hajjYear" value="other">Other year</label>
+            </div>
+          <div class="pop" id="hajjInfo" popover>
+            <button type="button" class="x" popovertarget="hajjInfo" popovertargetaction="hide" aria-label="Close">&times;</button>
+            <h4>Why only these years?</h4>
+            <p>The Islamic calendar is lunar, so the Hajj comes about 11 days earlier each year and moves through every season over roughly 33 years. Its culmination, the Day of Arafah followed by Eid al-Adha, next falls during the winter holidays from 2037 to 2041.</p>
+            <div class="yr"><b>2037 (1458 AH)</b> culminates in late January, around January 29 to 30.</div>
+            <div class="yr"><b>2038 (1459 AH)</b> culminates in mid-January, around January 18 to 19.</div>
+            <div class="yr"><b>2039 (1460 and 1461 AH)</b> has the Hajj twice because of the 11-day shift: first in early January, around January 7 to 8, and again in late December, around December 28 to 29.</div>
+            <div class="yr"><b>2040 (1462 AH)</b> culminates in mid-December, around December 16 to 17.</div>
+            <div class="yr"><b>2041 (1463 AH)</b> culminates in early December, around December 5 to 6.</div>
+            <p class="fine">Dates are estimates. The exact day depends on the sighting of the new moon.</p>
+          </div>
+            <label class="field" id="pyField" hidden><span>Pilgrimage year</span><input type="text" name="pilgrimageYear" inputmode="numeric" placeholder="e.g. 2045" maxlength="4"></label>
+          </div>
+          <div class="checks hol">
             <label><input type="checkbox" name="holiday" value="lunar">Lunar New Year</label>
             <label class="gap"><input type="checkbox" name="holidayAll" id="holidayAll">As a festival of lights</label>
           </div>
@@ -493,7 +537,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
             <label><input type="checkbox" name="bots" value="christmas">Christmas</label>
             <label><input type="checkbox" name="bots" value="hanukkah">Hanukkah</label>
             <label><input type="checkbox" name="bots" value="kwanzaa">Kwanzaa</label>
-            <label><input type="checkbox" name="bots" value="eid">Ramadan and Eid</label>
+            <label><input type="checkbox" name="bots" value="hajj">Hajj helpers</label>
             <label><input type="checkbox" name="bots" value="lunar">Lunar New Year</label>
           </div>
         </div>
@@ -775,8 +819,23 @@ const ITEMS = {
   garden:    { name: 'Garden Planning', themes: ['gardens'], kind: 'scene', bots: ['caretakers'], folder: 'garden-planning' }
 };
 // Holiday celebrations only apply when the Winter Holidays theme is checked.
-const hols = v => (!v.theme.includes('holidays') ? [] : v.holidayAll && !v.holiday.length ? ['carol', 'hanukkah', 'kwanzaa', 'eid', 'lunar'] : v.holiday);
+const hols = v => (!v.theme.includes('holidays') ? [] : v.holidayAll && !v.holiday.length ? ['carol', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'] : v.holiday);
 const fest = v => v.theme.includes('holidays') && v.holidayAll;
+// Years when the Hajj culminates during the winter holidays.
+const HAJJ_YEARS = {
+  '2037': '2037 (1458 AH), culminating in late January, around January 29 to 30',
+  '2038': '2038 (1459 AH), culminating in mid-January, around January 18 to 19',
+  '2039a': 'early 2039 (1460 AH), culminating in early January, around January 7 to 8',
+  '2039b': 'late 2039 (1461 AH), culminating in late December, around December 28 to 29',
+  '2040': '2040 (1462 AH), culminating in mid-December, around December 16 to 17',
+  '2041': '2041 (1463 AH), culminating in early December, around December 5 to 6'
+};
+const hajjLabel = v => v.hajjYear === 'other' ? (String(v.pilgrimageYear || '').trim() || 'year not set') : { '2039a': 'January 2039', '2039b': 'December 2039' }[v.hajjYear] || v.hajjYear;
+const hajjWhen = v => {
+  if (v.hajjYear !== 'other') return `- Timing: the Hajj of ${HAJJ_YEARS[v.hajjYear]}, when the Day of Arafah and Eid al-Adha fall in winter.`;
+  const y = String(v.pilgrimageYear || '').trim();
+  return y ? `- Timing: the Hajj of ${y}, culminating on the Day of Arafah (9 Dhu al-Hijjah) with Eid al-Adha the next day. Match the season, sun angle and sky to that date.` : '- Timing: the pilgrimage year is not set yet.';
+};
 // Several scenes (or assets) can be checked at once; they are built together.
 const kindOf = v => v.item.length ? ITEMS[v.item[0]].kind : v.mode === 'asset' ? 'asset' : 'scene';
 const pickNames = v => v.item.map(k => ITEMS[k].name);
@@ -822,17 +881,19 @@ const HOLIDAY = {
 - Red, black and green banners and woven kente-pattern runners in doorways.
 - A kinara with seven candles in a front window (three red on the left, one black in the center, three green on the right), harvest baskets of fruit and ears of corn on the steps.
 - Kwanzaa bots (see Bots) tend the candles and the harvest. Warm amber light with rich red and green accents.`,
-  eid: `Holiday celebrations: Ramadan and Eid lanterns
-- Strings of pierced-metal fanous lanterns cast star-and-lattice patterns across walls and snow.
-- A slim crescent moon low in the night sky, geometric arabesque screens glowing from within, and bowls of dates and glasses of water set out at sunset.
-- Ramadan and Eid bots (see Bots) carry lanterns and watch for the new moon. Deep indigo sky with gold and turquoise light.`,
+  hajj: `Holiday celebrations: Hajj pilgrimage to Mecca
+- Show the Hajj with respect, as a landscape of light seen from a respectful distance: the white tent city of Mina in its valley east of Mecca, the plain of Arafat with Mount Arafat (Jabal al-Rahmah) to the southeast, and Muzdalifah between them.
+- Mina: the three Jamarat pillars (Jamrat al-Ula, al-Wusta and al-Aqabah) in their true order along the valley, with Jamrat al-Aqabah nearest Mecca. Show them as today's tall stone walls inside the multi-level Jamarat Bridge, about 5 km east of the Masjid al-Haram.
+- Mecca: the Masjid al-Haram with the Kaaba at the center of its open marble courtyard (the mataf). This is where the final farewell Tawaf (Tawaf al-Wada) circles the Kaaba seven times counterclockwise before pilgrims leave.
+- Show the circling as slow rings of soft white light flowing counterclockwise around the Kaaba. No human figures, and no bots in the mataf, on the Kaaba or at the Jamarat. The Kaaba's black cloth (the kiswah) carries only a plain gold band, with no invented calligraphy.
+- Hajj helper bots (see Bots) work only along the routes between the sites. Warm white and gold light under a deep blue night sky.`,
   lunar: `Holiday celebrations: Lunar New Year
 - Rows of round red silk lanterns with gold tassels sway above the lanes, red paper couplets frame every doorway and paper-cut window flowers glow from inside.
 - Potted plum blossom and kumquat trees stand by the doors, bowls of oranges and tangerines sit on the steps, and branches of peach blossom add a touch of Vietnamese Tet.
 - A lion dance and a long dragon dance wind through the streets, with drums and cymbals in the music when sound is on, and soft firework bursts in red and gold overhead.
 - Lunar New Year bots (see Bots) carry the lion and the dragon, light lanterns and hand out red envelopes. Warm red and gold light against blue winter snow.`,
 };
-HOLIDAY.all = 'Holiday celebrations: Festival of Lights (all five traditions together, each in its own zone with its own light color, connected by a lantern-lit path)\n\n' + ['carol', 'hanukkah', 'kwanzaa', 'eid', 'lunar'].map(k => HOLIDAY[k]).join('\n\n');
+HOLIDAY.all = 'Holiday celebrations: Festival of Lights (all five traditions together, each in its own zone with its own light color, connected by a lantern-lit path)\n\n' + ['carol', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'].map(k => HOLIDAY[k]).join('\n\n');
 
 const BOTS = {
   caretakers: `Animal caretaker bots
@@ -862,12 +923,12 @@ const BOTS = {
 - Unity cup bearer: a tortoise bot that carries the kikombe cha umoja (unity cup) to the center of the table.
 - Mat weavers: weaver-bird bots that weave the mkeka (mat) from raffia strands in red, black and green.
 - Harvest carriers: gazelle bots that bring the mazao (crops) and muhindi (ears of corn) and set out zawadi (gifts).`,
-  eid: `Ramadan and Eid bots
-- Lantern bearer: a camel bot carrying strings of fanous lanterns on its saddle frame and hanging them along the streets.
-- Moon watcher: a falcon bot that perches on a high tower to spot the new crescent moon that marks Eid.
-- Iftar servers: gazelle bots that set out dates, water and bowls of soup at sunset.
-- Lantern tender: a cat bot (a well-loved companion in Muslim tradition) that walks the rooftops and relights lanterns.
-- Pattern painter: a peacock bot whose tail fans out into glowing geometric arabesque tiles.`,
+  hajj: `Hajj helper bots (they help along the routes and stay outside the rites)
+- Water bearer: a camel bot carrying cool Zamzam water in brass urns along the walkways.
+- Shade maker: a tortoise bot whose shell unfolds into a wide white sunshade.
+- Path lighters: a swarm of firefly micro-bots that light the walkways between Mina, Muzdalifah and Arafat at night.
+- Tent keeper: a gazelle bot that tends the white tents of Mina.
+- They never enter the mataf or touch the Kaaba or the Jamarat.`,
   lunar: `Lunar New Year bots
 - Lion dancers: a pair of fox bots that share one bright lion-dance costume, leaping, shaking its mane and blinking its big eyes.
 - Dragon carriers: a line of small pangolin bots that lift a long silk dragon on poles and weave it through the lanes.
@@ -929,8 +990,8 @@ const rounds = v => Math.max(1, Math.round((Number(v.origRounds) || 6) * (Number
 function botFamilies(v) {
   const s = new Set(v.bots);
   if (v.botsAuto) v.item.forEach(k => ITEMS[k].bots.forEach(b => s.add(b)));
-  hols(v).forEach(k => s.add({ carol: 'christmas', hanukkah: 'hanukkah', kwanzaa: 'kwanzaa', eid: 'eid', lunar: 'lunar' }[k]));
-  return ['caretakers', 'christmas', 'hanukkah', 'kwanzaa', 'eid', 'lunar'].filter(b => s.has(b));
+  hols(v).forEach(k => s.add({ carol: 'christmas', hanukkah: 'hanukkah', kwanzaa: 'kwanzaa', hajj: 'hajj', lunar: 'lunar' }[k]));
+  return ['caretakers', 'christmas', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'].filter(b => s.has(b));
 }
 const lightNames = v => v.light.map(l => l === 'night' ? 'Night' : 'Day');
 
@@ -945,8 +1006,8 @@ T.generate = v => {
     `Location: ${v.location === 'atlanta' ? 'Atlanta (Tech Square and Georgia Tech)' : locLabel(v)}`,
     `Light: ${lightNames(v).join(' and ') || 'Not specified'}`,
     `Seasons: ${v.season.map(cap).join(', ') || 'Not specified'}`,
-    `Holiday celebrations: ${hols(v).map(k => ({ carol: 'A Christmas Carol', hanukkah: 'Hanukkah lights', kwanzaa: 'Kwanzaa harvest', eid: 'Ramadan and Eid lanterns', lunar: 'Lunar New Year' })[k]).join(', ') || 'None'}${fest(v) ? ' (as a festival of lights)' : ''}`,
-    `Bots: ${botFamilies(v).map(b => ({ caretakers: 'animal caretakers', christmas: 'Christmas', hanukkah: 'Hanukkah', kwanzaa: 'Kwanzaa', eid: 'Ramadan and Eid', lunar: 'Lunar New Year' })[b]).join(', ')}`,
+    `Holiday celebrations: ${hols(v).map(k => ({ carol: 'A Christmas Carol', hanukkah: 'Hanukkah lights', kwanzaa: 'Kwanzaa harvest', hajj: 'Hajj pilgrimage to Mecca, ' + hajjLabel(v), lunar: 'Lunar New Year' })[k]).join(', ') || 'None'}${fest(v) ? ' (as a festival of lights)' : ''}`,
+    `Bots: ${botFamilies(v).map(b => ({ caretakers: 'animal caretakers', christmas: 'Christmas', hanukkah: 'Hanukkah', kwanzaa: 'Kwanzaa', hajj: 'Hajj helpers', lunar: 'Lunar New Year' })[b]).join(', ')}`,
     `Mockups first: ${v.mockups ? 'yes, ' + v.mockCount + ' small mockups' : 'no'}`,
   ];
   if (it.kind === 'scene') lines.push(`Mini Georgia snow globe: ${v.miniGlobe ? $('select[name=miniPlace]').selectedOptions[0].text.toLowerCase() : 'not placed'}`);
@@ -1154,7 +1215,7 @@ T.light = v => {
   ss.forEach(s => out.push(SEASONS[s]));
   if (ss.length > 1) out.push('Season selector: keys F1 to F4 or a small on-screen menu switch between the included seasons.');
   if (fest(v)) out.push('Present these holiday celebrations together as a Festival of Lights: each tradition in its own zone with its own light color, connected by a lantern-lit path.');
-  hols(v).forEach(k => out.push(HOLIDAY[k]));
+  hols(v).forEach(k => out.push(k === 'hajj' ? HOLIDAY.hajj + '\n' + hajjWhen(v) : HOLIDAY[k]));
   return out.join('\n\n');
 };
 
@@ -1220,6 +1281,18 @@ Verification
 ${sp.map(s => '  - ' + s).join('\n')}`;
 };
 
+// Sacred spaces stay free of figures, and the scene refuses placements inside them.
+T.sacred = v => {
+  const out = ['## Sacred spaces',
+    'Treat every sacred space in the scene (temple courts, shrines, sanctuaries, abbeys and holy sites) as a protected zone with a soft, invisible boundary.'];
+  if (hols(v).includes('hajj')) out.push('Hajj: the mataf around the Kaaba, the Kaaba itself and the Jamarat walls in Mina stay free of all figures, bots and added assets. The circling of the Tawaf is shown only as rings of light.');
+  out.push('Other sacred spaces keep only what the scene description puts there, such as lamp-tending bots, and nothing new may be added inside them.');
+  out.push('Placement guard: whenever the viewer places, drags or resizes an asset, bot or decoration (including the mini snow globe), check it against the protected zones. If it would land inside one, do not place it. Return it to its last allowed spot and show a short, polite notice, for example: "This is a sacred space, so nothing can be placed here. Try a spot along the paths outside it." The notice fades after a few seconds.');
+  out.push('Assets inserted from code get the same check: the placement call returns that message instead of placing the asset.');
+  out.push('Override: the notice also offers a small Place anyway button. Choosing it places the item where the viewer dropped it, and the choice applies only to that item. Overridden items get a faint outline in edit mode so they are easy to find, and Undo removes them. From code, the placement call accepts an allowSacred: true option that does the same.');
+  return out.join('\n');
+};
+
 T.deliver = v => {
   const it = pick(v);
   const out = ['## Done when', 'Visual, performance and advertised-control checks pass.', '', '## Deliver'];
@@ -1254,7 +1327,7 @@ function fullPrompt(v) {
   if (inc.has('bots')) parts.push(T.bots(v));
   if (inc.has('light')) parts.push(T.light(v));
   if (inc.has('mockups') && v.mockups) parts.push(T.mockups(v));
-  if (inc.has('tech')) parts.push(T.tech(v));
+  if (inc.has('tech')) parts.push(T.tech(v), T.sacred(v));
   if (inc.has('deliver')) parts.push(T.deliver(v));
   let s = parts.join('\n\n');
   if (v.fmt === 'plain') s = s.replace(/^#+\s*/gm, '').replace(/\*\*/g, '');
@@ -1343,6 +1416,9 @@ function render() {
   $('#genBody').hidden = !anyTheme;
   $('#themeTitle').textContent = themeTitle(v.theme);
   $('#holField').hidden = !v.theme.includes('holidays');
+  $('#hajjYears').hidden = !hols(v).includes('hajj');
+  $('#hajjInfoBtn').hidden = !v.holiday.includes('hajj');
+  $('#pyField').hidden = v.hajjYear !== 'other';
   $('#cityField').hidden = !v.theme.includes('cities');
   $('#laptopNote').hidden = !v.target.includes('laptop');
   $('#themesH').textContent = anyTheme ? 'Themes' : 'Choose a theme';
@@ -1370,7 +1446,7 @@ function render() {
   show($('#o-bots'), T.bots(v));
   if (it.kind === 'scene' && v.miniGlobe) show($('#o-mini'), T.mini(v));
   show($('#o-mockups'), T.mockups(v));
-  show($('#o-tech'), T.tech(v));
+  show($('#o-tech'), T.tech(v) + '\n\n' + T.sacred(v));
   show($('#o-cli'), cliText(v), true);
   if (!edited) $('#full').value = fullPrompt(v);
   showDiff(v);
@@ -1512,7 +1588,8 @@ $('#stopClaude').onclick = () => running && running.abort();
 const saved = load();
 if (saved && !Array.isArray(saved.sound)) delete saved.sound;
 if (saved && !Array.isArray(saved.item)) delete saved.item; // older saved setting was a dropdown
-if (saved && !Array.isArray(saved.holiday)) delete saved.holiday; // older saved setting was a dropdown
+if (saved && !Array.isArray(saved.holiday)) delete saved.holiday;
+['holiday', 'bots'].forEach(n => { if (saved && Array.isArray(saved[n])) saved[n] = saved[n].map(k => k === 'eid' ? 'hajj' : k); }); // older saved setting was a dropdown
 if (saved) write(saved);
 render();
 navVis();
