@@ -557,7 +557,7 @@ h2 {
 }
 .places {
   display:grid;
-  grid-template-columns:repeat(5,1fr);
+  grid-template-columns:repeat(4,1fr);
   gap:12px
 }
 .places button {
@@ -801,4 +801,29 @@ footer {
 @media (max-width: 700px) {
   #gallery-reading { top: 143px; width: 88%; text-align: center; }
   .scene-caption { bottom: 145px; }
+}
+
+.flight-help,
+.flight-stats {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 6px 9px;
+  border-radius: 5px;
+  background: #0d1c23e8;
+  color: #f3f8f5;
+  font-size: 11px;
+  pointer-events: none;
+}
+.flight-help { top: 65px; }
+.flight-stats { top: 116px; }
+
+.reference figure { margin: .8rem 0; max-width: 68rem; }
+.reference img { display: block; width: 100%; height: auto; border-radius: .5rem; }
+.reference figcaption { margin: .7rem 0 1rem; line-height: 1.6; }
+@media (min-width: 701px) and (max-width: 1000px) {
+  .workspace { grid-template-columns: 1fr; }
+  .world { min-height: 520px; height: min(68vh, 650px); }
 }

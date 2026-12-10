@@ -3,16 +3,22 @@ import { createWorld } from './renderer.js';
 const $=s=>document.querySelector(s),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const inputs={hour:$('#time'),wind:$('#wind'),cloud:$('#cloud')};
 let config={...PRESETS.sunny},state=simulate(config.hour,config.wind,config.cloud),playing=false,touring=false,tourIndex=0,tourElapsed=0,world=null,last=0,accumulator=0,currentPlace='overview';
-const stops=['overview','solar','wind','gallery','battery','bots','grid'];
-const deliveryStopSeconds=16;
+const stops=['overview','bridge','corner','campus','solar','walkway','stairs','bots','gallery','battery','wind','grid'];
+const deliveryStopSeconds=18;
 const copy={
- gallery:['BENEATH THE SOLAR CARPORT','Inside the utility gallery','Amber arrows carry carport output to the switchboard. Green arrows point toward the vault while charging and back toward the switchboard during discharge.'],
- overview:['01 / THE NEIGHBORHOOD','Sunhollow Commons','Explore the solar parking lot, then follow a battery to the datacenter.'],
- solar:['02 / SOLAR PARKING','A little shade. A lot of possibility.','Solar tarps shelter parked cars. Rooftops and canopies share 60 kW of illustrative capacity.'],
- wind:['03 / WIND RIDGE','The sun sets. The wind keeps its own time.','Three turbines complement solar. Adjust wind strength to explore their operating range.'],
- battery:['BATTERY EXCHANGE','The underground battery exchange','Green segments on the terminal-topped packs show the community battery’s charge. Try a different hour and watch the gauge change.'],
- bots:['DATACENTER DELIVERY','Ride the freight lift with a courier','Watch the arm grip a pack by its handle. The courier rides a lift to the datacenter dock and walks back empty.'],
- grid:['GRID CONNECTION','Part of something bigger.','The grid supplies remaining shortfalls and receives surplus power. Watch its flow reverse.']};
+ overview:['MIDTOWN ATLANTA','Tech Square on 5th Street','Looking east from Georgia Tech, follow Fifth Street over the Connector into Midtown.'],
+ corner:['FIFTH & SPRING','The bookstore corner','Look past the glass entrance and café awnings toward the Biltmore on West Peachtree Street.'],
+ bridge:['5TH STREET BRIDGE','A park above the Connector','Fifth Street runs across I-75/I-85. Lawns, trees and benches separate the walkways from the street. Switch to evening to see the highway light trails.'],
+ campus:['WEST OF THE CONNECTOR','Georgia Tech campus','Red-brick academic buildings and leafy paths frame the campus quads on the west side of the highway.'],
+ solar:['CENTERGY PARKING DECK','Solar tarps over parked vehicles','The parking deck sits north of Centergy One. This scenario adds solar shade to its upper parking level.'],
+ stairs:['GARAGE ACCESS','Deck stairs to the road','The steps descend beside the east wall of the northwest garage. Georgia Tech identifies the lower approach as Level 3.'],
+ walkway:['SIXTH STREET','Stairs and an elevated crossing','Follow the stairs down near the deck access road. The elevated route crosses Sixth Street and branches toward the parking deck and Square on Fifth.'],
+ gallery:['BELOW THE SOLAR TARP DECK','Inside the utility gallery','Amber markers trace solar power to the switchboard. Green arrows reverse as the community battery switches between charging and discharge.'],
+ battery:['COMMUNITY STORAGE','Inside the battery service bay','Green segments show the modeled community battery charge. Try a different hour and watch the gauge change.'],
+ bots:['CENTERGY BATTERY DELIVERY','Follow a wheeled courier','A wheeled bot collects a large pack from the back of a vehicle under the solar tarps, takes a service lift down to Level 5, crosses the walkway and delivers it to an illustrative office receiving bay.'],
+ wind:['ILLUSTRATIVE GENERATION','Wind complements solar','The turbines visualize the wind input to this scenario. The model does not represent an installed wind farm in Midtown.'],
+ grid:['GRID CONNECTION','Energy beyond Tech Square','The grid supplies remaining shortfalls and receives surplus power. Watch its flow reverse.'],
+};
 const f=v=>v.toFixed(1),kw=v=>`${f(v)} <small>kW</small>`;
 function announce(text){$('#announce').textContent=text;}
 function update(activePreset=null){
@@ -65,9 +71,30 @@ $('#reset').addEventListener('click',()=>{preset('sunny');visit('overview');});
 $('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('#fullscreen').requestFullscreen)await $('#fullscreen').requestFullscreen();else announce('Fullscreen is not available in this browser.');}catch{announce('Fullscreen could not be opened.');}});
 addEventListener('fullscreenchange',()=>$('#full').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'));
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){pause();stopTour();}});
-try{world=createWorld($('#scene'),{onSelect:visit,onManual:stopTour,reduced});}catch(e){$('#fallback').hidden=false;$('#fallback').textContent+=' '+e.message;for(const b of[$('#tour'),$('#underground'),$('#delivery'),...document.querySelectorAll('[data-place]')])b.disabled=true;}
+const flightButton=$('#flight');
+flightButton.addEventListener('click',()=>world?.toggleFlight());
+function flightChange(active){
+ flightButton.setAttribute('aria-pressed',String(active));
+ flightButton.textContent=active?'Exit first person':'First person';
+ $('#flight-help').hidden=!active;
+ if(!active && document.activeElement===$('#scene'))flightButton.focus({preventScroll:true});
+}
+function worldUnavailable(error){
+ world?.destroy();
+ world=null;
+ $('#fallback').hidden=false;
+ $('#fallback').textContent='3D is unavailable. '+error.message+' The energy controls still work.';
+ for(const b of [flightButton,$('#tour'),$('#underground'),$('#delivery'),...document.querySelectorAll('[data-place]')])b.disabled=true;
+ stopTour();
+}
+try{
+ const created=createWorld($('#scene'),{onSelect:visit,onManual:stopTour,onLost:worldUnavailable,onFlightChange:flightChange,onStats:text=>{const stats=$('#flight-stats');stats.hidden=!text;stats.textContent=text;},reduced});
+ const ready=scene=>{world=scene;flightButton.disabled=false;if(currentPlace!=='overview')scene.visit(currentPlace);};
+ if(created.then)created.then(ready).catch(worldUnavailable);
+ else ready(created);
+}catch(error){worldUnavailable(error);}
 update('sunny');
-function frame(now){const dt=last?Math.min(.08,(now-last)/1000):0;last=now;if(!document.hidden){if(playing){accumulator+=dt;if(accumulator>=.1){config.hour=(config.hour+accumulator*.4)%24;accumulator=0;update();}}if(touring){tourElapsed+=dt;if(tourElapsed>=(stops[tourIndex]==='bots'?deliveryStopSeconds:8)){tourElapsed=0;tourIndex=(tourIndex+1)%stops.length;visit(stops[tourIndex],{manual:false});}}world?.render(state,dt);}requestAnimationFrame(frame);}requestAnimationFrame(frame);
+function frame(now){const dt=last?Math.min(.08,(now-last)/1000):0;last=now;if(!document.hidden){if(playing){accumulator+=dt;if(accumulator>=.1){config.hour=(config.hour+accumulator*.4)%24;accumulator=0;update();}}if(touring){tourElapsed+=dt;if(tourElapsed>=(stops[tourIndex]==='bots'?deliveryStopSeconds:8)){tourElapsed=0;tourIndex=(tourIndex+1)%stops.length;visit(stops[tourIndex],{manual:false});}}try{world?.render(state,dt);}catch(error){worldUnavailable(error);}}requestAnimationFrame(frame);}requestAnimationFrame(frame);
 // Common API for ordinary controls, a future gesture adapter, and page tools.
 const api={setTime,setWeather,preset,visit,tour,pause,get state(){return{...state,settings:{...config},playing,touring,place:currentPlace};}};
 window.EnergyWorld=api;
@@ -76,7 +103,7 @@ window.EnergyWorld=api;
 try{
  const[{worldPanels},{loadHotspots}]=await Promise.all([import('../panels.js'),import('../flythru.js')]);
  const hotspots=await loadHotspots(new URL('hotspots.csv',import.meta.url));
- const names={'Utility gallery':'gallery','Solar parking':'solar','Wind ridge':'wind','Battery vault':'battery','Energy couriers':'bots','Grid gateway':'grid'};
+ const names={'Utility gallery':'gallery','Solar parking':'solar','Wind ridge':'wind','Battery vault':'battery','Energy couriers':'bots','Grid gateway':'grid','Fifth Street Bridge':'bridge','Campus quads':'campus','Sixth Street walkway':'walkway','Fifth and Spring':'corner','Garage access stairs':'stairs'};
  const flight={visit(name){if(!names[name])return false;visit(names[name]);return true;},jump(name){return this.visit(name);},jumpTo(){return false;},get on(){return touring;},get still(){return!touring;},get current(){return null;}};
  const panels=worldPanels({fullscreen:$('#fullscreen'),world:'energy',title:'Clean Energy',flight,camera:()=>{const c=world?.camera;return c?[c.target[0],c.target[1],c.target[2],c.yaw]:[0,0,0,0];},hotspots,plan:new URL('floorplan.svg',import.meta.url)});
  const tools=[{name:'energy_time',description:'Preview an hour in the illustrative daily microgrid. Replays battery history from midnight.',inputSchema:{type:'object',properties:{hour:{type:'number',minimum:0,maximum:23.99,default:14}},required:['hour']},execute:({hour})=>{setTime(hour);return explanation(state);}},
