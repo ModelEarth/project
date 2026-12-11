@@ -214,6 +214,9 @@ select.small{width:auto;padding:5px 34px 5px 14px;font-size:13px;background-posi
 #mockNote:focus{box-shadow:0 0 0 1px var(--accent)}
 textarea.full{width:100%;min-height:560px;resize:vertical;background:transparent;color:var(--text);border:0;border-top:1px solid var(--line2);border-bottom:1px solid var(--line);padding:16px 0;font:13.5px/1.65 var(--mono);outline:none}
 textarea.full:focus{border-top-color:var(--accent)}
+.jsonview{margin:0;max-height:560px;overflow:auto;border-top:1px solid var(--line2);border-bottom:1px solid var(--line);padding:16px 0;font:13.5px/1.65 var(--mono);color:var(--text);white-space:pre}
+.linkbtn{appearance:none;border:0;background:none;padding:0;color:var(--accent);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#jsonBtn[aria-pressed=true]{background:var(--on);color:var(--onText);border-color:var(--on)}
 .stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px}
 .stat{font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .stat b{color:var(--text)}
@@ -250,7 +253,6 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
     <div class="actions">
       <button class="btn primary" id="copyAll" type="button">Copy prompt</button>
       <button class="btn" id="dlPrompt" type="button">prompt.md</button>
-      <button class="btn hide-sm" id="dlConfig" type="button">config.json</button>
       <label class="btn hide-sm">Import<input type="file" id="importCfg" accept="application/json,.json" hidden></label>
       <button class="btn ghost hide-sm" id="narrowBtn" type="button" title="Preview this page inside a narrow parent">Narrow preview</button>
       <button class="btn ghost" id="resetBtn" type="button">Reset</button>
@@ -705,6 +707,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <div class="viewsw" id="viewSw"><button type="button" data-v="output">Unconfigured</button><button type="button" data-v="sel" class="on">Selections</button><button type="button" data-v="custom">Customized</button></div>
         <span class="stat" id="diffCount"></span>
         <button class="btn sm" type="button" id="copyFull" style="margin-left:auto">Copy</button>
+        <button class="btn sm" type="button" id="jsonBtn" aria-pressed="false">json</button>
       </div>
       <p class="note" style="padding-bottom:10px">Pasting this into claude.ai? It runs in a cloud sandbox without a GPU, so renders are slow and the frame times are not real. With Environment check on (Config), the prompt asks Claude to report this and wait for your go-ahead. Running Claude Code on your own computer (section 08) is faster.</p>
       <div id="v-output" hidden>
@@ -714,6 +717,10 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       <div id="v-sel">
         <p class="note vnote">The prompt built from your selections, without your text edits. Highlighted lines differ from Unconfigured.</p>
         <div class="lines vlines" id="o-sel"></div>
+      </div>
+      <div id="v-json" hidden>
+        <p class="note vnote">Your settings as config.json. Import at the top loads a file like this. <button class="linkbtn" type="button" id="dlConfig">Download config.json</button></p>
+        <pre class="jsonview" id="jsonView"></pre>
       </div>
       <div id="v-custom" hidden>
         <p class="note vnote">Edit the text in any section here. Send to Claude uses this version. Changing a selection rebuilds it from Selections.</p>
@@ -739,7 +746,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
 </section>
 
 </form>
-<footer>Scene &amp; Asset Builder · one self-contained page · settings are saved in this browser. Generated scenes credit Noniv/abyssal-garden (MIT).</footer>
+<footer>Scene &amp; Asset Builder · <span id="footTech">one self-contained page</span> · settings are saved in this browser.</footer>
 </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -1535,7 +1542,6 @@ ${v.renderer === 'three' || v.renderer === 'babylon' ? '' : '- WebGPU is require
 - Everything procedural: no texture, model or audio files.
 - Size budget: about ${v.budget} KB gzip or less${v.renderer && v.renderer !== 'webgpu' ? ' for the scene code, not counting the pinned library' : ''}. Report minified and gzip size${v.renderer && v.renderer !== 'webgpu' ? ', for the scene code and the library separately' : ''}.
 - Avoid allocations in the steady-state update and render loop. Preallocate reusable buffers, and verify allocation and GC behavior during the tour.
-- Retain the MIT license and credit Noniv/abyssal-garden in the delivered HTML, and repeat the credit in a README if one is supplied.
 
 Target
 ${tg.map(t => '- ' + t).join('\n') || '- Chrome stable with WebGPU'}
@@ -1760,10 +1766,12 @@ function render() {
   show($('#o-bots'), T.bots(v));
   show($('#o-mockups'), T.mockups(v));
   $('#rendererNote').textContent = RENDERER[v.renderer || 'webgpu'].note;
+  $('#footTech').textContent = v.files === 'multi' ? `${RENDERER[v.renderer || 'webgpu'].name} · individual files` : 'one self-contained page';
   show($('#o-tech'), T.tech(v) + (sacredOn(v) ? '\n\n' + T.sacred(v) : ''));
   show($('#o-cli'), cliText(v), true);
   if (!edited) $('#full').value = fullPrompt(v);
   showDiff(v);
+  if (!$('#v-json').hidden) $('#jsonView').textContent = JSON.stringify(v, null, 2);
   stats();
   const on = v.ccOn;
   $('#checkBridge').disabled = !on; $('#sendClaude').disabled = !on || !bridgeOk || running;
@@ -1808,6 +1816,7 @@ $('#viewSw').addEventListener('click', e => {
   $('#v-output').hidden = b.dataset.v !== 'output';
   $('#v-sel').hidden = b.dataset.v !== 'sel';
   $('#v-custom').hidden = b.dataset.v !== 'custom';
+  $('#v-json').hidden = true; $('#jsonBtn').setAttribute('aria-pressed', 'false');
   showDiff(read());
 });
 // Three views: Unconfigured (default settings), Selections (built from the form), Customized (the editable text).
@@ -1866,9 +1875,20 @@ function download(name, text, type = 'text/plain') {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) { const el = $('#' + b.dataset.copy); copy(el.dataset.raw || el.textContent); } });
 $('#copyAll').onclick = () => copy($('#full').value);
-$('#copyFull').onclick = () => { const vw = $('#viewSw .on').dataset.v; copy(vw === 'custom' ? $('#full').value : $(vw === 'sel' ? '#o-sel' : '#o-default').dataset.raw); };
+$('#copyFull').onclick = () => { if (!$('#v-json').hidden) return copy($('#jsonView').textContent); const vw = $('#viewSw .on').dataset.v; copy(vw === 'custom' ? $('#full').value : $(vw === 'sel' ? '#o-sel' : '#o-default').dataset.raw); };
 $('#dlPrompt').onclick = () => download('prompt.md', $('#full').value, 'text/markdown');
 $('#dlConfig').onclick = () => download('config.json', JSON.stringify(read(), null, 2), 'application/json');
+// json shows the settings in place of the prompt views; clicking it again returns to the chosen view.
+$('#jsonBtn').onclick = () => {
+  const on = $('#jsonBtn').getAttribute('aria-pressed') !== 'true';
+  $('#jsonBtn').setAttribute('aria-pressed', String(on));
+  const vw = $('#viewSw .on').dataset.v;
+  $('#v-json').hidden = !on;
+  $('#v-output').hidden = on || vw !== 'output';
+  $('#v-sel').hidden = on || vw !== 'sel';
+  $('#v-custom').hidden = on || vw !== 'custom';
+  if (on) $('#jsonView').textContent = JSON.stringify(read(), null, 2);
+};
 $('#dlBridge').onclick = () => download('bridge.mjs', $('#bridge-src').textContent.trimStart(), 'text/javascript');
 $('#importCfg').onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
