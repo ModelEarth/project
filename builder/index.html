@@ -230,6 +230,9 @@ textarea.full:focus{border-top-color:var(--accent)}
 .mock.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .mock .ord{position:absolute;top:14px;left:14px;display:none;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font:600 12px var(--mono)}
 .mock.on .ord{display:grid}
+.waitnote{margin-top:12px;padding:10px 14px;border-left:3px solid var(--accent);background:rgba(127,127,127,.08);border-radius:6px;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.waitnote b{color:var(--text)}
+.waitnote p{margin:4px 0 0}
 .log{font:12.5px/1.55 var(--mono);border-top:1px solid var(--line2);border-bottom:1px solid var(--line);padding:14px 0;min-height:120px;max-height:320px;overflow:auto;white-space:pre-wrap;color:var(--muted)}
 
 /* Brief: a row of figures divided by hairlines */
@@ -661,6 +664,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <a class="btn sm ghost" id="openBuild" href="#" target="_blank" rel="noopener" hidden>Open result</a>
       </div>
       <div class="log" id="claudeLog">To use this, save bridge.mjs in your builder folder next to this index.html and run "node bridge.mjs". Then open http://localhost:8787, or this page on your own localhost site with the bridge address set to http://localhost:8787. Claude Code CLI must be installed and signed in.</div>
+      <div class="waitnote" id="buildWait" hidden></div>
       <div id="mockPick" hidden>
         <h3 style="margin-top:18px">Pick mockups</h3>
         <p class="note">Pick one or more. With several, the first one you pick sets the layout and the others add what they explore. The numbers show your order. Once one is picked, you can describe any changes or additions.</p>
@@ -1387,7 +1391,10 @@ A taste of Georgia that travels from the coast to the mountains. Arrange the reg
 T.atlanta = v => {
   const f = new Set(v.atl);
   const out = [`## Location: Atlanta, Tech Square
-Set the scene in Tech Square on 5th Street in Midtown Atlanta: modern glass and brick towers, ground-floor cafes and storefronts, and a busy tree-lined 5th Street with wide sidewalks and street lamps.`];
+Set the scene in Tech Square on 5th Street in Midtown Atlanta: modern glass and brick towers, ground-floor cafes and storefronts, and a busy tree-lined 5th Street with wide sidewalks and street lamps.
+Trees in the square: two rows of trees run south to north on each side of the square. The trees grow in planters set flush with the sidewalks and the square, so the paving stays level.
+Doors: buildings have doors into them along their frontages facing the square and the streets.
+The building on the north side of the square (the Centergy One Building) has one main entrance facing the square, with turnstiles and a single glass door on each side of them.`];
   if (v.studioSquare) {
     out.push('StudioSquare Creative District (Tech Square Virtual Studios): limit the space to Tech Square on 5th Street. From within the square, the tops of the surrounding buildings stay visible above the square\'s own buildings, but the freeway, the Georgia Tech campus and other street-level features beyond the square are not included.');
     out.push('Include the interiors of the buildings facing the square: lobbies, studios, cafes and workspaces seen through and reached from the storefronts, each finished and lit. Also include the street adjacent to the square on its south side, and the interiors of the stores in the buildings across that street.');
@@ -1553,6 +1560,7 @@ ${v.renderer === 'three' || v.renderer === 'babylon' ? '' : '- WebGPU is require
 - Everything procedural: no texture, model or audio files.
 - Size budget: about ${v.budget} KB gzip or less${v.renderer && v.renderer !== 'webgpu' ? ' for the scene code, not counting the pinned library' : ''}. Report minified and gzip size${v.renderer && v.renderer !== 'webgpu' ? ', for the scene code and the library separately' : ''}.
 - Avoid allocations in the steady-state update and render loop. Preallocate reusable buffers, and verify allocation and GC behavior during the tour.
+- Keep particle kinds apart. When snow, lantern and lamp glows, sparks, fireflies or smoke share one buffer or shader, test the kind before applying any motion: snowfall drift, swirl and wrap-around move only snow, and glows stay fixed to their lanterns and lamps with only their own flicker. Snow motion applied to glows turns them into large floating orbs. After adding or changing any particle effect, check the renders for stray floating orbs of light.
 
 Target
 ${tg.map(t => '- ' + t).join('\n') || '- Chrome stable with WebGPU'}
@@ -1935,11 +1943,57 @@ async function checkBridge() {
 }
 $('#checkBridge').onclick = checkBridge;
 $('#ccOn').addEventListener('change', e => { if (e.target.checked) checkBridge(); else { bridgeOk = false; setStatus(false, 'Claude Code is off'); $('#bridgeDot').className = 'okdot'; } });
+/* ---------- Wait notice while a build runs ---------- */
+// Builds run unattended, so a command that "requires approval" is skipped and Claude Code goes on another way.
+// The notice says so, shows the time so far and a rough estimate, and explains long quiet stretches in the log.
+const wait = { timer: 0, cfg: null, len: 0, quietSince: 0 };
+const fmtMin = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`;
+const clockAt = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+// When the current run started: the clock stamp on its last "[bridge] folder:" line, so a reloaded page counts from the real start.
+function runStart() {
+  const m = [...log.textContent.matchAll(/\[(\d\d):(\d\d):(\d\d)\] \[bridge\] folder:/g)].pop();
+  if (!m) return Date.now();
+  const d = new Date(); d.setHours(+m[1], +m[2], +m[3], 0);
+  if (d - Date.now() > 60000) d.setDate(d.getDate() - 1); // started before midnight
+  return +d;
+}
+// This run's part of the log: after its last "[bridge] folder:" line.
+const runLog = () => { const t = log.textContent, i = t.lastIndexOf('[bridge] folder:'); return i < 0 ? t : t.slice(i); };
+function waitTick() {
+  const el = $('#buildWait');
+  if (!running) { el.hidden = true; return; }
+  const now = Date.now(), text = runLog(), cfg = wait.cfg || read();
+  if (log.textContent.length !== wait.len) { wait.len = log.textContent.length; wait.quietSince = now; }
+  const start = runStart(), spent = Math.max(0, Math.round((now - start) / 60000));
+  const n = rounds(cfg), full = 90 + 30 * n; // rough: setup and full scene, then about half an hour per critic round
+  const final = /\[bridge\] The mockups are reviewed/.test(text);
+  const preview = !final && cfg.mockups && cfg.mockStop;
+  const est = preview ? 30 : final ? full : (cfg.mockups ? 30 : 0) + full;
+  const what = preview ? 'Mockups usually take about 30 minutes' : `The ${final ? 'full render' : 'build'} with ${n} critic round${n > 1 ? 's' : ''} often runs about ${fmtMin(est)} or more`;
+  const over = spent > est;
+  let h = `<b>Claude Code is working. Leave it running: there is nothing to approve.</b>` +
+    `<p>Running ${fmtMin(spent)} (started ${clockAt(start)}). ${what}, so expect it around <b>${clockAt(start + est * 60000)}</b>.` +
+    (over ? ' It is past that estimate, which is common for detailed scenes. It is still running.' : '') + '</p>';
+  if (/requires approval|require approval|was blocked/.test(text)) h += `<p>Lines marked ✗ that say a command “requires approval” or “was blocked” are not waiting for you. Builds run without asking, so Claude Code skips those commands and continues another way.</p>`;
+  const quiet = Math.floor((now - wait.quietSince) / 60000);
+  if (quiet >= 1) h += `<p>No new lines for ${fmtMin(quiet)}. Claude Code is probably writing a large file or working through a step, and pauses of several minutes are normal.</p>`;
+  el.innerHTML = h; el.hidden = false;
+}
+async function startWait(folder) {
+  wait.cfg = null; wait.len = log.textContent.length; wait.quietSince = Date.now();
+  clearInterval(wait.timer); wait.timer = setInterval(waitTick, 5000); waitTick();
+  // The settings this build was sent with, which may differ from the form now.
+  try { const r = await fetch(bridgeBase() + '/builds/' + encodeURIComponent(folder) + '/config.json'); if (r.ok) wait.cfg = await r.json(); } catch {}
+  waitTick();
+}
+function stopWait() { clearInterval(wait.timer); $('#buildWait').hidden = true; }
+
 // Streams a build's log into the page. Closing the page does not stop the build; it can be picked up again.
 let activeFolder = '';
 async function streamBuild(url, opts, folder) {
   running = new AbortController();
   activeFolder = folder;
+  startWait(folder);
   $('#sendClaude').disabled = $('#buildFromMock').disabled = true; $('#stopClaude').disabled = false; $('#openBuild').hidden = true;
   try {
     const r = await fetch(bridgeBase() + url, { ...opts, signal: running.signal, headers: { 'Content-Type': 'application/json', 'X-Scene-Builder': '1' } });
@@ -1952,7 +2006,7 @@ async function streamBuild(url, opts, folder) {
   } catch (e) {
     if (e.name !== 'AbortError') log.textContent += '\nError: ' + e.message + '\n';
   }
-  running = null; $('#stopClaude').disabled = true; render();
+  running = null; stopWait(); $('#stopClaude').disabled = true; render();
   loadMockups(folder);
 }
 $('#sendClaude').onclick = () => {
