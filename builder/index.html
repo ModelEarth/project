@@ -214,6 +214,7 @@ select.small{width:auto;padding:5px 34px 5px 14px;font-size:13px;background-posi
 #mockNote:focus{box-shadow:0 0 0 1px var(--accent)}
 textarea.full{width:100%;min-height:560px;resize:vertical;background:transparent;color:var(--text);border:0;border-top:1px solid var(--line2);border-bottom:1px solid var(--line);padding:16px 0;font:13.5px/1.65 var(--mono);outline:none}
 textarea.full:focus{border-top-color:var(--accent)}
+.btnpair{display:inline-flex;gap:8px;flex:none;white-space:nowrap;margin-left:auto}
 .jsonview{margin:0;max-height:560px;overflow:auto;border-top:1px solid var(--line2);border-bottom:1px solid var(--line);padding:16px 0;font:13.5px/1.65 var(--mono);color:var(--text);white-space:pre}
 .linkbtn{appearance:none;border:0;background:none;padding:0;color:var(--accent);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 #jsonBtn[aria-pressed=true]{background:var(--on);color:var(--onText);border-color:var(--on)}
@@ -252,7 +253,6 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
     <div class="brand"><div class="logo"></div><div><b>Scene &amp; Asset Builder</b><small>Procedural WebGPU worlds · prompt studio</small></div></div>
     <div class="actions">
       <button class="btn primary" id="copyAll" type="button">Copy prompt</button>
-      <button class="btn" id="dlPrompt" type="button">prompt.md</button>
       <label class="btn hide-sm">Import<input type="file" id="importCfg" accept="application/json,.json" hidden></label>
       <button class="btn ghost hide-sm" id="narrowBtn" type="button" title="Preview this page inside a narrow parent">Narrow preview</button>
       <button class="btn ghost" id="resetBtn" type="button">Reset</button>
@@ -706,8 +706,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       <div class="filters">
         <div class="viewsw" id="viewSw"><button type="button" data-v="output">Unconfigured</button><button type="button" data-v="sel" class="on">Selections</button><button type="button" data-v="custom">Customized</button></div>
         <span class="stat" id="diffCount"></span>
-        <button class="btn sm" type="button" id="copyFull" style="margin-left:auto">Copy</button>
-        <button class="btn sm" type="button" id="jsonBtn" aria-pressed="false">json</button>
+        <span class="btnpair"><button class="btn sm" type="button" id="copyFull">Copy</button><button class="btn sm" type="button" id="jsonBtn" aria-pressed="false">json</button></span>
       </div>
       <p class="note" style="padding-bottom:10px">Pasting this into claude.ai? It runs in a cloud sandbox without a GPU, so renders are slow and the frame times are not real. With Environment check on (Config), the prompt asks Claude to report this and wait for your go-ahead. Running Claude Code on your own computer (section 08) is faster.</p>
       <div id="v-output" hidden>
@@ -1876,7 +1875,6 @@ function download(name, text, type = 'text/plain') {
 document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) { const el = $('#' + b.dataset.copy); copy(el.dataset.raw || el.textContent); } });
 $('#copyAll').onclick = () => copy($('#full').value);
 $('#copyFull').onclick = () => { if (!$('#v-json').hidden) return copy($('#jsonView').textContent); const vw = $('#viewSw .on').dataset.v; copy(vw === 'custom' ? $('#full').value : $(vw === 'sel' ? '#o-sel' : '#o-default').dataset.raw); };
-$('#dlPrompt').onclick = () => download('prompt.md', $('#full').value, 'text/markdown');
 $('#dlConfig').onclick = () => download('config.json', JSON.stringify(read(), null, 2), 'application/json');
 // json shows the settings in place of the prompt views; clicking it again returns to the chosen view.
 $('#jsonBtn').onclick = () => {
