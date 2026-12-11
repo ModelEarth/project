@@ -228,13 +228,15 @@ http.createServer(async (req, res) => {
       if (jobs.get(name) && !jobs.get(name).done) return send(res, 409, { error: 'a build is already running in ' + name });
       const ids = (Array.isArray(job.selected) ? job.selected : []).map(String).filter(s => /^[\w-]{1,20}$/.test(s)).slice(0, 12);
       if (!ids.length) return send(res, 400, { error: 'pick at least one mockup' });
-      const note = String(job.note || '').replace(/[\r\n]+/g, ' ').slice(0, 1000).trim();
+      let note = String(job.note || '').slice(0, 4000).split(/[\r\n]+/).map(x => x.trim()).filter(Boolean).join('; ');
+      if (note && !/[.!?]$/.test(note)) note += '.';
       const instruction = `The mockups are reviewed. Build the full version now from mockup ${ids[0]}` +
         (ids.length > 1 ? `, keeping its layout, and bring in what mockups ${ids.slice(1).join(', ')} explore (see mockups/mockups.json)` : '') +
-        `. Follow prompt.md for everything else.${note ? ' Notes from the review: ' + note : ''}`;
+        `.${note ? ' Also make these changes and additions from the review: ' + note : ''} Follow prompt.md for everything else.`;
       let session = '';
       try { session = (await readFile(path.join(dir, 'session.txt'), 'utf8')).trim(); } catch {}
       if (!/^[\w-]{8,80}$/.test(session)) session = '';
+      await writeFile(path.join(dir, 'prompt-final.md'), '# Final render instruction\n\n' + instruction + '\n\nSelected mockups, in order: ' + ids.join(', ') + '\n' + (note ? '\n## Described changes\n\n' + String(job.note).slice(0, 4000).trim() + '\n' : ''));
       return follow(res, startJob(name, dir, '', job, { instruction, session }), name);
     }
     if (req.method === 'POST' && p === '/api/build') {

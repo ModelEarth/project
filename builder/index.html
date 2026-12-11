@@ -326,12 +326,11 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
           <div class="checks hol">
             <label><input type="checkbox" name="city" value="solar" checked>Solar canopies and tarps placed over cars in parking lots</label>
             <label><input type="checkbox" name="city" value="batteries" checked>Batteries moved by animal-like bots to office datacenters</label>
-            <label><input type="checkbox" name="city" value="ev">Curbside charging posts for cars and bots</label>
-            <label><input type="checkbox" name="city" value="greenroofs">Green roofs and rooftop gardens</label>
-            <label><input type="checkbox" name="city" value="wind">Small rooftop wind turbines</label>
-            <label><input type="checkbox" name="city" value="bike">Protected bike and scooter lanes</label>
-            <label><input type="checkbox" name="city" value="rain">Street trees and rain gardens</label>
-            <label><input type="checkbox" name="city" value="lights">Smart streetlights</label>
+            <label><input type="checkbox" name="city" value="ev" checked>Curbside charging posts for cars and bots</label>
+            <label><input type="checkbox" name="city" value="greenroofs" checked>Green roofs and rooftop gardens</label>
+            <label><input type="checkbox" name="city" value="bike" checked>Protected bike and scooter lanes</label>
+            <label><input type="checkbox" name="city" value="rain" checked>Street trees and rain gardens</label>
+            <label><input type="checkbox" name="city" value="lights" checked>Smart streetlights</label>
           </div>
         </div>
       </div>
@@ -373,7 +372,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
             <label><input type="checkbox" name="holiday" value="hanukkah">Hanukkah Lights</label>
           </div>
         </div>
-        <label class="tog"><span>Start with small mockups<small>Review designs before full render. Mockups come first and can take 30 minutes or more. The full render after your pick often takes several hours.</small></span><span class="sw"><input type="checkbox" name="mockups" id="mockupsChk" checked><i></i></span></label>
+        <label class="tog"><span>Review small mockups first<small>Review designs before full render. Mockups come first and can take 30 minutes or more. The full render may take several hours.</small></span><span class="sw"><input type="checkbox" name="mockups" id="mockupsChk" checked><i></i></span></label>
         <label class="field"><span>Project / output folder name</span><input type="text" name="folder" value="georgia-snow-globe" maxlength="60"></label>
       </div>
     </aside>
@@ -473,6 +472,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
           <label><input type="checkbox" name="atl" value="skyline" checked>Midtown skyline</label>
           <label><input type="checkbox" name="atl" value="traffic" checked>Highway light trails</label>
         </div>
+        <label class="tog" style="margin-top:18px"><span>StudioSquare Creative District<small>Limits to Tech Square Virtual Studios</small></span><span class="sw"><input type="checkbox" name="studioSquare"><i></i></span></label>
       </div>
       <div class="geo-only">
       <h3>More destinations</h3>
@@ -1224,11 +1224,18 @@ function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); 
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const rounds = v => Math.max(1, Math.round((Number(v.origRounds) || 6) * (Number(v.repeatPct) || 0) / 100));
+// Holiday bot families only appear when their celebration is checked, or when the chosen scene is that holiday (e.g. Kwanzaa Family Gathering).
+function holidayBotsAllowed(v) {
+  const ok = new Set();
+  hols(v).forEach(k => ok.add({ carol: 'christmas', hanukkah: 'hanukkah', kwanzaa: 'kwanzaa', hajj: 'hajj', lunar: 'lunar' }[k]));
+  v.item.forEach(k => ITEMS[k].bots.forEach(b => b !== 'caretakers' && ok.add(b)));
+  return ok;
+}
 function botFamilies(v) {
-  const s = new Set(v.bots);
+  const s = new Set(v.bots), ok = holidayBotsAllowed(v);
   if (v.botsAuto) v.item.forEach(k => ITEMS[k].bots.forEach(b => s.add(b)));
-  hols(v).forEach(k => s.add({ carol: 'christmas', hanukkah: 'hanukkah', kwanzaa: 'kwanzaa', hajj: 'hajj', lunar: 'lunar' }[k]));
-  return ['caretakers', 'christmas', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'].filter(b => s.has(b));
+  ok.forEach(b => s.add(b));
+  return ['caretakers', 'christmas', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'].filter(b => s.has(b) && (b === 'caretakers' || ok.has(b)));
 }
 const lightNames = v => [...v.light.map(l => l === 'night' ? 'Night' : 'Day'), ...(v.mist ? ['Mist'] : [])];
 
@@ -1255,7 +1262,7 @@ T.generate = v => {
 
 const ART = {
   scene: '',
-  dust: 'Art direction (Heritage Grove original): late afternoon low sun with long raking shadows; one pose looks toward the sun near the horizon where the sky around it turns blue (Martian sunset effect). Dominant rust orange and butterscotch dust, secondary warm tan and deep brown shadow, and shadows and distance haze tinted cool blue-violet rather than gray, with ONE accent of small pale blue-green mineral patches. Thin dusty atmosphere with weak per-channel extinction (blue dies slower than red), strong forward scatter toward the sun (blue core, orange halo) and haze that thickens in valleys. Depth layers: foreground pebbles and rock detail, mid-ground silhouettes, far ridge-lines in haze.',
+  dust: 'Art direction: late afternoon low sun with long raking shadows; one pose looks toward the sun near the horizon where the sky around it turns blue. Dominant rust orange and butterscotch dust, secondary warm tan and deep brown shadow, and shadows and distance haze tinted cool blue-violet rather than gray, with ONE accent of small pale blue-green mineral patches. Thin dusty atmosphere with weak per-channel extinction (blue dies slower than red), strong forward scatter toward the sun (blue core, orange halo) and haze that thickens in low areas and valleys. Depth layers: foreground detail, mid-ground silhouettes, far ridge-lines and hills in haze.',
   storybook: 'Art direction: storybook pastel. Soft rounded forms, gentle rim light, desaturated pastel palette with one warm accent, and a light painterly grain.',
   cinematic: 'Art direction: cinematic. Strong key light, deep shadows, anamorphic-style bloom on lights, rich color contrast and atmospheric depth haze.'
 };
@@ -1381,6 +1388,12 @@ T.atlanta = v => {
   const f = new Set(v.atl);
   const out = [`## Location: Atlanta, Tech Square
 Set the scene in Tech Square on 5th Street in Midtown Atlanta: modern glass and brick towers, ground-floor cafes and storefronts, and a busy tree-lined 5th Street with wide sidewalks and street lamps.`];
+  if (v.studioSquare) {
+    out.push('StudioSquare Creative District (Tech Square Virtual Studios): limit the space to Tech Square on 5th Street. From within the square, the tops of the surrounding buildings stay visible above the square\'s own buildings, but the freeway, the Georgia Tech campus and other street-level features beyond the square are not included.');
+    out.push('Include the interiors of the buildings facing the square: lobbies, studios, cafes and workspaces seen through and reached from the storefronts, each finished and lit. Also include the street adjacent to the square on its south side, and the interiors of the stores in the buildings across that street.');
+    out.push('Use real positioning data and imagery as reference for the buildings around the square, with true placement and proportions. The scene itself stays fully procedural.');
+    return out.join('\n');
+  }
   if (f.has('bridge')) out.push('To the west, 5th Street crosses the I-75/85 Downtown Connector on the 5th Street Bridge, a wide green bridge with a grass lawn, trees, benches and walkways above the highway.');
   if (f.has('gt')) out.push('Across the bridge to the west is the Georgia Tech campus: red-brick academic buildings, green quads and leafy paths.');
   if (f.has('skyline')) out.push('The Midtown skyline rises behind Tech Square to the east, with lit tower crowns at night.');
@@ -1406,7 +1419,7 @@ Set the scene in ${n}. Use its real landmarks, landscape, architecture, plants a
 T.city = v => {
   if (!v.theme.includes('cities') || !v.city.length) return '';
   const out = ['## City features: clean energy'];
-  if (v.city.includes('solar')) out.push('Solar canopies and tarps (optional): lightweight solar canopies on slim masts over the cars in parking lots and on the top of the parking deck, and solar-fabric tarps draped directly over parked cars like fitted covers. They shade the cars while charging, ripple gently in the wind and show small charge lights at night.');
+  if (v.city.includes('solar')) out.push('Solar canopies and tarps (optional, used for about 60% of parked vehicles): lightweight solar canopies on slim masts over the cars in parking lots and on the top of the parking deck, and solar-fabric tarps draped directly over parked cars like fitted covers, including on cars parked along streets. They shade the cars while charging, ripple gently in the wind and show small charge lights at night.');
   if (v.city.includes('batteries')) {
     out.push('Battery couriers: large battery packs are charged in the vehicles parked in the parking deck (where some vehicles are under solar tarps), then carried out of the deck by wheeled delivery bots. The bots roll the packs along sidewalks and skybridges to office datacenters, slide them into the server racks and return with the empties. These delivery bots are the one exception to the no-large-wheels rule for bots.');
     out.push('Batteries: silver, flat rectangular packs 5 inches tall, 42 inches long and 19 inches wide, sized to slide into standard 19-inch server racks, with a brushed-aluminum finish, a recessed handle at each end and a small glowing charge bar.');
@@ -1414,7 +1427,6 @@ T.city = v => {
   const extra = {
     ev: 'Curbside charging: slim charging posts along the curb with glowing status rings, where parked cars and the delivery bots top up.',
     greenroofs: 'Green roofs: rooftop gardens with planter boxes, small trees, solar benches and pollinator beds, tended by caretaker bots.',
-    wind: 'Rooftop wind: small, quiet vertical-axis wind turbines spinning on the rooftops, catching the light as they turn.',
     bike: 'Bike lanes: green-painted protected bike and scooter lanes with planters as dividers, and bike-share docks at the corners.',
     rain: 'Rain gardens: street trees and planted rain gardens along the sidewalks that catch storm water, with stepping stones and small footbridges.',
     lights: 'Smart streetlights: LED streetlights that brighten gently as bots or cars pass and dim when the street is quiet.'
@@ -1496,7 +1508,7 @@ Skip this check when you are running in Claude Code on my own computer, for exam
 // The bridge runs Claude Code locally, so it never needs the environment check.
 const stripEnv = s => s.replace(/(#+ *)?Before you start: environment check\n[\s\S]*?through the DreamStudio bridge\.\n*/, '');
 T.mockups = v => {
-  if (!v.mockups) return '(Mockups are off. Turn on "Start with small mockups" in Generate.)';
+  if (!v.mockups) return '(Mockups are off. Turn on "Review small mockups first" in Themes.)';
   const focus = { layout: 'the general layout', light: 'the lighting and mood', camera: 'the camera paths and viewpoints' }[v.mockFocus];
   const isGlobe = v.item.includes('snowglobe');
   return `## Mockups first
@@ -1668,7 +1680,8 @@ function applyItem(k) {
   $('input[name=folder]').value = ITEMS[k].folder;
 }
 // Only offer scenes and assets that belong to the selected themes and the Build Scene / Add Asset choice.
-let lastVisible = '';
+// null until the first render, so a restored selection with nothing checked stays that way on reload.
+let lastVisible = null;
 function syncItems(v) {
   const want = v.mode === 'asset' ? 'asset' : 'scene';
   const ok = k => ITEMS[k].kind === want && itemOk(k, v);
@@ -1686,7 +1699,9 @@ function syncItems(v) {
   $('#modeNote').textContent = `No ${want}s belong to these themes yet, so the build will be one original ${want} made from your themes, location and features.`;
   const key = visible.map(l => l.querySelector('input').value).join();
   // When the list changes and nothing is checked, start with the first one listed.
-  if (key !== lastVisible && visible.length && !$$('#itemList input:checked').length) {
+  // Not on page load after saved settings were restored: the user may have unchecked every scene.
+  const firstRestore = lastVisible === null && saved;
+  if (key !== lastVisible && !firstRestore && visible.length && !$$('#itemList input:checked').length) {
     const box = visible[0].querySelector('input');
     box.checked = true; applyItem(box.value); changed = true;
   }
@@ -1732,7 +1747,9 @@ function render() {
   $('#genBody').hidden = !anyTheme;
   $('#themeTitle').textContent = themeTitle(v.theme);
   $('#holField').hidden = !v.theme.includes('holidays');
-  $('#hajjYears').hidden = !hols(v).includes('hajj');
+  ['bridge', 'gt', 'traffic'].forEach(k => { $(`input[name=atl][value=${k}]`).closest('label').hidden = !!v.studioSquare; }); // StudioSquare leaves these out
+  { const ok = holidayBotsAllowed(v); ['christmas', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'].forEach(b => { $(`input[name=bots][value=${b}]`).closest('label').hidden = !ok.has(b); }); }
+  $('#hajjYears').hidden = !(v.theme.includes('holidays') && v.holiday.includes('hajj')); // only when Pilgrimage to Mecca itself is checked
   $('#hajjInfoBtn').hidden = !v.holiday.includes('hajj');
   $('#pyField').hidden = v.hajjYear !== 'other';
   $('#cityField').hidden = !v.theme.includes('cities');
@@ -1987,6 +2004,8 @@ if (saved && saved.ccPerm === 'default') delete saved.ccPerm; // headless builds
 if (saved && !Array.isArray(saved.item)) delete saved.item; // older saved setting was a dropdown
 if (saved && !Array.isArray(saved.holiday)) delete saved.holiday;
 ['holiday', 'bots'].forEach(n => { if (saved && Array.isArray(saved[n])) saved[n] = saved[n].map(k => k === 'eid' ? 'hajj' : k); }); // older saved setting was a dropdown
+// City Features became all-checked by default; apply that once to settings saved before the change.
+if (saved && !localStorage.getItem(KEY + '.cityAll')) { delete saved.city; localStorage.setItem(KEY + '.cityAll', '1'); }
 if (saved) write(saved);
 render();
 navVis();
