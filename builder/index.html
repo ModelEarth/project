@@ -338,9 +338,10 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       <div class="rows">
         <div class="field" id="holField"><span>Holiday Celebrations</span>
           <div class="checks hol">
-            <label><input type="checkbox" name="holiday" value="carol">A Christmas Carol (Victorian)</label>
-            <label><input type="checkbox" name="holiday" value="hanukkah">Hanukkah lights</label>
-            <label><input type="checkbox" name="holiday" value="kwanzaa">Kwanzaa harvest</label>
+            <label><input type="checkbox" name="holidayAll" id="holidayAll">Festival of Lights</label>
+            <label><input type="checkbox" name="holiday" value="lunar">Lunar New Year</label>
+            <label><input type="checkbox" name="holiday" value="carol">A Christmas Carol</label>
+            <label><input type="checkbox" name="holiday" value="kwanzaa">Kwanzaa Harvest</label>
             <label><input type="checkbox" name="holiday" value="hajj">Pilgrimage to Mecca<button type="button" class="info" id="hajjInfoBtn" popovertarget="hajjInfo" aria-label="About the pilgrimage years" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button></label>
           </div>
           <div id="hajjYears" hidden>
@@ -367,8 +368,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
             <label class="field" id="pyField" hidden><span>Pilgrimage year</span><input type="text" name="pilgrimageYear" inputmode="numeric" placeholder="e.g. 2045" maxlength="4"></label>
           </div>
           <div class="checks hol">
-            <label><input type="checkbox" name="holiday" value="lunar">Lunar New Year</label>
-            <label class="gap"><input type="checkbox" name="holidayAll" id="holidayAll">As a festival of lights</label>
+            <label><input type="checkbox" name="holiday" value="hanukkah">Hanukkah Lights</label>
           </div>
         </div>
         <label class="tog"><span>Start with small mockups<small>Review designs before full render. Mockups come first and can take 30 minutes or more. The full render after your pick often takes several hours.</small></span><span class="sw"><input type="checkbox" name="mockups" id="mockupsChk" checked><i></i></span></label>
@@ -513,6 +513,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <label class="tog"><span>Dreamy blur effect<small>Optional depth-of-field bokeh on the flakes</small></span><span class="sw"><input type="checkbox" name="blur" checked><i></i></span></label>
         <div class="duo"><label class="field"><span>Snow density <span class="rangeval" data-for="snowDensity"></span></span><input type="range" name="snowDensity" min="10" max="100" value="55" step="5"></label>
         <label class="field"><span>Blur strength <span class="rangeval" data-for="blurAmt"></span></span><input type="range" name="blurAmt" min="0" max="100" value="40" step="5"></label></div>
+        <label class="tog"><span>Giant Christmas tree<small>Rises from the center of the globe</small></span><span class="sw"><input type="checkbox" name="globeTree"><i></i></span></label>
         <label class="field"><span>Base style</span><select name="globeBase"><option value="walnut" selected>Turned walnut with a brass band</option><option value="marble">White marble</option><option value="pine">Hand-carved Georgia pine</option></select></label>
         <hr class="sep">
         <label class="tog"><span>Also create the snow-globe asset<small>Separate file other scenes can add later</small></span><span class="sw"><input type="checkbox" name="miniBuild" checked><i></i></span></label>
@@ -547,7 +548,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       <h3>Bot attributes</h3>
       <div class="rows">
         <label class="tog"><span>Add the scene's own bots<small>Also includes the families this scene needs</small></span><span class="sw"><input type="checkbox" name="botsAuto" checked><i></i></span></label>
-        <label class="field"><span>Finish</span><select name="finish"><option value="ceramic" selected>Cream ceramic, brushed brass, natural wood</option><option value="glass">Frosted glass and silver</option><option value="tin">Painted tin toy</option><option value="copper">Copper with verdigris</option></select></label>
+        <label class="field"><span>Finish</span><select name="finish"><option value="ceramic" selected>White ceramic, natural wood, brass</option><option value="glass">Frosted glass and silver</option><option value="tin">Painted tin toy</option><option value="copper">Copper with verdigris</option></select></label>
         <div class="duo"><label class="field"><span>Bot scale <span class="rangeval" data-for="botScale"></span></span><input type="range" name="botScale" min="50" max="200" value="100" step="10"></label>
         <label class="field"><span>Bots active at once <span class="rangeval" data-for="botCount"></span></span><input type="range" name="botCount" min="2" max="40" value="12"></label></div>
         <label class="tog"><span>Status rings<small>Green when active, amber when charging</small></span><span class="sw"><input type="checkbox" name="rings" checked><i></i></span></label>
@@ -1024,7 +1025,7 @@ const KEY = 'sceneAssetBuilder.v1';
 /* ---------- Catalog ---------- */
 const ITEMS = {
   snowglobe: { name: 'Snow Globe World', themes: ['holidays'], kind: 'scene', bots: ['caretakers'], folder: 'snow-globe' },
-  tree:      { name: 'Decorated Christmas Tree with Presents', themes: ['holidays'], kind: 'asset', bots: ['christmas'], folder: 'christmas-tree' },
+  tree:      { name: 'Decorated Christmas Tree with Presents', short: 'Christmas Tree', themes: ['holidays'], kind: 'asset', bots: ['christmas'], folder: 'christmas-tree' },
   kwanzaa:   { name: 'Kwanzaa Family Gathering', themes: ['holidays'], kind: 'asset', bots: ['kwanzaa'], folder: 'kwanzaa-gathering' },
   hanukkah:  { name: 'Ancient Hanukkah World', themes: ['holidays', 'ancient'], kind: 'scene', bots: ['hanukkah'], folder: 'ancient-hanukkah' },
   snowball:  { name: 'Snowball Fight Land', themes: ['holidays'], kind: 'scene', bots: ['caretakers'], folder: 'snowball-fight-land' },
@@ -1053,7 +1054,8 @@ const hajjWhen = v => {
 };
 // Several scenes (or assets) can be checked at once; they are built together.
 const kindOf = v => v.item.length ? ITEMS[v.item[0]].kind : v.mode === 'asset' ? 'asset' : 'scene';
-const pickNames = v => v.item.map(k => ITEMS[k].name);
+// With several picks, the combined title uses short names (e.g. Christmas Tree and Kwanzaa Family Gathering).
+const pickNames = v => v.item.map(k => (v.item.length > 1 && ITEMS[k].short) || ITEMS[k].name);
 const buildName = v => list(pickNames(v)) || `${themeTitle(v.theme) || 'Original'} ${kindOf(v)}`;
 const pick = v => ({ name: buildName(v), kind: kindOf(v) });
 const THEME_NAMES = { ancient: 'Ancient Worlds', gardens: 'Gardens', cities: 'Cities', holidays: 'Winter Holidays' };
@@ -1088,11 +1090,11 @@ const HOLIDAY = {
 - Three Spirits zones: Christmas Past is a soft silvery-white glow over the oldest trees and stone lanterns. Christmas Present is a warm, abundant workshop with garlands, golden light and a feast table seen through the windows. Christmas Yet to Come is a misty far edge of the scene, quiet, dim and fog-wrapped.
 - Bots: the heron waterer wears a tiny knit scarf, harvester tripods carry evergreen boughs and wrapped parcels, and firefly micro-bots blink warm gold like tiny candles.
 - Motion: gentle snowfall drifts through the lamplight, frost sparkles, a thin plume of chimney smoke rises and faint bot footprints run along the cobblestones.`,
-  hanukkah: `Holiday celebrations: Hanukkah lights
+  hanukkah: `Holiday celebrations: Hanukkah Lights
 - A nine-branched hanukkiah glows in each window, lit from right to left by the shamash for the current night.
 - Blue and silver bunting, olive-oil lamps along low walls, and dreidel-shaped lanterns that slowly spin.
 - Hanukkah bots (see Bots) carry flames and spin dreidels. Warm oil-lamp light mixes with cool blue snow shadows.`,
-  kwanzaa: `Holiday celebrations: Kwanzaa harvest
+  kwanzaa: `Holiday celebrations: Kwanzaa Harvest
 - Red, black and green banners and woven kente-pattern runners in doorways.
 - A kinara with seven candles in a front window (three red on the left, one black in the center, three green on the right), harvest baskets of fruit and ears of corn on the steps.
 - Kwanzaa bots (see Bots) tend the candles and the harvest. Warm amber light with rich red and green accents.`,
@@ -1114,7 +1116,7 @@ HOLIDAY.eidHome = `Holiday celebrations: Eid al-Adha at the time of the Hajj
 - Sharing is at the heart of the day: tables of festive food, plates of ma'amoul and dates, and parcels of food carried to neighbors and to those in need.
 - Small decorated envelopes of gifts for the young ones, simple Eid Mubarak banners, and geometric lattice patterns glowing from lanterns and window screens.
 - Eid helper bots (see Bots) hang the lanterns and carry the food parcels. Warm gold lantern light against blue winter evening snow.`;
-HOLIDAY.all = 'Holiday celebrations: Festival of Lights (all five traditions together, each in its own zone with its own light color, connected by a lantern-lit path)\n\n' + ['carol', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'].map(k => HOLIDAY[k]).join('\n\n');
+HOLIDAY.all = 'Holiday celebrations: Festival of Lights (all five traditions together and spread throughout the scene, each with its own light color, linked by a lantern-lit path)\n\n' + ['carol', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'].map(k => HOLIDAY[k]).join('\n\n');
 
 const BOTS = {
   caretakers: `Animal caretaker bots
@@ -1163,7 +1165,7 @@ BOTS.eidHome = `Eid helper bots
 - Food sharers: gazelle bots that carry food parcels to neighbors' doors.
 - Sweet maker: a cat bot that sets out trays of ma'amoul and dates.`;
 const FINISH = {
-  ceramic: 'cream ceramic with brushed brass and natural wood accents',
+  ceramic: 'the Heritage Grove caretaker style: mostly white, softly glossy ceramic shells with warm natural wood panels, joints and trim, and small brushed brass details. Rounded, gentle forms that read as friendly, well-made garden tools',
   glass: 'frosted glass shells over silver frames, softly lit from within',
   tin: 'painted tin-toy panels with visible rivets and wind-up keys',
   copper: 'copper with a blue-green verdigris patina and walnut trim'
@@ -1235,7 +1237,7 @@ T.generate = v => {
     `Location: ${v.location === 'atlanta' ? 'Atlanta (Tech Square and Georgia Tech)' : locLabel(v)}`,
     `Light: ${lightNames(v).join(' and ') || 'Not specified'}`,
     `Seasons: ${v.season.map(cap).join(', ') || 'Not specified'}`,
-    `Holiday celebrations: ${hols(v).map(k => ({ carol: 'A Christmas Carol', hanukkah: 'Hanukkah lights', kwanzaa: 'Kwanzaa harvest', hajj: (hajjRegion(v) ? 'Hajj pilgrimage to Mecca, ' : 'Eid al-Adha at the time of the Hajj, ') + hajjLabel(v), lunar: 'Lunar New Year' })[k]).join(', ') || 'None'}${fest(v) ? ' (as a festival of lights)' : ''}`,
+    `Holiday celebrations: ${hols(v).map(k => ({ carol: 'A Christmas Carol', hanukkah: 'Hanukkah Lights', kwanzaa: 'Kwanzaa Harvest', hajj: (hajjRegion(v) ? 'Hajj pilgrimage to Mecca, ' : 'Eid al-Adha at the time of the Hajj, ') + hajjLabel(v), lunar: 'Lunar New Year' })[k]).join(', ') || 'None'}${fest(v) ? ' (as a festival of lights)' : ''}`,
     `Bots: ${botFamilies(v).map(b => ({ caretakers: 'animal caretakers', christmas: 'Christmas', hanukkah: 'Hanukkah', kwanzaa: 'Kwanzaa', hajj: 'Hajj helpers', lunar: 'Lunar New Year' })[b]).join(', ')}`,
     `Mockups first: ${v.mockups ? 'yes, ' + v.mockCount + ' small mockups' : 'no'}`,
   ];
@@ -1270,7 +1272,7 @@ A detailed snow globe world that gives a taste of ${globePlace(v)}. The full sce
       out.push(`## Decorated Christmas Tree with Presents (asset)
 A ${v.treeHeight} m fir tree with layered, slightly irregular branches, decorated with ${style} and ${lights}, topped with a star. ${stage}
 Presents vary in size, paper pattern and ribbon, and each stage is a separate variant so host scenes can choose how far along the morning is.${v.treeBots ? '\nPenguin helper bots work around the tree: one tugs a ribbon, one peeks into an open box and one carries a new present.' : ''}
-Insertable: one file with a small API to place it, set its scale and choose the unwrap stage. It looks good both lit by its own lights in a dark room and in daylight.`);
+Insertable: one file with a small API to place it, set its scale and choose the unwrap stage. It looks good at night, lit by its own lights, and in daylight.`);
       break;
     }
     case 'kwanzaa': {
@@ -1412,13 +1414,20 @@ T.city = v => {
     lights: 'Smart streetlights: LED streetlights that brighten gently as bots or cars pass and dim when the street is quiet.'
   };
   Object.keys(extra).forEach(k => v.city.includes(k) && out.push(extra[k]));
-  out.push('Energy bots: every energy-related bot has a friendly animal form, with rounded shapes, big expressive eyes and soft accent lights. Pack-mule and beaver bots carry the batteries, otter bots tug the solar tarps smooth, and a sleepy tortoise bot watches over the charging bays.');
+  out.push('Energy bots: every energy-related bot has a friendly animal form in the shared bot finish, with rounded shapes, big expressive eyes and soft accent lights. Pack-mule and beaver bots carry the batteries, otter bots tug the solar tarps smooth, and a sleepy tortoise bot watches over the charging bays.');
   out.push('No exterior elevators: bots change levels only by ramps, stairs and elevators inside buildings.');
   if (v.location === 'atlanta') out.push('Tech Square: the bots ride the elevators inside the Centergy One Building, on the north side of the square, to reach the office datacenters.');
   return out.join('\n');
 };
 // The snow globe shows the page's location.
 const globePlace = v => v.location === 'none' ? 'a quiet winter village' : locLabel(v);
+// What fills the inside of the globe: a giant tree, or tall features that fill the airspace.
+function globeFill(v) {
+  const out = ['Layout inside the globe: place the locations close together and make each one larger, so they fill the globe floor with little empty ground between them. Scale up the landmarks so every location reads clearly from outside the glass.'];
+  if (v.globeTree) out.push(`Giant Christmas tree: a towering fir rises from the center of the globe floor almost to the top of the dome, decorated with ${v.light.includes('night') ? 'thousands of warm lights, ' : ''}glass ornaments, ribbon garlands and a glowing star just under the glass. The locations wrap around its base, its lowest branches arch over nearby rooftops, and snow settles on its boughs.`);
+  else out.push('Fill the airspace: with no giant tree, use tall and floating features so the dome feels full from floor to glass, for example towering live oaks and longleaf pines, lit towers and spires, a slowly turning Ferris wheel, a lighthouse beam sweeping the glass, a waterfall spilling from a high ridge, hot-air balloons and drifting lanterns, kites and bird bots in flocks, a cable car between hilltops, and strings of lights crossing overhead. Mix heights so the eye travels up through layers.');
+  return out.join('\n');
+}
 // The snow globe floats in space at night and in a blue, cloudy sky by day.
 function globeSky(v) {
   const night = 'At night it hangs in deep space: a dark sky full of stars, a faint band of the galaxy and a soft rim of light on the glass.';
@@ -1432,6 +1441,7 @@ T.globe = v => {
   const entry = { ripple: 'a refraction ripple as the camera passes through the glass', dolly: 'a smooth dolly in while the world scales up around the viewer', frost: 'a soft frost wipe that clears to reveal the inside' }[v.globeEntry];
   const out = [`## Snow globe
 A large glass snow globe on ${base}. The glass is a thin, clear shell with Fresnel reflections, subtle edge refraction and a faint chromatic shimmer. It shows ${v.location === 'none' ? 'a quiet winter village' : 'the ' + locLabel(v) + ' landscape (see Location)'} as a detailed miniature world on its floor.
+${globeFill(v)}
 Surroundings: the globe floats on its own in open sky, with no table under it and no room around it. ${globeSky(v)}
 Navigation: the camera starts outside and orbits the globe. Flying toward the glass lets the viewer enter the dome through ${entry}. Inside, the miniature becomes a full landscape to explore, and the curved glass sky stays faintly visible overhead.
 Weather: starts with ${v.globeWeather === 'snow' ? 'falling snow' : 'sunshine'}. Snow drifts down slowly at density ${v.snowDensity}%, swirling a little when the globe is shaken (G key) and settling on roofs and trees.${v.blur ? ` An optional dreamy blur (depth-of-field bokeh at ${v.blurAmt}% strength) softens out-of-focus flakes for tremendous beauty and tranquility. B toggles it.` : ''}${v.snowToggle ? '\nSunshine mode: the viewer can turn off the snow (N key). The snow clears and warm sunshine fills the globe, with light shafts, sparkling glass highlights and drifting golden motes.' : ''}`];
@@ -1449,7 +1459,7 @@ Weather: starts with ${v.globeWeather === 'snow' ? 'falling snow' : 'sunshine'}.
 T.bots = v => {
   const fam = botFamilies(v);
   const out = [`## Bots
-No human figures anywhere. Every character is a bot with the features of an animal. Bots walk, glide on legs or hover, with no large wheels or tracks. Finish: ${FINISH[v.finish]}.${v.rings ? ' Each bot has a thin status ring that glows green when active and amber when charging.' : ''} Scale ${v.botScale}% of default, with about ${v.botCount} bots active at once.`];
+No human figures anywhere. Every character is a bot with the features of an animal. Bots walk, glide on legs or hover, with no large wheels or tracks. Finish: ${FINISH[v.finish]}. Every bot in the scene shares this finish, including holiday, city, energy and wildlife bots. Holiday touches are added as small accessories (a knit scarf, a lantern, ribbon, a basket) rather than new materials or colors.${v.rings ? ' Each bot has a thin status ring that glows green when active and amber when charging.' : ''} Scale ${v.botScale}% of default, with about ${v.botCount} bots active at once.`];
   fam.forEach(f => out.push(f === 'hajj' && !hajjRegion(v) ? BOTS.eidHome : BOTS[f]));
   out.push('Keep every holiday bot respectful: symbols are shown accurately and joyfully, and no bot imitates a religious figure.');
   return out.join('\n\n');
@@ -1463,7 +1473,8 @@ T.light = v => {
   const ss = v.season;
   ss.forEach(s => out.push(SEASONS[s]));
   if (ss.length > 1) out.push('Season selector: keys F1 to F4 or a small on-screen menu switch between the included seasons.');
-  if (fest(v)) out.push('Present these holiday celebrations together as a Festival of Lights: each tradition in its own zone with its own light color, connected by a lantern-lit path.');
+  if (fest(v)) out.push('Present these holiday celebrations together as a Festival of Lights, with a lantern-lit path that winds through the whole scene. Each tradition keeps its own light color.');
+  if (hols(v).length) out.push('Spread the holiday celebrations, decorations and holiday bots throughout the whole scene, in every location, rather than gathering them in one area. Traditions can sit side by side on the same streets and hillsides.' + (hols(v).includes('hajj') && hajjRegion(v) ? ' The Hajj sites are the exception: Mina and the Kaaba stay in their true places, while Eid lights and celebrations spread outward from them.' : ''));
   hols(v).forEach(k => out.push(k === 'hajj' ? (hajjRegion(v) ? HOLIDAY.hajj : HOLIDAY.eidHome) + '\n' + hajjWhen(v) : HOLIDAY[k]));
   return out.join('\n\n');
 };
@@ -1722,7 +1733,7 @@ function render() {
   $('#cityField').hidden = !v.theme.includes('cities');
   $('#laptopNote').hidden = !v.target.includes('laptop');
   // The hero title follows the themes: City, World, Garden, then Winter, in that order of preference.
-  $('#brandWord').textContent = [['cities', 'City'], ['ancient', 'World'], ['gardens', 'Garden'], ['holidays', 'Winter']].find(([t]) => v.theme.includes(t))?.[1] || 'Dream';
+  $('#brandWord').textContent = [['cities', 'City'], ['ancient', 'World'], ['gardens', 'Garden'], ['holidays', 'Winter']].find(([t]) => v.theme.includes(t))?.[1] || hashStudio || 'Dream';
   $('#themesH').textContent = anyTheme ? 'Themes' : 'Choose a theme';
   ['#s-scene', '#s-bots', '#s-summary', '#s-full'].forEach(s => ($(s).hidden = !anyTheme));
   if (!anyTheme) ['#s-georgia', '#s-globe', '#s-mockups'].forEach(s => ($(s).hidden = true));
@@ -1759,6 +1770,15 @@ function render() {
   save(v);
   return v;
 }
+// A URL hash like #studio=sparrow names the studio (SparrowStudio) until a theme is picked.
+// It is remembered for the visit, since the section links replace the hash.
+function readStudio() {
+  const s = new URLSearchParams(location.hash.slice(1)).get('studio');
+  const w = (s || '').replace(/[^a-z0-9]/gi, '').slice(0, 24);
+  return w ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : '';
+}
+let hashStudio = readStudio();
+addEventListener('hashchange', () => { const s = readStudio(); if (s) { hashStudio = s; render(); } });
 function stats() {
   const s = $('#full').value;
   const words = (s.match(/\S+/g) || []).length;
