@@ -43,6 +43,9 @@ waitForElm("#perPersonChart").then((el) => goalLines(el, "data/per-capita-renewa
 <body>
 
 <div class="content contentpadding">
+  <!-- Goal timeline from localsite/timeline/, on the Water tab when the URL hash has no goal= -->
+  <div id="timelineEmbed" data-goal="water" style="margin-bottom:28px"></div>
+  <script src="/localsite/timeline/embed.js"></script>
   <div id="readmeDiv"></div>
 </div>
 
