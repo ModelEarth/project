@@ -281,6 +281,11 @@ textarea.full:focus{border-top-color:var(--accent)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.fullbusy .gear{animation-duration:12s}}
 .waitnote p{margin:4px 0 0}
+/* A note beside a section's prompt text that isn't part of the prompt: dashed, with its own label */
+.offprompt{margin-top:16px;padding:12px 16px 14px;border:1px dashed var(--line2);border-radius:10px;font-size:13.5px;line-height:1.55;color:var(--muted)}
+.offprompt .offtag{display:block;margin-bottom:6px;font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.offprompt p{margin:6px 0 0}
+.offprompt b,.offprompt code{color:var(--text)}
 /* Generate section: three ways to run the prompt, one expanded at a time */
 .ways details{border-top:1px solid var(--line)}
 .ways details:last-child{border-bottom:1px solid var(--line)}
@@ -636,6 +641,13 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         </div>
       </div>
       <div class="out"><button class="btn sm copy" type="button" data-copy="o-georgia">Copy</button><div class="lines" id="o-georgia"></div></div>
+      <!-- About the Atlanta text above, for the person building: not in prompt.md (the prompt is made from T.atlanta, not from this page's text) -->
+      <div class="offprompt atl-only" role="note" aria-label="Not included in the prompt">
+        <span class="offtag">Note · not included in the prompt</span>
+        <b>Where the build finds positions and elevation.</b> The text above asks for real positioning data and imagery but names no source, so the model chooses its own, and may combine several.
+        <p>One it has at hand: builds may read the finished scenes in <code>goals/world</code>, and the Energy scene there (<code>goals/world/energy/</code>) models Tech Square. Its <code>tech-square-map.js</code> has street centerlines, building outlines with modeled heights, the parking deck, and the stairs and walkway, taken from public mapping data, and <code>tech-square-aerial.jpg</code> is an aerial photo of the area. Its README lists the references. The Studio Square scene's buildings (<code>builder/atlanta-city-holiday-celebrations-scene</code>) came from there.</p>
+        <p>Elevation isn't given anywhere: the map has building heights but no ground levels. That scene set its lower road and slopes by hand, guided by where the stairs are. For true ground levels, the prompt would have to name an elevation source.</p>
+      </div>
     </div>
     <aside class="side card">
       <div class="atl-only">
@@ -1984,6 +1996,9 @@ function render() {
   $('#laptopNote').hidden = !v.target.includes('laptop');
   // The hero title follows the themes: City, World, Garden, then Winter, in that order of preference.
   $('#brandWord').textContent = [['cities', 'City'], ['ancient', 'World'], ['gardens', 'Garden'], ['holidays', 'Winter']].find(([t]) => v.theme.includes(t))?.[1] || hashStudio || 'Dream';
+  // and the browser's title is the same name, DreamStudio, WorldStudio..., with no site name before it. Only the title changes:
+  // the address and the browser's history stay as they are.
+  { const name = $('#brandWord').textContent + 'Studio'; if (document.title !== name) document.title = name; }
   $('#themesH').textContent = anyTheme ? 'Themes' : 'Choose a theme';
   ['#s-choices', '#s-scene', '#s-bots', '#s-full'].forEach(s => ($(s).hidden = !anyTheme));
   if (!anyTheme) ['#s-georgia', '#s-globe', '#s-mockups'].forEach(s => ($(s).hidden = true));
@@ -2069,7 +2084,9 @@ function showScene(v) {
   if (fr.dataset.dir === dir) return; // already showing, so it is not reloaded
   const url = SCENE_BASE + dir + '/';
   fr.dataset.dir = dir;
-  fr.src = url;
+  // The next scene replaces the one shown, so the browser's history doesn't grow (a new src would add a Back step)
+  if (fr.getAttribute('src') && fr.contentWindow) fr.contentWindow.location.replace(new URL(url, location.href).href);
+  else fr.src = url;
   $('#sceneOpen').href = url;
 }
 $('#secSnips').addEventListener('click', e => {
