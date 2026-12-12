@@ -55,7 +55,7 @@ nav.chips::-webkit-scrollbar{display:none}
 /* Hero */
 .hero{padding:40px 0 30px;border-bottom:1px solid var(--line)}
 .hero h1{font:700 clamp(36px,5.2vw,66px)/.98 var(--display);letter-spacing:-.045em}
-.herorow{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;flex-wrap:wrap}
+.herorow{display:flex;flex-direction:column;align-items:flex-start;gap:18px} /* the title, then Build Scene and Add Asset on the line below */
 h1 em{font-style:normal}
 .modes{display:flex;gap:26px;flex-wrap:wrap;padding-right:20px}
 .modes label{display:flex;align-items:center;gap:10px;font:600 18px var(--display);cursor:pointer;white-space:nowrap}
@@ -182,6 +182,22 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .mini{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;flex:none;color:#fff}
 .mini svg{width:26px;height:26px}
 .ttl{width:100%;margin-left:0;margin-top:8px;padding-top:16px;border-top:1px solid var(--line);font:700 38px/1.1 var(--display);letter-spacing:-.025em;color:var(--accent)}
+.tsum{width:100%;margin:0;max-width:820px}
+.tsum .tscene span{display:block;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:4px}
+.tsum .tscene b{font:700 22px/1.2 var(--display);letter-spacing:-.01em}
+.tsum p{margin:8px 0 0;font-size:17px;line-height:1.5;color:var(--muted)}
+#s-generate:has(+ #s-full:not([hidden])){border-bottom:0;padding-bottom:4px}
+#s-full{padding-top:4px}
+.tabbar{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 24px;overflow-x:auto;scrollbar-width:none}
+.tabbar::-webkit-scrollbar{display:none}
+.tabbar button{appearance:none;flex:none;margin-bottom:-1px;padding:12px 26px 11px;border:1px solid transparent;border-bottom:0;border-radius:12px 12px 0 0;background:transparent;color:var(--muted);font:600 16px var(--display);cursor:pointer}
+.tabbar button:hover{color:var(--text);background:rgba(127,127,127,.07)}
+.tabbar button.on{color:var(--text);background:var(--bg);border-color:var(--line);box-shadow:inset 0 3px 0 var(--accent)}
+.tabbar button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.fmtpick{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.fmtpick[hidden]{display:none}
+.fmtpick ~ .btnpair{margin-left:0}
+.brief.tbrief{width:100%;max-width:820px;margin:4px 0 0}
 @container (max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#themeMenu .checks.row{grid-template-columns:1fr}.tile{font-size:15px;gap:10px}.ttl{margin-left:0;width:100%}}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .duo>.field{min-width:0}
@@ -276,7 +292,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
 
 <section class="hero">
   <div class="herorow"><h1><em id="brandWord">Dream</em><span>Studio</span></h1><div class="modes" role="radiogroup" aria-label="What to make"><label><input type="radio" name="mode" value="scene" checked>Build Scene</label><label><input type="radio" name="mode" value="asset">Add Asset</label></div></div>
-  <p>Pick one or more themes, choose a scene or asset, tune the settings, and the text panels on the left update as you go. The shared technical spec lives in its own section and applies to every build. Copy or download the finished prompt, or send it to Claude Code on this computer.</p>
+  <p id="heroText">Pick one or more themes, choose a scene or asset, tune the settings, and the text panels on the left update as you go. The shared technical spec lives in its own section and applies to every build. Copy or download the finished prompt, or send it to Claude Code on this computer.</p>
 </section>
 
 <!-- 1. GENERATE -->
@@ -286,7 +302,66 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   <div class="themebar" id="themeMenu" hidden>
     <div class="checks row"><label><i class="mini t-ancient"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15L24 5l19 10z"/><path d="M8 15h32M8 40h32M5 44h38"/><path d="M12 19v17M20 19v17M28 19v17M36 19v17"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="ancient">Ancient Worlds</b><small>Ancient Mediterranean, Global Trade</small></span></label><label><i class="mini t-gardens"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 44V22"/><path d="M24 26c0-9 6-15 16-15 0 9-6 15-16 15z"/><path d="M24 22c0-7-5-12-13-12 0 7 5 12 13 12z"/><path d="M14 44h20"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="gardens">Gardens</b><small>Caretaker bots and garden planning</small></span></label><label><i class="mini t-cities"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 44h40"/><path d="M8 44V22h10v22"/><path d="M18 44V10h12v34"/><path d="M30 44V18h10v26"/><path d="M22 16h4M22 22h4M22 28h4M12 28h2M34 24h2M34 30h2"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="cities">Cities</b><small>Solar parking and battery-carrying bots</small></span></label><label><i class="mini t-holidays"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 4v40M6.7 14l34.6 20M6.7 34l34.6-20"/><path d="M19 7l5 5 5-5M19 41l5-5 5 5M7.5 21.5l6.8-1.8-1.8-6.8M40.5 26.5l-6.8 1.8 1.8 6.8M7.5 26.5l6.8 1.8-1.8 6.8M40.5 21.5l-6.8-1.8 1.8-6.8"/></svg></i><span class="tn"><b><input type="checkbox" name="theme" value="holidays">Winter Holidays</b><small>Xmas, Hanukkah, Kwanzaa, Hajj and Lunar New Year</small></span></label></div>
     <h3 class="ttl" id="themeTitle"></h3>
+    <div class="tsum" id="themeSummary"></div>
+    <div class="brief tbrief" id="brief"></div>
   </div>
+</section>
+
+<!-- FULL PROMPT, with no heading so it follows the summary above. The Summary tab holds the prompt overview. -->
+<section class="pair" id="s-full" data-title="Full prompt" data-view="main">
+  <div class="tabbar" id="viewSw" role="tablist" aria-label="Prompt view"><button type="button" role="tab" aria-selected="false" data-v="summary">Summary</button><button type="button" role="tab" aria-selected="false" data-v="output">Unconfigured</button><button type="button" role="tab" aria-selected="true" data-v="sel" class="on">Selections</button><button type="button" role="tab" aria-selected="false" data-v="custom">Customized</button></div>
+  <div class="tabs"><button type="button" data-tab="main" class="on">Prompt</button><button type="button" data-tab="side">Config</button></div>
+  <div class="grid">
+    <div class="main card">
+      <div class="filters">
+        <span class="stat" id="diffCount"></span>
+        <span class="fmtpick" id="fmtNote">Markdown (formatted)</span>
+        <label class="fmtpick" id="fmtPick" hidden title="Markdown keeps the # headings and ** bold. Plain text removes them from the Customized text, which Send to Claude Code and Copy use.">Format <select name="fmt" class="small"><option value="md" selected>Markdown</option><option value="plain">Plain text</option></select></label>
+        <span class="btnpair"><button class="btn sm" type="button" id="copyFull">Copy</button><button class="btn sm" type="button" id="jsonBtn" aria-pressed="false">json</button></span>
+      </div>
+      <p class="note" style="padding-bottom:10px">Pasting this into claude.ai? It runs in a cloud sandbox without a GPU, so renders are slow and the frame times are not real. With Environment check on (Config), the prompt asks Claude to report this and wait for your go-ahead. Running Claude Code on your own computer (section 09) is faster.</p>
+      <div id="v-summary" hidden>
+        <p class="note vnote">The overview at the top of the prompt.</p>
+        <div class="out"><button class="btn sm copy" type="button" data-copy="o-generate">Copy</button><div class="lines" id="o-generate"></div></div>
+      </div>
+      <div id="v-output" hidden>
+        <p class="note vnote">The prompt before any selections, from the default settings. Highlighted lines are the ones your selections change.</p>
+        <div class="lines vlines" id="o-default"></div>
+      </div>
+      <div id="v-sel">
+        <p class="note vnote">The prompt built from your selections, without your text edits. Highlighted lines differ from Unconfigured.</p>
+        <div class="lines vlines" id="o-sel"></div>
+      </div>
+      <div id="v-json" hidden>
+        <p class="note vnote">Your settings as config.json. Import at the top loads a file like this. <button class="linkbtn" type="button" id="dlConfig">Download config.json</button></p>
+        <pre class="jsonview" id="jsonView"></pre>
+      </div>
+      <div id="v-custom" hidden>
+        <p class="note vnote">Edit the text in any section here. Send to Claude uses this version. Changing a selection rebuilds it from Selections.</p>
+        <textarea class="full" id="full" spellcheck="false"></textarea>
+        <div class="stats" id="stats"></div>
+      </div>
+    </div>
+    <aside class="side card">
+      <h3>Include sections</h3>
+      <div class="checks">
+        <label><input type="checkbox" name="envCheck" checked>Environment check<span class="hint">For pasting into claude.ai</span></label>
+        <label><input type="checkbox" name="inc" value="scene" checked>Scene spec</label>
+        <label><input type="checkbox" name="inc" value="georgia" checked>Location</label>
+        <label><input type="checkbox" name="inc" value="globe" checked>Snow globe</label>
+        <label><input type="checkbox" name="inc" value="bots" checked>Bots</label>
+        <label><input type="checkbox" name="inc" value="light" checked>Light, seasons, holiday</label>
+        <label><input type="checkbox" name="inc" value="mockups" checked>Mockups</label>
+        <label><input type="checkbox" name="inc" value="tech" checked>Shared technical</label>
+        <label><input type="checkbox" name="inc" value="deliver" checked>Deliverables</label>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- 2. CHOICES: location, scenes and celebrations for the chosen themes -->
+<section class="pair" id="s-choices" data-title="Choices" data-view="main">
+  <div class="phead"><span class="num">02</span><h2>Choices</h2><span class="tag">Location, scenes and celebrations</span></div>
   <div id="genBody">
   <div class="tabs"><button type="button" data-tab="main" class="on">Brief</button><button type="button" data-tab="side">Config</button></div>
   <div class="grid">
@@ -389,9 +464,9 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   </div>
 </section>
 
-<!-- 2. SCENE / ASSET SPEC -->
+<!-- 3. SCENE / ASSET SPEC -->
 <section class="pair" id="s-scene" data-title="Scene spec" data-view="main">
-  <div class="phead"><span class="num">02</span><h2 id="sceneTitle">Scene spec</h2><span class="tag" id="sceneKind">Asset</span></div>
+  <div class="phead"><span class="num">03</span><h2 id="sceneTitle">Scene spec</h2><span class="tag" id="sceneKind">Asset</span></div>
   <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
   <div class="grid">
     <div class="main card">
@@ -447,9 +522,9 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   </div>
 </section>
 
-<!-- 3. LOCATION: GEORGIA (shown when Georgia is selected) -->
+<!-- 4. LOCATION: GEORGIA (shown when Georgia is selected) -->
 <section class="pair" id="s-georgia" data-title="Location" data-view="main">
-  <div class="phead"><span class="num">03</span><h2 id="locH">Location: Georgia</h2><span class="tag">Shown when a location is selected</span></div>
+  <div class="phead"><span class="num">04</span><h2 id="locH">Location: Georgia</h2><span class="tag">Shown when a location is selected</span></div>
   <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
   <div class="grid">
     <div class="main card">
@@ -501,9 +576,9 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   </div>
 </section>
 
-<!-- 4. SNOW GLOBE (shown when snow globe is selected) -->
+<!-- 5. SNOW GLOBE (shown when snow globe is selected) -->
 <section class="pair" id="s-globe" data-title="Snow globe" data-view="main">
-  <div class="phead"><span class="num">04</span><h2>Snow globe</h2><span class="tag">Shown when the snow globe is selected</span></div>
+  <div class="phead"><span class="num">05</span><h2>Snow globe</h2><span class="tag">Shown when the snow globe is selected</span></div>
   <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
   <div class="grid">
     <div class="main card">
@@ -535,9 +610,9 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   </div>
 </section>
 
-<!-- 5. BOTS -->
+<!-- 6. BOTS -->
 <section class="pair" id="s-bots" data-title="Bots" data-view="main">
-  <div class="phead"><span class="num">05</span><h2>Animal-Bot Caretakers</h2><span class="tag">No human figures</span></div>
+  <div class="phead"><span class="num">06</span><h2>Animal-Bot Caretakers</h2><span class="tag">No human figures</span></div>
   <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
   <div class="grid">
     <div class="main card">
@@ -568,9 +643,9 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   </div>
 </section>
 
-<!-- 6. MOCKUPS -->
+<!-- 7. MOCKUPS -->
 <section class="pair" id="s-mockups" data-title="Mockups" data-view="main">
-  <div class="phead"><span class="num">06</span><h2>Mockups first</h2><span class="tag">Optional</span></div>
+  <div class="phead"><span class="num">07</span><h2>Mockups first</h2><span class="tag">Optional</span></div>
   <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
   <div class="grid">
     <div class="main card">
@@ -593,9 +668,9 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   </div>
 </section>
 
-<!-- 7. SHARED TECHNICAL -->
+<!-- 8. SHARED TECHNICAL -->
 <section class="pair" id="s-tech" data-title="Technical specs" data-view="main">
-  <div class="phead"><span class="num">07</span><h2>Technical specs</h2><span class="tag">Common to every scene and asset</span></div>
+  <div class="phead"><span class="num">08</span><h2>Technical specs</h2><span class="tag">Common to every scene and asset</span></div>
   <div class="tabs"><button type="button" data-tab="main" class="on">Text</button><button type="button" data-tab="side">Config</button></div>
   <div class="grid">
     <div class="main card">
@@ -656,9 +731,9 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   </div>
 </section>
 
-<!-- 8. CLAUDE CODE (optional) -->
+<!-- 9. CLAUDE CODE (optional) -->
 <section class="pair" id="s-claude" data-title="Claude Code" data-view="main">
-  <div class="phead"><span class="num">08</span><h2>Claude Code on this computer</h2><span class="tag">Optional</span></div>
+  <div class="phead"><span class="num">09</span><h2>Claude Code on this computer</h2><span class="tag">Optional</span></div>
   <div class="tabs"><button type="button" data-tab="main" class="on">Run</button><button type="button" data-tab="side">Config</button></div>
   <div class="grid">
     <div class="main card">
@@ -706,63 +781,6 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <label class="field"><span>Permissions</span><select name="ccPerm"><option value="acceptEdits" selected>Accept file edits</option><option value="plan">Plan only, no changes</option></select></label>
         <button class="btn sm" type="button" id="dlBridge">Download bridge.mjs</button>
         <p class="note">The bridge only listens on this computer and only accepts pages on localhost or *.localhost. Builds are written to <b>builder/&lt;folder&gt;</b>, and Claude Code can read the other scenes in <b>goals/world</b>. Builds may run node, npx and npm. A build keeps running if you close this page.</p>
-      </div>
-    </aside>
-  </div>
-</section>
-
-<!-- 9. SUMMARY -->
-<section class="pair" id="s-summary" data-title="Summary" data-view="main">
-  <div class="phead"><span class="num">09</span><h2>Summary</h2><span class="tag">Your choices at a glance</span></div>
-  <div class="brief" id="brief"></div>
-  <div class="out"><button class="btn sm copy" type="button" data-copy="o-generate">Copy</button><div class="lines" id="o-generate"></div></div>
-</section>
-
-<!-- 10. FULL PROMPT -->
-<section class="pair" id="s-full" data-title="Full prompt" data-view="main">
-  <div class="phead"><span class="num">10</span><h2>Full prompt</h2><span class="tag">Editable</span></div>
-  <div class="tabs"><button type="button" data-tab="main" class="on">Prompt</button><button type="button" data-tab="side">Config</button></div>
-  <div class="grid">
-    <div class="main card">
-      <div class="filters">
-        <label class="field"><span>Format</span><select name="fmt" class="small"><option value="md" selected>Markdown</option><option value="plain">Plain text</option></select></label>
-      </div>
-      <div class="filters">
-        <div class="viewsw" id="viewSw"><button type="button" data-v="output">Unconfigured</button><button type="button" data-v="sel" class="on">Selections</button><button type="button" data-v="custom">Customized</button></div>
-        <span class="stat" id="diffCount"></span>
-        <span class="btnpair"><button class="btn sm" type="button" id="copyFull">Copy</button><button class="btn sm" type="button" id="jsonBtn" aria-pressed="false">json</button></span>
-      </div>
-      <p class="note" style="padding-bottom:10px">Pasting this into claude.ai? It runs in a cloud sandbox without a GPU, so renders are slow and the frame times are not real. With Environment check on (Config), the prompt asks Claude to report this and wait for your go-ahead. Running Claude Code on your own computer (section 08) is faster.</p>
-      <div id="v-output" hidden>
-        <p class="note vnote">The prompt before any selections, from the default settings. Highlighted lines are the ones your selections change.</p>
-        <div class="lines vlines" id="o-default"></div>
-      </div>
-      <div id="v-sel">
-        <p class="note vnote">The prompt built from your selections, without your text edits. Highlighted lines differ from Unconfigured.</p>
-        <div class="lines vlines" id="o-sel"></div>
-      </div>
-      <div id="v-json" hidden>
-        <p class="note vnote">Your settings as config.json. Import at the top loads a file like this. <button class="linkbtn" type="button" id="dlConfig">Download config.json</button></p>
-        <pre class="jsonview" id="jsonView"></pre>
-      </div>
-      <div id="v-custom" hidden>
-        <p class="note vnote">Edit the text in any section here. Send to Claude uses this version. Changing a selection rebuilds it from Selections.</p>
-        <textarea class="full" id="full" spellcheck="false"></textarea>
-        <div class="stats" id="stats"></div>
-      </div>
-    </div>
-    <aside class="side card">
-      <h3>Include sections</h3>
-      <div class="checks">
-        <label><input type="checkbox" name="envCheck" checked>Environment check<span class="hint">For pasting into claude.ai</span></label>
-        <label><input type="checkbox" name="inc" value="scene" checked>Scene spec</label>
-        <label><input type="checkbox" name="inc" value="georgia" checked>Location</label>
-        <label><input type="checkbox" name="inc" value="globe" checked>Snow globe</label>
-        <label><input type="checkbox" name="inc" value="bots" checked>Bots</label>
-        <label><input type="checkbox" name="inc" value="light" checked>Light, seasons, holiday</label>
-        <label><input type="checkbox" name="inc" value="mockups" checked>Mockups</label>
-        <label><input type="checkbox" name="inc" value="tech" checked>Shared technical</label>
-        <label><input type="checkbox" name="inc" value="deliver" checked>Deliverables</label>
       </div>
     </aside>
   </div>
@@ -1448,8 +1466,19 @@ The building on the north side of the square (the Centergy One Building) has one
   out.push('A parking deck sits to the north of the building on the north side of Tech Square. Stairs lead down from beside the parking deck to the road, and a walkway crosses above that road. The walkway connects to parking on the northwest and to a student apartment building on the northeast.');
   out.push('Use real positioning data and imagery as reference to render these buildings, the stairs down to the road by the parking deck and the walkway, with true placement and proportions. The scene itself stays fully procedural.');
   out.push('Keep the geography true: Tech Square on 5th Street east of the highway, Georgia Tech to the west across the 75/85 green bridge.');
+  out.push('The tour ends on 5th Street, turning to face north into Tech Square toward its centerpiece.');
   return out.join('\n');
 };
+// Under the theme title: the scene or asset name in bold, then a short paragraph on what the boxes below
+// (location, light, seasons, critic rounds) don't cover: celebrations and how it is built.
+function shortSummary(v) {
+  const it = pick(v), kd = kindOf(v);
+  const hs = hols(v).map(k => $(`input[name=holiday][value=${k}]`)?.parentElement.textContent.trim()).filter(Boolean);
+  const text = (v.item.length ? '' : `One original ${kd} made from your themes. `) +
+    (hs.length ? `Celebrating ${list(hs)}. ` : '') +
+    `Built with ${RENDERER[v.renderer || 'webgpu'].name} as ${v.files === 'multi' ? 'individual files' : 'one self-contained page'}${v.mockups ? ', starting with small mockups for your review' : ''}.`;
+  return `<div class="tscene"><span>${it.kind === 'asset' ? 'Asset' : 'Scene'}</span><b>${esc(it.name)}</b></div><p>${esc(text)}</p>`;
+}
 const locLabel = v => ({ georgia: 'Georgia', atlanta: 'Atlanta', mediterranean: 'Mediterranean' }[v.location] || (v.location === 'other' ? (v.locName.trim() || 'Other location') : 'None'));
 // The Hajj sites are only described when the scene is set in the region: the Mediterranean, or an Other location in the Middle East.
 const ME_PLACES = /\b(mecca|makkah|saudi|arabia|jeddah|medina|madinah|middle east|jordan|amman|israel|palestin\w*|jerusalem|lebanon|beirut|syria|damascus|iraq|baghdad|iran|tehran|kuwait|qatar|doha|bahrain|emirates|uae|dubai|abu dhabi|oman|muscat|yemen|egypt|cairo|turkey|t\u00fcrkiye|istanbul)\b/i;
@@ -1608,7 +1637,7 @@ ${tg.map(t => '- ' + t).join('\n') || '- Chrome stable with WebGPU'}
 - GPU frame time no more than ${v.gpuMs} ms on average, and no frame over 16.7 ms during the scripted fly-through.
 
 Controls
-WASD move, mouse look (pointer lock), Q/E down and up, Shift fast, 1-6 viewpoints, Esc menu, M mute, H stats, T tour (plays the scripted fly-through). Keep T for the tour in every scene. Touch: one-finger look, two-finger move, on-screen viewpoint buttons.
+WASD move, mouse look (pointer lock), Q/E down and up, Shift fast, 1-6 viewpoints, Esc menu, M mute, H stats, T tour (plays the scripted fly-through). Keep T for the tour in every scene. The tour starts from the current viewpoint and eases onto its path over the first few seconds, and it ends by turning to face the scene's centerpiece. Touch: one-finger look, two-finger move, on-screen viewpoint buttons.
 
 Sound
 ${snd}
@@ -1792,9 +1821,11 @@ function render() {
   // Themes: big tiles until one is picked, then a checkbox menu. Theme-specific parts stay hidden until then.
   const anyTheme = v.theme.length > 0;
   $('#tiles').hidden = anyTheme;
+  $('#heroText').hidden = anyTheme; // the intro under the title is only for getting started
   $('#themeMenu').hidden = !anyTheme;
   $('#genBody').hidden = !anyTheme;
   $('#themeTitle').textContent = themeTitle(v.theme);
+  $('#themeSummary').innerHTML = shortSummary(v);
   $('#holField').hidden = !v.theme.includes('holidays');
   ['bridge', 'gt', 'traffic'].forEach(k => { $(`input[name=atl][value=${k}]`).closest('label').hidden = !!v.studioSquare; }); // StudioSquare leaves these out
   { const ok = holidayBotsAllowed(v); ['christmas', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'].forEach(b => { $(`input[name=bots][value=${b}]`).closest('label').hidden = !ok.has(b); }); }
@@ -1806,20 +1837,19 @@ function render() {
   // The hero title follows the themes: City, World, Garden, then Winter, in that order of preference.
   $('#brandWord').textContent = [['cities', 'City'], ['ancient', 'World'], ['gardens', 'Garden'], ['holidays', 'Winter']].find(([t]) => v.theme.includes(t))?.[1] || hashStudio || 'Dream';
   $('#themesH').textContent = anyTheme ? 'Themes' : 'Choose a theme';
-  ['#s-scene', '#s-bots', '#s-summary', '#s-full'].forEach(s => ($(s).hidden = !anyTheme));
+  ['#s-choices', '#s-scene', '#s-bots', '#s-full'].forEach(s => ($(s).hidden = !anyTheme));
   if (!anyTheme) ['#s-georgia', '#s-globe', '#s-mockups'].forEach(s => ($(s).hidden = true));
   $$('.rangeval').forEach(el => { const val = v[el.dataset.for]; el.textContent = el.dataset.for === 'miniRatio' ? '1/' + val : /Pct|Density|Amt|Scale/.test(el.dataset.for) ? val + '%' : el.dataset.for === 'miniSS' ? val + 'x' : val; });
   const r = rounds(v);
   $('#iterNote').innerHTML = `<b>${r} critic round${r > 1 ? 's' : ''}</b> at ${v.repeatPct}%. The original Heritage Grove prompt runs up to <b>${v.origRounds} rounds</b> of a fresh visual critic, each viewing 6 poses at 2560 × 1440 plus a 60 s fly-through.`;
 
+  // Under the summary paragraph. The theme is the title above and the scene name heads the summary, so they are not repeated here.
   $('#brief').innerHTML = [
-    ['Theme', themeTitle(v.theme), 1],
-    [it.kind === 'asset' ? 'Asset' : 'Scene', it.name, 1],
     ['Location', locLabel(v)],
     ['Light', lightNames(v).join(' + ') || 'None'],
     ['Seasons', v.season.map(cap).join(', ') || 'None'],
     ['Critic rounds', `${r} of ${v.origRounds}`]
-  ].map(([a, b, wide]) => `<div class="bc${wide ? ' wide' : ''}"><span>${a}</span><b>${b}</b></div>`).join('');
+  ].map(([a, b]) => `<div class="bc"><span>${a}</span><b>${esc(String(b))}</b></div>`).join('');
 
   show($('#o-generate'), T.generate(v));
   show($('#o-scene'), [T.scene(v), T.city(v), T.light(v)].filter(Boolean).join('\n\n'));
@@ -1877,10 +1907,13 @@ $('#tiles').addEventListener('click', e => {
 $('#full').addEventListener('input', () => { edited = true; stats(); showDiff(read()); });
 $('#viewSw').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  $$('button', $('#viewSw')).forEach(x => x.classList.toggle('on', x === b));
+  $$('button', $('#viewSw')).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', String(x === b)); });
+  $('#v-summary').hidden = b.dataset.v !== 'summary';
   $('#v-output').hidden = b.dataset.v !== 'output';
   $('#v-sel').hidden = b.dataset.v !== 'sel';
   $('#v-custom').hidden = b.dataset.v !== 'custom';
+  // Format applies only to the Customized text: the other tabs always show formatted Markdown.
+  $('#fmtPick').hidden = b.dataset.v !== 'custom'; $('#fmtNote').hidden = b.dataset.v === 'custom';
   $('#v-json').hidden = true; $('#jsonBtn').setAttribute('aria-pressed', 'false');
   showDiff(read());
 });
@@ -1901,15 +1934,17 @@ function showMarked(el, text, other) { // render text, highlighting lines missin
   return changed;
 }
 function showDiff(v) {
-  const def = fullPrompt({ ...DEFAULTS, fmt: v.fmt, inc: v.inc });
-  const sel = fullPrompt(v);
+  // Unconfigured and Selections always show formatted Markdown. Format (Markdown or Plain text) only
+  // applies to Customized, the text that is sent and copied from there, so edits are compared in that format.
+  const def = fullPrompt({ ...DEFAULTS, fmt: 'md', inc: v.inc });
+  const sel = fullPrompt({ ...v, fmt: 'md' });
   const nDef = showMarked($('#o-default'), def, sel);
   const nSel = showMarked($('#o-sel'), sel, def);
-  const ed = $('#full').value.split('\n'), edKeep = lcsKeep(ed, sel.split('\n'));
+  const ed = $('#full').value.split('\n'), edKeep = lcsKeep(ed, fullPrompt(v).split('\n'));
   const nEd = ed.filter((l, i) => l.trim() && !edKeep.has(i)).length;
   const view = $('#viewSw .on')?.dataset.v || 'sel';
   const pl = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
-  $('#diffCount').innerHTML = view === 'output' ? (nDef ? `${pl(nDef, 'line')} changed by your selections` : 'No selections changed yet')
+  $('#diffCount').innerHTML = view === 'summary' ? '' : view === 'output' ? (nDef ? `${pl(nDef, 'line')} changed by your selections` : 'No selections changed yet')
     : view === 'sel' ? (nSel ? `${pl(nSel, 'line')} from your selections` : 'Same as Unconfigured')
     : (edited && nEd ? `${pl(nEd, 'line')} edited by you` : 'No text edits yet');
 }
@@ -1940,7 +1975,7 @@ function download(name, text, type = 'text/plain') {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) { const el = $('#' + b.dataset.copy); copy(el.dataset.raw || el.textContent); } });
 $('#copyAll').onclick = () => copy($('#full').value);
-$('#copyFull').onclick = () => { if (!$('#v-json').hidden) return copy($('#jsonView').textContent); const vw = $('#viewSw .on').dataset.v; copy(vw === 'custom' ? $('#full').value : $(vw === 'sel' ? '#o-sel' : '#o-default').dataset.raw); };
+$('#copyFull').onclick = () => { if (!$('#v-json').hidden) return copy($('#jsonView').textContent); const vw = $('#viewSw .on').dataset.v; copy(vw === 'custom' ? $('#full').value : $(vw === 'summary' ? '#o-generate' : vw === 'sel' ? '#o-sel' : '#o-default').dataset.raw); };
 $('#dlConfig').onclick = () => download('config.json', JSON.stringify(read(), null, 2), 'application/json');
 // json shows the settings in place of the prompt views; clicking it again returns to the chosen view.
 $('#jsonBtn').onclick = () => {
@@ -1948,6 +1983,7 @@ $('#jsonBtn').onclick = () => {
   $('#jsonBtn').setAttribute('aria-pressed', String(on));
   const vw = $('#viewSw .on').dataset.v;
   $('#v-json').hidden = !on;
+  $('#v-summary').hidden = on || vw !== 'summary';
   $('#v-output').hidden = on || vw !== 'output';
   $('#v-sel').hidden = on || vw !== 'sel';
   $('#v-custom').hidden = on || vw !== 'custom';
