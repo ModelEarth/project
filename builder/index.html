@@ -188,16 +188,25 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .tsum p{margin:8px 0 0;font-size:17px;line-height:1.5;color:var(--muted)}
 #s-generate:has(+ #s-full:not([hidden])){border-bottom:0;padding-bottom:4px}
 #s-full{padding-top:4px}
-.tabbar{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 24px;overflow-x:auto;scrollbar-width:none}
+:root{--tabSurf:#1d2133;--tabEdge:rgba(128,152,255,.34)}
+.tabbar{position:relative;z-index:1;display:flex;gap:4px;margin:0 0 -1px;padding:0;overflow-x:auto;scrollbar-width:none}
 .tabbar::-webkit-scrollbar{display:none}
-.tabbar button{appearance:none;flex:none;margin-bottom:-1px;padding:12px 26px 11px;border:1px solid transparent;border-bottom:0;border-radius:12px 12px 0 0;background:transparent;color:var(--muted);font:600 16px var(--display);cursor:pointer}
-.tabbar button:hover{color:var(--text);background:rgba(127,127,127,.07)}
-.tabbar button.on{color:var(--text);background:var(--bg);border-color:var(--line);box-shadow:inset 0 3px 0 var(--accent)}
+.tabbar button{appearance:none;flex:none;padding:7px 20px 8px;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--muted);font:600 15px var(--display);letter-spacing:.01em;cursor:pointer;transition:background .15s,color .15s}
+.tabbar button:hover{color:var(--text);background:rgba(128,152,255,.09)}
+.tabbar button.on{color:#fff;background:var(--tabSurf);border-color:var(--tabEdge);box-shadow:inset 0 2px 0 var(--accent)}
+.tabpanel{border:1px solid var(--tabEdge);border-radius:0 10px 10px 10px;padding:18px 20px 20px;background:linear-gradient(var(--tabSurf),var(--bg) 260px)}
+/* Switch inside the My Choices tab: Default Settings or Your Changes */
+.subsw{display:inline-flex;gap:2px;padding:3px;border-radius:var(--pill);background:rgba(242,241,238,.06);border:1px solid var(--line);margin:2px 0 12px}
+.subsw button{appearance:none;border:0;background:transparent;color:var(--muted);font:600 13.5px var(--display);letter-spacing:.01em;padding:7px 16px;border-radius:var(--pill);cursor:pointer;transition:background .15s,color .15s}
+.subsw button:hover{color:var(--text);background:rgba(242,241,238,.06)}
+.subsw button.on{background:#3a3b40;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.35)}
+.subsw button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tabbar button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .fmtpick{margin-left:auto;display:inline-flex;align-items:center;gap:8px;font:500 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .fmtpick[hidden]{display:none}
 .fmtpick ~ .btnpair{margin-left:0}
-.brief.tbrief{width:100%;max-width:820px;margin:4px 0 0}
+.brief.tbrief{width:100%;max-width:820px;margin:4px 0 0;border-top:0}
+.tbrief .bc{border-bottom:0;border-top:1px solid var(--line)}
 @container (max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#themeMenu .checks.row{grid-template-columns:1fr}.tile{font-size:15px;gap:10px}.ttl{margin-left:0;width:100%}}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .duo>.field{min-width:0}
@@ -255,6 +264,22 @@ textarea.full:focus{border-top-color:var(--accent)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.fullbusy .gear{animation-duration:12s}}
 .waitnote p{margin:4px 0 0}
+/* Generate section: three ways to run the prompt, one expanded at a time */
+.ways details{border-top:1px solid var(--line)}
+.ways details:last-child{border-bottom:1px solid var(--line)}
+.ways summary{list-style:none;display:flex;align-items:center;gap:14px;padding:14px 4px;cursor:pointer;border-radius:8px}
+.ways summary::-webkit-details-marker{display:none}
+.ways summary:hover{background:rgba(128,152,255,.08)}
+.ways summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ways summary .n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--track2);font:600 13px var(--mono)}
+.ways summary b{font:600 17px var(--display)}
+.ways summary small{display:block;font-size:13.5px;color:var(--muted)}
+.ways summary:after{content:"+";margin-left:auto;font:400 22px var(--display);color:var(--muted)}
+.ways details[open] summary .n{background:var(--accent);color:#fff}
+.ways details[open] summary:after{content:"\2212"}
+.ways .wbody{padding:2px 4px 20px 44px}
+.ways .wbody .note{margin-bottom:10px}
+.ways .wbody .filters{margin-bottom:10px}
 .log{font:12.5px/1.55 var(--mono);border-top:1px solid var(--line2);border-bottom:1px solid var(--line);padding:14px 0;min-height:120px;max-height:320px;overflow:auto;white-space:pre-wrap;color:var(--muted)}
 
 /* Brief: a row of figures divided by hairlines */
@@ -292,7 +317,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
 
 <section class="hero">
   <div class="herorow"><h1><em id="brandWord">Dream</em><span>Studio</span></h1><div class="modes" role="radiogroup" aria-label="What to make"><label><input type="radio" name="mode" value="scene" checked>Build Scene</label><label><input type="radio" name="mode" value="asset">Add Asset</label></div></div>
-  <p id="heroText">Pick one or more themes, choose a scene or asset, tune the settings, and the text panels on the left update as you go. The shared technical spec lives in its own section and applies to every build. Copy or download the finished prompt, or send it to Claude Code on this computer.</p>
+  <p id="heroText">Pick one or more themes, choose a scene or asset, tune the settings, and the text panels on the left update as you go. The shared technical spec lives in its own section and applies to every build. Then generate it in section 09: paste the prompt into a website such as claude.ai, run it in Claude Code or another coding agent, or send it to Claude Code from this page on a localhost site.</p>
 </section>
 
 <!-- 1. GENERATE -->
@@ -307,37 +332,41 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   </div>
 </section>
 
-<!-- FULL PROMPT, with no heading so it follows the summary above. The Summary tab holds the prompt overview. -->
+<!-- FULL PROMPT, with no heading so it follows the summary above. The Overview tab holds the prompt overview. -->
 <section class="pair" id="s-full" data-title="Full prompt" data-view="main">
-  <div class="tabbar" id="viewSw" role="tablist" aria-label="Prompt view"><button type="button" role="tab" aria-selected="false" data-v="summary">Summary</button><button type="button" role="tab" aria-selected="false" data-v="output">Unconfigured</button><button type="button" role="tab" aria-selected="true" data-v="sel" class="on">Selections</button><button type="button" role="tab" aria-selected="false" data-v="custom">Customized</button></div>
+  <div class="tabbar" id="viewSw" role="tablist" aria-label="Prompt view"><button type="button" role="tab" aria-selected="false" data-v="summary">Overview</button><button type="button" role="tab" aria-selected="true" data-v="choices" class="on">My Choices</button><button type="button" role="tab" aria-selected="false" data-v="custom">My Prompt</button></div>
+  <div class="tabpanel">
   <div class="tabs"><button type="button" data-tab="main" class="on">Prompt</button><button type="button" data-tab="side">Config</button></div>
   <div class="grid">
     <div class="main card">
       <div class="filters">
         <span class="stat" id="diffCount"></span>
         <span class="fmtpick" id="fmtNote">Markdown (formatted)</span>
-        <label class="fmtpick" id="fmtPick" hidden title="Markdown keeps the # headings and ** bold. Plain text removes them from the Customized text, which Send to Claude Code and Copy use.">Format <select name="fmt" class="small"><option value="md" selected>Markdown</option><option value="plain">Plain text</option></select></label>
+        <label class="fmtpick" id="fmtPick" hidden title="Markdown keeps the # headings and ** bold. Plain text removes them from My Prompt, which Send to Claude Code and Copy use.">Format <select name="fmt" class="small"><option value="md" selected>Markdown</option><option value="plain">Plain text</option></select></label>
         <span class="btnpair"><button class="btn sm" type="button" id="copyFull">Copy</button><button class="btn sm" type="button" id="jsonBtn" aria-pressed="false">json</button></span>
       </div>
-      <p class="note" style="padding-bottom:10px">Pasting this into claude.ai? It runs in a cloud sandbox without a GPU, so renders are slow and the frame times are not real. With Environment check on (Config), the prompt asks Claude to report this and wait for your go-ahead. Running Claude Code on your own computer (section 09) is faster.</p>
+      <p class="note" style="padding-bottom:10px">Pasting this into claude.ai? It runs in a cloud sandbox without a GPU, so renders are slow and the frame times are not real. With Environment check on (Config), the prompt asks Claude to report this and wait for your go-ahead. Running Claude Code on your own computer is faster (section 09, options 2 and 3).</p>
       <div id="v-summary" hidden>
         <p class="note vnote">The overview at the top of the prompt.</p>
         <div class="out"><button class="btn sm copy" type="button" data-copy="o-generate">Copy</button><div class="lines" id="o-generate"></div></div>
       </div>
-      <div id="v-output" hidden>
-        <p class="note vnote">The prompt before any selections, from the default settings. Highlighted lines are the ones your selections change.</p>
-        <div class="lines vlines" id="o-default"></div>
-      </div>
-      <div id="v-sel">
-        <p class="note vnote">The prompt built from your selections, without your text edits. Highlighted lines differ from Unconfigured.</p>
-        <div class="lines vlines" id="o-sel"></div>
+      <div id="v-choices">
+        <div class="subsw" id="choiceSw" role="group" aria-label="Compare"><button type="button" data-c="output" aria-pressed="false">Default Settings</button><button type="button" data-c="sel" class="on" aria-pressed="true">Your Changes</button></div>
+        <div id="v-output" hidden>
+          <p class="note vnote">The prompt from the default settings, before any choices. Highlighted lines are the ones your choices change.</p>
+          <div class="lines vlines" id="o-default"></div>
+        </div>
+        <div id="v-sel">
+          <p class="note vnote">The prompt built from your choices, without your text edits. Highlighted lines differ from Default Settings.</p>
+          <div class="lines vlines" id="o-sel"></div>
+        </div>
       </div>
       <div id="v-json" hidden>
         <p class="note vnote">Your settings as config.json. Import at the top loads a file like this. <button class="linkbtn" type="button" id="dlConfig">Download config.json</button></p>
         <pre class="jsonview" id="jsonView"></pre>
       </div>
       <div id="v-custom" hidden>
-        <p class="note vnote">Edit the text in any section here. Send to Claude uses this version. Changing a selection rebuilds it from Selections.</p>
+        <p class="note vnote">Edit the text in any section here. Send to Claude uses this version. Changing a choice rebuilds it from Your Changes.</p>
         <textarea class="full" id="full" spellcheck="false"></textarea>
         <div class="stats" id="stats"></div>
       </div>
@@ -356,6 +385,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <label><input type="checkbox" name="inc" value="deliver" checked>Deliverables</label>
       </div>
     </aside>
+  </div>
   </div>
 </section>
 
@@ -731,12 +761,33 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   </div>
 </section>
 
-<!-- 9. CLAUDE CODE (optional) -->
-<section class="pair" id="s-claude" data-title="Claude Code" data-view="main">
-  <div class="phead"><span class="num">09</span><h2>Claude Code on this computer</h2><span class="tag">Optional</span></div>
+<!-- 9. GENERATE: three ways to run the prompt. The heading names Scene or Asset from the chosen item. -->
+<section class="pair" id="s-claude" data-title="Generate" data-view="main">
+  <div class="phead"><span class="num">09</span><h2>Generate 3D <span id="genKind">Scene</span></h2><span class="tag">Pick one way</span></div>
   <div class="tabs"><button type="button" data-tab="main" class="on">Run</button><button type="button" data-tab="side">Config</button></div>
   <div class="grid">
-    <div class="main card">
+    <div class="main card ways" id="ways">
+      <details name="way" data-way="paste">
+        <summary><span class="n">1</span><span><b>Paste into a website</b><small>Claude.ai or another chat site</small></span></summary>
+        <div class="wbody">
+          <p class="note">Copy the prompt and paste it into a new chat. It is My Prompt from the Full prompt tabs, with any text edits you made there.</p>
+          <div class="filters"><button class="btn sm primary" type="button" id="copyPaste">Copy prompt</button></div>
+          <p class="note">A chat site runs the build in a cloud sandbox without a GPU, so renders are slow and frame times are not real. With Environment check on (Full prompt, Config), the prompt asks Claude to report this and wait for your go-ahead. Download the finished index.html from the chat when it is done.</p>
+        </div>
+      </details>
+      <details name="way" data-way="cli">
+        <summary><span class="n">2</span><span><b>Run in a terminal</b><small>Claude Code CLI or another coding agent</small></span></summary>
+        <div class="wbody">
+          <p class="note">Make a folder named <b id="cliFolder">builder/&lt;folder&gt;</b>, save the prompt there as prompt.md, and run these commands from that folder. The build uses your computer's GPU, so renders and frame times are real.</p>
+          <div class="filters"><button class="btn sm primary" type="button" id="dlPrompt">Download prompt.md</button></div>
+          <div class="out"><button class="btn sm copy" type="button" data-copy="o-cli">Copy</button><div class="lines" id="o-cli"></div></div>
+          <p class="note" style="margin-top:10px">Other coding agents, such as Codex CLI or Gemini CLI, work the same way: start one in that folder and ask it to build what prompt.md describes. Allow it to run node, npx and npm, and to read the other scenes in goals/world.</p>
+        </div>
+      </details>
+      <details name="way" data-way="local">
+        <summary><span class="n">3</span><span><b>Run from this page</b><small>On a localhost site, through bridge.mjs</small></span></summary>
+        <div class="wbody">
+          <p class="note">Open this page from localhost or a *.localhost domain, turn on Enable Claude Code (Config), then send the prompt. Progress, mockups and critic rounds show here as the build runs.</p>
       <div class="filters">
         <span class="stat"><span class="okdot" id="bridgeDot"></span><span id="bridgeStatus">Bridge not checked</span></span>
         <button class="btn sm" type="button" id="checkBridge">Check connection</button>
@@ -769,8 +820,8 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       </div>
       <div class="log" id="claudeLog">To use this, save bridge.mjs in your builder folder next to this index.html and run "node bridge.mjs". Then open http://localhost:8787, or this page on your own localhost site with the bridge address set to http://localhost:8787. Claude Code CLI must be installed and signed in.</div>
       <div class="waitnote" id="buildWait" hidden></div>
-      <h3 style="margin-top:16px">Or run it yourself</h3>
-      <div class="out"><button class="btn sm copy" type="button" data-copy="o-cli">Copy</button><div class="lines" id="o-cli"></div></div>
+        </div>
+      </details>
     </div>
     <aside class="side card">
       <h3>Connection</h3>
@@ -1728,7 +1779,7 @@ function fullPrompt(v) {
 function cliText(v) {
   const m = v.ccModel ? ` --model ${v.ccModel}` : '';
   const flags = `--permission-mode ${v.ccPerm || 'acceptEdits'}${m} --allowedTools "Bash(node *)" "Bash(npx *)" "Bash(npm *)" --add-dir ../../goals/world`;
-  return `# In builder/${v.folder}, save the prompt as prompt.md (use the prompt.md button), then run:
+  return `# Build from prompt.md without stopping:
 claude -p "Build what prompt.md describes, in this folder." ${flags} < prompt.md
 
 # Or start an interactive session and paste the prompt:
@@ -1865,6 +1916,8 @@ function render() {
   $('#footTech').textContent = v.files === 'multi' ? `${RENDERER[v.renderer || 'webgpu'].name} · individual files` : 'one self-contained page';
   show($('#o-tech'), T.tech(v) + (sacredOn(v) ? '\n\n' + T.sacred(v) : ''));
   show($('#o-cli'), cliText(v), true);
+  $('#cliFolder').textContent = 'builder/' + v.folder;
+  $('#genKind').textContent = it.kind === 'asset' ? 'Asset' : 'Scene';
   if (!edited) $('#full').value = fullPrompt(v);
   showDiff(v);
   if (!$('#v-json').hidden) $('#jsonView').textContent = JSON.stringify(v, null, 2);
@@ -1893,8 +1946,8 @@ function stats() {
 form.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'full') return;
-  if (edited) toast('Selections changed, so Customized was rebuilt');
-  edited = false; // a settings change rebuilds the Customized prompt
+  if (edited) toast('Your choices changed, so My Prompt was rebuilt');
+  edited = false; // a settings change rebuilds My Prompt
   if (t.name === 'item' && t.checked) applyItem(t.value);
   render();
 });
@@ -1906,19 +1959,35 @@ $('#tiles').addEventListener('click', e => {
   $('#s-generate').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 $('#full').addEventListener('input', () => { edited = true; stats(); showDiff(read()); });
+// Three tabs: Overview, My Choices and My Prompt (the editable text). My Choices switches between
+// Default Settings (output) and Your Changes (sel, built from the form). view() names the panel shown.
+function view() {
+  const v = $('#viewSw .on')?.dataset.v || 'choices';
+  return v === 'choices' ? ($('#choiceSw .on')?.dataset.c || 'sel') : v;
+}
+function showView(json = false) {
+  const vw = view();
+  $('#v-json').hidden = !json;
+  $('#v-summary').hidden = json || vw !== 'summary';
+  $('#v-choices').hidden = json || (vw !== 'output' && vw !== 'sel');
+  $('#v-output').hidden = vw !== 'output';
+  $('#v-sel').hidden = vw !== 'sel';
+  $('#v-custom').hidden = json || vw !== 'custom';
+}
 $('#viewSw').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   $$('button', $('#viewSw')).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', String(x === b)); });
-  $('#v-summary').hidden = b.dataset.v !== 'summary';
-  $('#v-output').hidden = b.dataset.v !== 'output';
-  $('#v-sel').hidden = b.dataset.v !== 'sel';
-  $('#v-custom').hidden = b.dataset.v !== 'custom';
-  // Format applies only to the Customized text: the other tabs always show formatted Markdown.
+  // Format applies only to My Prompt: the other tabs always show formatted Markdown.
   $('#fmtPick').hidden = b.dataset.v !== 'custom'; $('#fmtNote').hidden = b.dataset.v === 'custom';
-  $('#v-json').hidden = true; $('#jsonBtn').setAttribute('aria-pressed', 'false');
-  showDiff(read());
+  $('#jsonBtn').setAttribute('aria-pressed', 'false');
+  showView(); showDiff(read());
 });
-// Three views: Unconfigured (default settings), Selections (built from the form), Customized (the editable text).
+$('#choiceSw').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $$('button', $('#choiceSw')).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
+  $('#jsonBtn').setAttribute('aria-pressed', 'false');
+  showView(); showDiff(read());
+});
 function lcsKeep(a, b) { // indices of a that also appear, in order, in b
   const n = a.length, m = b.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
@@ -1935,18 +2004,18 @@ function showMarked(el, text, other) { // render text, highlighting lines missin
   return changed;
 }
 function showDiff(v) {
-  // Unconfigured and Selections always show formatted Markdown. Format (Markdown or Plain text) only
-  // applies to Customized, the text that is sent and copied from there, so edits are compared in that format.
+  // Default Settings and Your Changes always show formatted Markdown. Format (Markdown or Plain text) only
+  // applies to My Prompt, the text that is sent and copied from there, so edits are compared in that format.
   const def = fullPrompt({ ...DEFAULTS, fmt: 'md', inc: v.inc });
   const sel = fullPrompt({ ...v, fmt: 'md' });
   const nDef = showMarked($('#o-default'), def, sel);
   const nSel = showMarked($('#o-sel'), sel, def);
   const ed = $('#full').value.split('\n'), edKeep = lcsKeep(ed, fullPrompt(v).split('\n'));
   const nEd = ed.filter((l, i) => l.trim() && !edKeep.has(i)).length;
-  const view = $('#viewSw .on')?.dataset.v || 'sel';
+  const vw = view();
   const pl = (n, w) => `<b>${n}</b> ${w}${n === 1 ? '' : 's'}`;
-  $('#diffCount').innerHTML = view === 'summary' ? '' : view === 'output' ? (nDef ? `${pl(nDef, 'line')} changed by your selections` : 'No selections changed yet')
-    : view === 'sel' ? (nSel ? `${pl(nSel, 'line')} from your selections` : 'Same as Unconfigured')
+  $('#diffCount').innerHTML = vw === 'summary' ? '' : vw === 'output' ? (nDef ? `${pl(nDef, 'line')} changed by your choices` : 'No choices changed yet')
+    : vw === 'sel' ? (nSel ? `${pl(nSel, 'line')} from your choices` : 'Same as Default Settings')
     : (edited && nEd ? `${pl(nEd, 'line')} edited by you` : 'No text edits yet');
 }
 $$('.pair').forEach(p => p.querySelector('.tabs')?.addEventListener('click', e => {
@@ -1975,19 +2044,26 @@ function download(name, text, type = 'text/plain') {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (b) { const el = $('#' + b.dataset.copy); copy(el.dataset.raw || el.textContent); } });
-$('#copyAll').onclick = () => copy($('#full').value);
-$('#copyFull').onclick = () => { if (!$('#v-json').hidden) return copy($('#jsonView').textContent); const vw = $('#viewSw .on').dataset.v; copy(vw === 'custom' ? $('#full').value : $(vw === 'summary' ? '#o-generate' : vw === 'sel' ? '#o-sel' : '#o-default').dataset.raw); };
+$('#copyAll').onclick = $('#copyPaste').onclick = () => copy($('#full').value);
+$('#dlPrompt').onclick = () => download('prompt.md', $('#full').value, 'text/markdown');
+// Generate section: the open panel is remembered. The first time, a localhost page opens "Run from this page"
+// and any other site opens "Paste into a website".
+{
+  const WAY = 'builder.way', ways = $$('#ways details');
+  let way; try { way = localStorage.getItem(WAY); } catch {}
+  if (!ways.some(d => d.dataset.way === way)) way = /(^|\.)localhost$|^127\.0\.0\.1$|^\[::1\]$/.test(location.hostname) ? 'local' : 'paste';
+  ways.forEach(d => {
+    d.open = d.dataset.way === way;
+    d.addEventListener('toggle', () => { if (d.open) try { localStorage.setItem(WAY, d.dataset.way); } catch {} });
+  });
+}
+$('#copyFull').onclick = () => { if (!$('#v-json').hidden) return copy($('#jsonView').textContent); const vw = view(); copy(vw === 'custom' ? $('#full').value : $(vw === 'summary' ? '#o-generate' : vw === 'sel' ? '#o-sel' : '#o-default').dataset.raw); };
 $('#dlConfig').onclick = () => download('config.json', JSON.stringify(read(), null, 2), 'application/json');
 // json shows the settings in place of the prompt views; clicking it again returns to the chosen view.
 $('#jsonBtn').onclick = () => {
   const on = $('#jsonBtn').getAttribute('aria-pressed') !== 'true';
   $('#jsonBtn').setAttribute('aria-pressed', String(on));
-  const vw = $('#viewSw .on').dataset.v;
-  $('#v-json').hidden = !on;
-  $('#v-summary').hidden = on || vw !== 'summary';
-  $('#v-output').hidden = on || vw !== 'output';
-  $('#v-sel').hidden = on || vw !== 'sel';
-  $('#v-custom').hidden = on || vw !== 'custom';
+  showView(on);
   if (on) $('#jsonView').textContent = JSON.stringify(read(), null, 2);
 };
 $('#dlBridge').onclick = () => download('bridge.mjs', $('#bridge-src').textContent.trimStart(), 'text/javascript');
