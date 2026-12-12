@@ -1,5 +1,5 @@
-// Builds the single self-contained index.html from src/ (page.html, *.wgsl, *.js) and reports its size.
-//   node tools/build.mjs          minified index.html
+// Builds the single self-contained scene.html from src/ (page.html, *.wgsl, *.js) and reports its size.
+//   node tools/build.mjs          minified scene.html (index.html shows it with the Goals controls: biodiversity.js)
 //   node tools/build.mjs --dev    also writes dev.html, unminified, for readable errors
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,7 +51,7 @@ else console.log('esbuild not found: JavaScript left unminified');
 const [head, tail] = page.split('/*__JS__*/');
 const lic = head.match(/^<!--[\s\S]*?-->\n?/)[0];
 const out = lic + minHtml(head.slice(lic.length)) + code + minHtml(tail);
-fs.writeFileSync(path.join(dir, 'index.html'), out);
+fs.writeFileSync(path.join(dir, 'scene.html'), out);
 if (dev) fs.writeFileSync(path.join(dir, 'dev.html'), head + bundle(false) + tail);
 
 const kb = n => (n / 1024).toFixed(1) + ' KB';
