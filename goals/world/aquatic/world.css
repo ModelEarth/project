@@ -1,10 +1,10 @@
 /* The underwater world (world.js) in #fullscreen. From Abyssal Garden's <style> (abyssal-garden.html, MIT), scoped to
    #abyss so it doesn't restyle localsite's header, footer or talk circle. State classes on #abyss: .l loading, .g swimming,
    .p mouse look (pointer locked), .e couldn't start. */
-#fullscreen { position: relative; overflow: hidden; background: #03131c; }
-/* On touch screens the world takes swipes, so a strip below it stays in view to scroll the page by. */
+#fullscreen { overflow: hidden; background: #03131c; }
+/* On touch screens the world takes swipes, so the top of the page after the first screen stays in view to scroll by. */
 @media (pointer: coarse) {
-  html #fullscreen { height: calc(var(--fullscreen-height) - var(--earth-sliders-height, 0px) - var(--earth-browser-bars, 0px) - 64px); }
+  .over-fullscreen { min-height: calc(100vh - var(--top-nav-offset, 0px) - 64px); }
 }
 /* z-index 0: its own stacking context, under the voice widget's words (1) and the talk circle (101) */
 #abyss {
@@ -46,6 +46,8 @@
   position: absolute; top: 80px; right: 16px; margin: 0; text-align: right; padding: 0; border: 0; background: none; color: inherit;
   font: .8em/1.6 ui-monospace, Consolas, monospace; white-space: pre-wrap; text-shadow: 0 1px 4px #000; pointer-events: none;
 }
+/* #fullscreen is fixed behind the header (index.html, .fullscreen-fixed), so the stats start below it. */
+#fullscreen.fullscreen-fixed #abyss-i { top: calc(var(--headerbar-offset, 0px) + 80px); }
 /* Below the world: how to move, and the credit */
 .abyss-credit { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin: 0; padding: 12px 20px; font-size: 14px; line-height: 1.5; opacity: .85; }
 .abyss-credit a, .abyss-credit a:visited { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

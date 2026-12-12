@@ -1,6 +1,5 @@
-# The talk circle on this page (index.html, data-talk on #fullscreen, added by localsite.js initFullscreenTalk), over the
-# underwater world (world.js), where localsite.js agentsLocal() allows Claude's replies. It shows these brief questions one
-# at a time in large type. A tap has the voice widget ask the shown question aloud and listen, and Claude replies as the
+# The talk circle on this page (index.html, data-talk-circle in its first screen, as on project/care), over the
+# underwater world (world.js) in #fullscreen. It shows these brief questions one at a time in large type. A tap has the voice widget ask the shown question aloud and listen, and Claude replies as the
 # context below asks. Its page actions aquatic_view and aquatic_sound (world.js) move the camera and turn on the sound, aquatic_add
 # (../added.js) adds what's asked for, and aquatic_refine has one that's there looked over and improved.
 

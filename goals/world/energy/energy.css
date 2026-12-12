@@ -827,3 +827,63 @@ footer {
   .workspace { grid-template-columns: 1fr; }
   .world { min-height: 520px; height: min(68vh, 650px); }
 }
+
+/* The scene fills the window below the page head, fixed behind the page (index.html, #fullscreen.fullscreen-fixed in
+   localsite/css/base.css), as on project/care, with the talk circle over it. The page head stays at the top, and the rest
+   of the page scrolls up over the scene. */
+.page-head { position: sticky; top: 0; z-index: 5; background: var(--bg); }
+html #fullscreen.world.fullscreen-fixed { top: 77px; min-height: 0; height: auto; border: 0; border-radius: 0; }
+.over-fullscreen { min-height: calc(100vh - 77px); }
+main.after-fullscreen { background: var(--bg); border-radius: 16px 16px 0 0; }
+footer { position: relative; background: var(--bg); }
+/* The intro beside the controls, in the scene's place before it went behind the page. */
+.workspace { padding-top: 40px; }
+.workspace > .intro { align-items: flex-start; padding: 0; }
+/* Clear of the talk circle's icons and agents in the upper left, and localsite's icons in the lower left. */
+#fullscreen.fullscreen-fixed .scene-top { top: 72px; left: 76px; }
+#fullscreen.fullscreen-fixed .camera-help { left: 96px; }
+#fullscreen.fullscreen-fixed .scene-legend { top: 130px; }
+@media (max-width: 700px) {
+  html #fullscreen.world.fullscreen-fixed { top: 65px; }
+  .over-fullscreen { min-height: calc(100vh - 65px); }
+}
+/* Headings as on the original page, without localsite's (base.css): its fonts, colors, padding and the line under h2.
+   The scenarios' left side is clear of localsite's icons in the window's lower left. */
+h1, h2, h3, h4 { font-family: inherit; color: inherit; }
+h2 { padding: 0; border-bottom: 0; }
+/* The scene's buttons in its upper right: the energy controls (#params) and fullscreen. */
+.scene-buttons { display: flex; gap: 8px; align-self: flex-start; }
+#params, #full { padding: 0; }
+/* The expand button's icon: where the next click goes (energy.js setView). */
+#full svg { width: 18px; height: 18px; display: none; margin: auto; }
+#full:not([data-view]) .to-screen, #full[data-view="context"] .to-screen, #full[data-view="screen"] .to-browser, #full[data-view="browser"] .to-context { display: block; }
+/* Full browser: the scene fills the window, over the page head, the talk circle, the controls and the scenarios, and the
+   page holds still beneath it. */
+html.energy-full-browser, html.energy-full-browser body { overflow: hidden; }
+html.energy-full-browser #fullscreen.world.fullscreen-fixed { top: 0; bottom: 0; z-index: 1000; }
+#params svg { width: 18px; height: 18px; display: block; margin: auto; }
+#params[aria-pressed="true"] { background: #2b4a3a; border-color: var(--lime); color: var(--lime); }
+/* The controls on the right side of the scene (#params, energy.js showControls), below its buttons and above the voice
+   widget's controls in the lower right, scrolling within that when they're taller. The legend they'd cover steps aside. */
+.over-fullscreen > .controls.on-scene {
+  position: absolute; top: 116px; right: 18px; width: 320px; max-height: calc(100% - 116px - 76px - var(--energy-scenarios-h, 0px)); overflow-y: auto;
+  z-index: 102; background: #17262cf0; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+}
+/* The four scenarios at the bottom of the first screen, below the scene, as on the original page. The scene ends above them
+   (--energy-scenarios-h, from energy.js), so its captions and buttons, the voice widget's controls and localsite's icons in
+   its lower corners stay clear of them. */
+.over-fullscreen > .scenarios { padding: 16px 4vw 16px max(4vw, 90px); background: var(--bg); border-top: 1px solid var(--line); border-bottom: 0; }
+html #fullscreen.world.fullscreen-fixed { bottom: var(--energy-scenarios-h, 0px); }
+@media (max-width: 1000px) {
+  .over-fullscreen > .scenarios > div:first-child { display: none; }
+}
+@media (max-width: 700px) {
+  .over-fullscreen > .scenarios { padding: 10px 12px 10px 84px; }
+  .over-fullscreen > .scenarios .scenario-buttons { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .over-fullscreen > .scenarios .scenario-buttons button { min-height: 0; padding: 8px 6px; }
+  .over-fullscreen > .scenarios .scenario-buttons small { display: none; }
+}
+html.energy-controls-on #fullscreen .scene-legend { display: none; }
+@media (max-width: 700px) {
+  .over-fullscreen > .controls.on-scene { left: 12px; right: 12px; width: auto; }
+}

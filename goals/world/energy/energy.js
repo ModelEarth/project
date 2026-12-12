@@ -68,8 +68,45 @@ for(const b of document.querySelectorAll('[data-place]'))b.addEventListener('cli
 $('#delivery').addEventListener('click',()=>visit('bots'));
 $('#overview').addEventListener('click',()=>visit('overview'));$('#underground').addEventListener('click',()=>visit(currentPlace==='gallery'?'overview':'gallery'));$('#tour').addEventListener('click',()=>tour(!touring));
 $('#reset').addEventListener('click',()=>{preset('sunny');visit('overview');});
-$('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('#fullscreen').requestFullscreen)await $('#fullscreen').requestFullscreen();else announce('Fullscreen is not available in this browser.');}catch{announce('Fullscreen could not be opened.');}});
-addEventListener('fullscreenchange',()=>$('#full').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'));
+// The expand button's three states, in turn: the scene in context (in the page), full screen (the browser's fullscreen),
+// and full browser (the scene filling the browser window, over the page head and scenarios, until Esc). Its icon shows
+// where the next click goes.
+const fullButton=$('#full'),scene=$('#fullscreen');
+const VIEWS={context:{next:'screen',label:'Show the scene full screen',title:'Full screen'},screen:{next:'browser',label:'Show the scene in the full browser window',title:'Full browser'},browser:{next:'context',label:'Show the scene in context, in the page',title:'In context'}};
+let view='context',movingToBrowser=false;
+function setView(v){
+ view=v;document.documentElement.classList.toggle('energy-full-browser',v==='browser');
+ fullButton.dataset.view=v;fullButton.setAttribute('aria-label',VIEWS[v].label);fullButton.title=VIEWS[v].title;
+}
+fullButton.addEventListener('click',async()=>{
+ try{
+  if(view==='context'){try{await scene.requestFullscreen();setView('screen');}catch{setView('browser');announce('Full screen isn\'t available here, so the scene fills the browser window.');}}
+  else if(view==='screen'){movingToBrowser=true;if(document.fullscreenElement)await document.exitFullscreen();movingToBrowser=false;setView('browser');}
+  else setView('context');
+ }catch{movingToBrowser=false;announce('The scene couldn\'t change size.');}
+});
+addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&view==='screen'&&!movingToBrowser)setView('context');});
+// Esc leaves the full browser window, except while first person (flight.js) or mouse look takes it.
+document.addEventListener('keydown',(e)=>{if(e.code==='Escape'&&view==='browser'&&!document.pointerLockElement&&$('#flight')?.getAttribute('aria-pressed')!=='true')setView('context');},true);
+setView('context');
+// The controls on the right side of the scene, as beside it on the original page (#params): moved into the first screen
+// over the scene (.over-fullscreen) and back beside the intro, as last chosen in this browser.
+const controls=$('#controls'),controlsHome=controls.parentElement,onScene=$('.over-fullscreen'),paramsButton=$('#params');
+function showControls(on){
+ if(!onScene)return;
+ (on?onScene:controlsHome).append(controls);
+ controls.classList.toggle('on-scene',on);document.documentElement.classList.toggle('energy-controls-on',on);
+ paramsButton.setAttribute('aria-pressed',String(on));
+ paramsButton.setAttribute('aria-label',on?'Move the energy controls below the scene':'Show the energy controls on the right');
+ try{localStorage.setItem('energy-controls',on?'scene':'page');}catch{}
+}
+paramsButton.addEventListener('click',()=>showControls(!controls.classList.contains('on-scene')));
+// Shown at first on wide windows, as beside the scene on the original page, unless closed here before.
+let placed=null;try{placed=localStorage.getItem('energy-controls');}catch{}
+if(placed==='scene'||(placed!=='page'&&matchMedia('(min-width: 1001px)').matches))showControls(true);
+// The scene ends above the scenarios at the bottom of the first screen (energy.css --energy-scenarios-h).
+const scenarios=$('.over-fullscreen > .scenarios');
+if(scenarios&&window.ResizeObserver)new ResizeObserver(()=>document.documentElement.style.setProperty('--energy-scenarios-h',`${scenarios.offsetHeight}px`)).observe(scenarios);
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){pause();stopTour();}});
 const flightButton=$('#flight');
 flightButton.addEventListener('click',()=>world?.toggleFlight());

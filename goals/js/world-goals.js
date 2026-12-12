@@ -25,7 +25,7 @@ export const WORLD_ART = {
   4: { name: "education", color: "#9b3fb5" },
   5: { name: "opportunities", color: "#f08a24" },
   6: { name: "water", color: "#26b8dc" },
-  7: { name: "energy", color: "#f2b51b" },
+  7: { name: "energy", color: "#f2b51b", world: true }, // Tech Square microgrid
   8: { name: "economy", color: "#a3234f", world: true }, // City Holiday Celebrations: Tech Square
   9: { name: "innovation", color: "#4c55c9" },
   10: { name: "open", color: "#e3308a" },

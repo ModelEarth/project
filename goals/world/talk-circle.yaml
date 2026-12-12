@@ -1,0 +1,24 @@
+# The talk circle on Project Goals' world pages that don't have questions of their own (each subfolder's index.html,
+# data-talk-circle="../talk-circle.yaml" in its first screen, as on project/care), over the page's 3D world or the voice
+# widget's canvas in #fullscreen. It shows these brief questions one at a time in large type. A tap has the voice widget
+# ask the shown question aloud and listen, and Claude replies as the context below asks.
+
+context: >-
+  I'm talking with you through the conversation circle on one of Project
+  Goals' world pages, each about one goal for a sustainable future, such as
+  clean water, clean energy, biodiversity, healthy food or good jobs. Some
+  of these pages have an imagined 3D world behind the circle. It asks brief
+  questions about the goal and the place I live, and it's asking me the
+  question that follows. When I answer, reply in two or three short
+  sentences, linking what I said to this page's goal and what people can do
+  for it. Then ask one easy follow-up question about what I said.
+
+questions:
+  - text: "What would you change first in your town?"
+  - text: "Where do you see this goal in your daily life?"
+  - text: "Who in your area is already working on this?"
+  - text: "What would a good day here look like in 2040?"
+  - text: "What's one small step you could take this week?"
+  - text: "What do you wish more people knew about this?"
+  - text: "Which place would you like to explore here?"
+  - text: "What makes your neighborhood a good place to live?"
