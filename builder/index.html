@@ -232,6 +232,12 @@ textarea.full:focus{border-top-color:var(--accent)}
 .mock.on .ord{display:grid}
 .waitnote{margin-top:12px;padding:10px 14px;border-left:3px solid var(--accent);background:rgba(127,127,127,.08);border-radius:6px;font-size:13.5px;line-height:1.5;color:var(--muted)}
 .waitnote b{color:var(--text)}
+.fullbusy{display:flex;align-items:center;gap:12px;margin:16px 0 12px;font-size:14px;color:var(--text)}
+.fullbusy[hidden]{display:none}
+.fullbusy .gear{color:var(--accent);animation:spin 3s linear infinite}
+.fullbusy small{color:var(--muted);font-size:13px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.fullbusy .gear{animation-duration:12s}}
 .waitnote p{margin:4px 0 0}
 .log{font:12.5px/1.55 var(--mono);border-top:1px solid var(--line2);border-bottom:1px solid var(--line);padding:14px 0;min-height:120px;max-height:320px;overflow:auto;white-space:pre-wrap;color:var(--muted)}
 
@@ -663,8 +669,6 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <button class="btn sm ghost" type="button" id="stopClaude" disabled>Stop</button>
         <a class="btn sm ghost" id="openBuild" href="#" target="_blank" rel="noopener" hidden>Open result</a>
       </div>
-      <div class="log" id="claudeLog">To use this, save bridge.mjs in your builder folder next to this index.html and run "node bridge.mjs". Then open http://localhost:8787, or this page on your own localhost site with the bridge address set to http://localhost:8787. Claude Code CLI must be installed and signed in.</div>
-      <div class="waitnote" id="buildWait" hidden></div>
       <div id="mockPick" hidden>
         <h3 style="margin-top:18px">Pick mockups</h3>
         <p class="note">Pick one or more. With several, the first one you pick sets the layout and the others add what they explore. The numbers show your order. Once one is picked, you can describe any changes or additions.</p>
@@ -674,6 +678,13 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
           <button class="btn sm primary" type="button" id="buildFromMock" disabled>Build full render from selected</button>
         </div>
       </div>
+      <div class="fullbusy" id="fullBusy" hidden>
+        <svg class="gear" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="4" stroke-dasharray="3.14 3.14"/><circle cx="12" cy="12" r="5.2" stroke-width="2.4"/></g></svg>
+        <svg class="clock" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="4"/><circle id="fullRing" cx="18" cy="18" r="15" fill="none" stroke="var(--accent)" stroke-width="4" stroke-dasharray="0 94.25" transform="rotate(-90 18 18)"/></svg>
+        <span id="fullClock">Full render starting</span>
+      </div>
+      <div class="log" id="claudeLog">To use this, save bridge.mjs in your builder folder next to this index.html and run "node bridge.mjs". Then open http://localhost:8787, or this page on your own localhost site with the bridge address set to http://localhost:8787. Claude Code CLI must be installed and signed in.</div>
+      <div class="waitnote" id="buildWait" hidden></div>
       <h3 style="margin-top:16px">Or run it yourself</h3>
       <div class="out"><button class="btn sm copy" type="button" data-copy="o-cli">Copy</button><div class="lines" id="o-cli"></div></div>
     </div>
@@ -811,13 +822,21 @@ function hint(i = {}) {
   if (i.pattern) return ': ' + String(i.pattern).slice(0, 80);
   return '';
 }
-function fmt(ev) {
-  if (ev.type === 'system' && ev.subtype === 'init') return `[claude] started${ev.model ? ' · ' + ev.model : ''}\n`;
+// The cost Claude Code reports is priced at API rates. It is only charged when the run used an API key:
+// on a subscription (apiKeySource "none" in the init event) it counts toward the plan's usage limits instead.
+function costText(usd, keySource) {
+  const amt = '$' + usd.toFixed(2);
+  if (keySource === 'none') return ` · API-equivalent ${amt} (not billed on a subscription)`;
+  if (keySource) return ` · ${amt} billed to the API key`;
+  return ` · API-equivalent ${amt}`;
+}
+function fmt(ev, run = {}) {
+  if (ev.type === 'system' && ev.subtype === 'init') { run.keySource = ev.apiKeySource; return `[claude] started${ev.model ? ' · ' + ev.model : ''}\n`; }
   if (ev.type === 'assistant') return (ev.message?.content || []).map(c => c.type === 'text' && c.text.trim() ? c.text.trim() + '\n' : c.type === 'tool_use' ? `→ ${c.name}${hint(c.input)}\n` : '').join('');
   if (ev.type === 'user') return (ev.message?.content || []).filter(c => c.type === 'tool_result' && c.is_error).map(c => `  ✗ ${firstLine(c.content)}\n`).join('');
   if (ev.type === 'result') {
     const min = ev.duration_ms ? ` in ${Math.max(1, Math.round(ev.duration_ms / 60000))} min` : '';
-    const cost = typeof ev.total_cost_usd === 'number' ? ` · $${ev.total_cost_usd.toFixed(2)}` : '';
+    const cost = typeof ev.total_cost_usd === 'number' ? costText(ev.total_cost_usd, run.keySource) : '';
     return `\n[claude] ${ev.subtype === 'success' ? 'done' : ev.subtype}${min}${cost}\n`;
   }
   return '';
@@ -860,7 +879,7 @@ function startJob(name, dir, stdinText, job, followUp = null) {
       try { ev = JSON.parse(line); } catch { out(line + '\n'); continue; }
       // Remember the session so a follow-up can resume it.
       if (ev.type === 'system' && ev.subtype === 'init' && ev.session_id) writeFile(path.join(dir, 'session.txt'), String(ev.session_id)).catch(() => {});
-      out(fmt(ev));
+      out(fmt(ev, state));
     }
   });
   child.stderr.on('data', d => out(String(d)));
@@ -868,7 +887,7 @@ function startJob(name, dir, stdinText, job, followUp = null) {
   child.stdin.end(stdinText);
   const finish = msg => {
     if (state.done) return;
-    if (buf.trim()) { try { out(fmt(JSON.parse(buf))); } catch { out(buf + '\n'); } }
+    if (buf.trim()) { try { out(fmt(JSON.parse(buf), state)); } catch { out(buf + '\n'); } }
     out(msg);
     // Total time for this run, and for the preview and final runs together.
     const ms = Date.now() - started;
@@ -1175,7 +1194,7 @@ BOTS.eidHome = `Eid helper bots
 - Food sharers: gazelle bots that carry food parcels to neighbors' doors.
 - Sweet maker: a cat bot that sets out trays of ma'amoul and dates.`;
 const FINISH = {
-  ceramic: 'the Heritage Grove caretaker style: mostly white, softly glossy ceramic shells with warm natural wood panels, joints and trim, and small brushed brass details. Rounded, gentle forms that read as friendly, well-made garden tools',
+  ceramic: 'the ceramic caretaker style: mostly white, softly glossy ceramic shells with warm natural wood panels, joints and trim, and small brushed brass details. Rounded, gentle forms that read as friendly, well-made garden tools',
   glass: 'frosted glass shells over silver frames, softly lit from within',
   tin: 'painted tin-toy panels with visible rivets and wind-up keys',
   copper: 'copper with a blue-green verdigris patina and walnut trim'
@@ -1259,7 +1278,7 @@ T.generate = v => {
     `Mockups first: ${v.mockups ? 'yes, ' + v.mockCount + ' small mockups' : 'no'}`,
   ];
   if (v.item.includes('snowglobe')) lines.push(`Snow-globe asset: ${v.miniBuild ? 'yes, created after the scene so other scenes can add it later' : 'no'}`);
-  lines.push(`Critic rounds: ${rounds(v)} (the original Heritage Grove prompt used up to ${v.origRounds})`);
+  lines.push(`Critic rounds: ${rounds(v)} (the full critic setup runs up to ${v.origRounds})`);
   lines.push(`Output folder: ${v.folder}`);
   return lines.join('\n');
 };
@@ -1558,6 +1577,7 @@ Constraints
 ${RENDERER[v.renderer || 'webgpu'].spec}
 ${v.renderer === 'three' || v.renderer === 'babylon' ? '' : '- WebGPU is required. Do not fall back to another graphics API: if navigator.gpu or an adapter is missing, show a short friendly message instead of the scene.\n'}${filesSpec(v)}
 - Everything procedural: no texture, model or audio files.
+- Name reused code by what it does, not by the scene or folder it came from. In your messages, comments and file names, say for example "the procedural audio, bot rig and walk-cycle, and camera controls modules" or "the sky and haze shaders", never "the [scene name] modules".
 - Size budget: about ${v.budget} KB gzip or less${v.renderer && v.renderer !== 'webgpu' ? ' for the scene code, not counting the pinned library' : ''}. Report minified and gzip size${v.renderer && v.renderer !== 'webgpu' ? ', for the scene code and the library separately' : ''}.
 - Avoid allocations in the steady-state update and render loop. Preallocate reusable buffers, and verify allocation and GC behavior during the tour.
 - Keep particle kinds apart. When snow, lantern and lamp glows, sparks, fireflies or smoke share one buffer or shader, test the kind before applying any motion: snowfall drift, swirl and wrap-around move only snow, and glows stay fixed to their lanterns and lamps with only their own flicker. Snow motion applied to glows turns them into large floating orbs. After adding or changing any particle effect, check the renders for stray floating orbs of light.
@@ -1573,7 +1593,7 @@ Sound
 ${snd}
 
 Verification
-- Visual critic: ${r} round${r > 1 ? 's' : ''}. Each round renders the poses and a fly-through strip, a fresh critic subagent reviews ONLY those images, and you make one pass of fixes from its review. ${r === 1 ? 'Round 1 reviews the first full render, and the fixed version is not reviewed again.' : `Round 1 reviews the first full render, and each later round reviews the version fixed in the round before. The version fixed after round ${r} is not reviewed again.`} That is ${v.repeatPct}% of the original Heritage Grove limit of ${v.origRounds} rounds.
+- Visual critic: ${r} round${r > 1 ? 's' : ''}. Each round renders the poses and a fly-through strip, a fresh critic subagent reviews ONLY those images, and you make one pass of fixes from its review. ${r === 1 ? 'Round 1 reviews the first full render, and the fixed version is not reviewed again.' : `Round 1 reviews the first full render, and each later round reviews the version fixed in the round before. The version fixed after round ${r} is not reviewed again.`} That is ${v.repeatPct}% of the full critic setup's limit of ${v.origRounds} rounds.
 - Performance: GPU timestamp queries and a frame-time log from the scripted fly-through (average, p99, max), --bench --headed.
 - Speed-ups:
 ${sp.map(s => '  - ' + s).join('\n')}`;
@@ -1933,7 +1953,7 @@ async function checkBridge() {
     bridgeOk = !!j.claude;
     setStatus(bridgeOk, j.claude ? 'Connected · Claude Code ' + j.claude + (j.out ? ' · builds go to ' + j.out : '') : 'Bridge running, but the claude command was not found');
     const f = read().folder;
-    if (bridgeOk && !running && (j.running || []).includes(f)) { log.textContent = ''; streamBuild('/api/attach?folder=' + encodeURIComponent(f), { method: 'GET' }, f); }
+    if (bridgeOk && !running && (j.running || []).includes(f)) { log.textContent = ''; streamBuild('/api/attach?folder=' + encodeURIComponent(f), { method: 'GET' }, f); loadMockups(f); }
     else if (bridgeOk) loadMockups(f);
   } catch {
     bridgeOk = false;
@@ -1949,24 +1969,34 @@ $('#ccOn').addEventListener('change', e => { if (e.target.checked) checkBridge()
 const wait = { timer: 0, cfg: null, len: 0, quietSince: 0 };
 const fmtMin = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`;
 const clockAt = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-// When the current run started: the clock stamp on its last "[bridge] folder:" line, so a reloaded page counts from the real start.
+// Only the log written since this run began counts: a full render's log follows the mockup run's in the same box.
+const newLog = () => log.textContent.slice(wait.from);
+// When the current run started: the clock stamp on its "[bridge] folder:" line, so a reloaded page counts from the real start.
+// Until that line arrives, the time the run was sent.
 function runStart() {
-  const m = [...log.textContent.matchAll(/\[(\d\d):(\d\d):(\d\d)\] \[bridge\] folder:/g)].pop();
-  if (!m) return Date.now();
+  const m = [...newLog().matchAll(/\[(\d\d):(\d\d):(\d\d)\] \[bridge\] folder:/g)].pop();
+  if (!m) return wait.t0;
   const d = new Date(); d.setHours(+m[1], +m[2], +m[3], 0);
   if (d - Date.now() > 60000) d.setDate(d.getDate() - 1); // started before midnight
   return +d;
 }
 // This run's part of the log: after its last "[bridge] folder:" line.
-const runLog = () => { const t = log.textContent, i = t.lastIndexOf('[bridge] folder:'); return i < 0 ? t : t.slice(i); };
+const runLog = () => { const t = newLog(), i = t.lastIndexOf('[bridge] folder:'); return i < 0 ? t : t.slice(i); };
+// Spinning gear and progress clock for the full render: the ring fills toward the estimate, and the time changes each minute.
+function fullTick(spent, est, start) {
+  const pct = Math.min(1, spent / est), left = est - spent;
+  $('#fullRing').setAttribute('stroke-dasharray', `${(pct * 94.25).toFixed(2)} 94.25`);
+  $('#fullClock').innerHTML = `<b>Full render running: ${fmtMin(spent)}</b> <small>${left > 0 ? `about ${fmtMin(left)} left, done around ${clockAt(start + est * 60000)}` : 'past the estimate, still running'} · started ${clockAt(start)}</small>`;
+  $('#fullBusy').hidden = false;
+}
 function waitTick() {
   const el = $('#buildWait');
-  if (!running) { el.hidden = true; return; }
+  if (!running) { el.hidden = true; $('#fullBusy').hidden = true; return; }
   const now = Date.now(), text = runLog(), cfg = wait.cfg || read();
   if (log.textContent.length !== wait.len) { wait.len = log.textContent.length; wait.quietSince = now; }
-  const start = runStart(), spent = Math.max(0, Math.round((now - start) / 60000));
+  const start = runStart(), spent = Math.max(0, Math.floor((now - start) / 60000));
   const n = rounds(cfg), full = 90 + 30 * n; // rough: setup and full scene, then about half an hour per critic round
-  const final = /\[bridge\] The mockups are reviewed/.test(text);
+  const final = wait.final || /\[bridge\] The mockups are reviewed/.test(text);
   const preview = !final && cfg.mockups && cfg.mockStop;
   const est = preview ? 30 : final ? full : (cfg.mockups ? 30 : 0) + full;
   const what = preview ? 'Mockups usually take about 30 minutes' : `The ${final ? 'full render' : 'build'} with ${n} critic round${n > 1 ? 's' : ''} often runs about ${fmtMin(est)} or more`;
@@ -1978,22 +2008,24 @@ function waitTick() {
   const quiet = Math.floor((now - wait.quietSince) / 60000);
   if (quiet >= 1) h += `<p>No new lines for ${fmtMin(quiet)}. Claude Code is probably writing a large file or working through a step, and pauses of several minutes are normal.</p>`;
   el.innerHTML = h; el.hidden = false;
+  if (final) fullTick(spent, est, start); else $('#fullBusy').hidden = true;
 }
-async function startWait(folder) {
-  wait.cfg = null; wait.len = log.textContent.length; wait.quietSince = Date.now();
+// from: where this run's log begins in the box. final: the run is the full render after the mockup pick.
+async function startWait(folder, final) {
+  wait.cfg = null; wait.len = wait.from = log.textContent.length; wait.t0 = wait.quietSince = Date.now(); wait.final = final;
   clearInterval(wait.timer); wait.timer = setInterval(waitTick, 5000); waitTick();
   // The settings this build was sent with, which may differ from the form now.
   try { const r = await fetch(bridgeBase() + '/builds/' + encodeURIComponent(folder) + '/config.json'); if (r.ok) wait.cfg = await r.json(); } catch {}
   waitTick();
 }
-function stopWait() { clearInterval(wait.timer); $('#buildWait').hidden = true; }
+function stopWait() { clearInterval(wait.timer); $('#buildWait').hidden = $('#fullBusy').hidden = true; }
 
 // Streams a build's log into the page. Closing the page does not stop the build; it can be picked up again.
 let activeFolder = '';
 async function streamBuild(url, opts, folder) {
   running = new AbortController();
   activeFolder = folder;
-  startWait(folder);
+  startWait(folder, url.startsWith('/api/continue'));
   $('#sendClaude').disabled = $('#buildFromMock').disabled = true; $('#stopClaude').disabled = false; $('#openBuild').hidden = true;
   try {
     const r = await fetch(bridgeBase() + url, { ...opts, signal: running.signal, headers: { 'Content-Type': 'application/json', 'X-Scene-Builder': '1' } });

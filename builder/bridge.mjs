@@ -55,13 +55,21 @@ function hint(i = {}) {
   if (i.pattern) return ': ' + String(i.pattern).slice(0, 80);
   return '';
 }
-function fmt(ev) {
-  if (ev.type === 'system' && ev.subtype === 'init') return `[claude] started${ev.model ? ' · ' + ev.model : ''}\n`;
+// The cost Claude Code reports is priced at API rates. It is only charged when the run used an API key:
+// on a subscription (apiKeySource "none" in the init event) it counts toward the plan's usage limits instead.
+function costText(usd, keySource) {
+  const amt = '$' + usd.toFixed(2);
+  if (keySource === 'none') return ` · API-equivalent ${amt} (not billed on a subscription)`;
+  if (keySource) return ` · ${amt} billed to the API key`;
+  return ` · API-equivalent ${amt}`;
+}
+function fmt(ev, run = {}) {
+  if (ev.type === 'system' && ev.subtype === 'init') { run.keySource = ev.apiKeySource; return `[claude] started${ev.model ? ' · ' + ev.model : ''}\n`; }
   if (ev.type === 'assistant') return (ev.message?.content || []).map(c => c.type === 'text' && c.text.trim() ? c.text.trim() + '\n' : c.type === 'tool_use' ? `→ ${c.name}${hint(c.input)}\n` : '').join('');
   if (ev.type === 'user') return (ev.message?.content || []).filter(c => c.type === 'tool_result' && c.is_error).map(c => `  ✗ ${firstLine(c.content)}\n`).join('');
   if (ev.type === 'result') {
     const min = ev.duration_ms ? ` in ${Math.max(1, Math.round(ev.duration_ms / 60000))} min` : '';
-    const cost = typeof ev.total_cost_usd === 'number' ? ` · $${ev.total_cost_usd.toFixed(2)}` : '';
+    const cost = typeof ev.total_cost_usd === 'number' ? costText(ev.total_cost_usd, run.keySource) : '';
     return `\n[claude] ${ev.subtype === 'success' ? 'done' : ev.subtype}${min}${cost}\n`;
   }
   return '';
@@ -104,7 +112,7 @@ function startJob(name, dir, stdinText, job, followUp = null) {
       try { ev = JSON.parse(line); } catch { out(line + '\n'); continue; }
       // Remember the session so a follow-up can resume it.
       if (ev.type === 'system' && ev.subtype === 'init' && ev.session_id) writeFile(path.join(dir, 'session.txt'), String(ev.session_id)).catch(() => {});
-      out(fmt(ev));
+      out(fmt(ev, state));
     }
   });
   child.stderr.on('data', d => out(String(d)));
@@ -112,7 +120,7 @@ function startJob(name, dir, stdinText, job, followUp = null) {
   child.stdin.end(stdinText);
   const finish = msg => {
     if (state.done) return;
-    if (buf.trim()) { try { out(fmt(JSON.parse(buf))); } catch { out(buf + '\n'); } }
+    if (buf.trim()) { try { out(fmt(JSON.parse(buf), state)); } catch { out(buf + '\n'); } }
     out(msg);
     // Total time for this run, and for the preview and final runs together.
     const ms = Date.now() - started;
