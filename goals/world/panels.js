@@ -13,7 +13,7 @@
      world      the folder's name, which starts the names of its tools
      episodes   this world's story (cave, kelp...), for the Episodes tab. Another episode opens the world page at it
                 (its folder's page, episodes.js), or, in the Goals plugin, window.GoalsEpisodes goes there: { list, here, go(story, from),
-                tour: { on, set(on) }, attach({ panels, flight, world }) }. Without it there's no Episodes tab.
+                site (the site's origin, for the Buzz CareCraft link), tour: { on, set(on) }, attach({ panels, flight, world }) }. Without it there's no Episodes tab.
      flight     flythru.js
      camera     () => [x, y, z, yaw]
      hotspots   hotspots.csv's, as loadHotspots() returns them
@@ -29,6 +29,8 @@ import { frame } from "./frame.js";
 const { sin, cos, abs, min, max, hypot, round } = Math;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
+// An episode's name in the Episodes tab: its label (episodes.js), or its story's; and that with its world's title, where they differ
+const epLabel = (e) => e.label || cap(e.story), epName = (e) => (epLabel(e) === e.title ? e.title : `${epLabel(e)}: ${e.title}`);
 const svg = (d, box = 16) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true">${d}</svg>`;
 const ICONS = { // the first is project/goals/js/goals.js's TABS_ICON
   commands: svg('<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 6.5h13M6 2.5v4M10.5 2.5v4" fill="none" stroke="currentColor" stroke-width="1.4"/>'),
@@ -305,9 +307,9 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     shows.forEach((e, i) => {
       const li = document.createElement("li"), b = document.createElement("button"), on = e.story === here;
       b.type = "button"; b.className = "wp-episode"; b.dataset.story = e.story; b.style.setProperty("--goal-color", e.color);
-      b.innerHTML = `<span class="wp-ep-num">${i + 1}</span><span class="wp-ep-icon" aria-hidden="true"></span><span class="wp-ep-text"><b>${esc(cap(e.story))}</b><span>Goal ${e.goal} · ${esc(e.name)}</span></span>${on ? '<span class="wp-ep-here">You\'re here</span>' : ""}`;
+      b.innerHTML = `<span class="wp-ep-num">${i + 1}</span><span class="wp-ep-icon" aria-hidden="true"></span><span class="wp-ep-text"><b>${esc(epLabel(e))}</b><span>${esc(e.line || `Goal ${e.goal} · ${e.name}`)}</span></span>${on ? '<span class="wp-ep-here">You\'re here</span>' : ""}`;
       if (on) b.setAttribute("aria-current", "true");
-      b.title = on ? `You're in ${cap(e.story)}: ${e.title}` : `Go to ${cap(e.story)}: ${e.title}`; // the story's name first, its world's title here
+      b.title = on ? `You're in ${epName(e)}` : `Go to ${epName(e)}`; // its name in this list first, its world's title here
       b.addEventListener("click", () => { if (on) say(`You're in ${e.title}`); else goEpisode(e.story, b); });
       const art = b.querySelector(".wp-ep-icon");
       if (icons_.has(e.icon)) art.innerHTML = icons_.get(e.icon);
@@ -321,7 +323,13 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
       if (tour) { tour.set(box.checked); return; }
       if (box.checked) import("./episodes.js").then((m) => { location.href = m.tourUrl(here); }); // the world page tours them
     });
-    side.append(sw);
+    // and Buzz CareCraft (WorldSeasons Spring, the episodes in its garden), on the right: on the site, or the plugin's site
+    const care = document.createElement("a"); care.className = "wp-ep-care"; care.textContent = "Buzz CareCraft";
+    care.href = new URL(host?.site ? "/buzz/worldseasons/spring/" : "../../../buzz/worldseasons/spring/", host?.site || import.meta.url).href;
+    let top0 = null; try { top0 = top.location.origin; } catch {} // the page the scene's in, where that's the site's (a frame of another site's can't read it)
+    if (new URL(care.href).origin === top0) care.target = "_top"; else { care.target = "_blank"; care.rel = "noopener"; }
+    const foot = document.createElement("div"); foot.className = "wp-ep-foot"; foot.append(sw, care);
+    side.append(foot);
   }
   function goEpisode(story, from) { if (host?.go) host.go(story, from); else import("./episodes.js").then((m) => { location.href = m.storyUrl(story); }); }
 

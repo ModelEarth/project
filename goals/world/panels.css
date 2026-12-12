@@ -148,7 +148,12 @@ html.playMode #worldPanel.wp-play { opacity: 1; visibility: visible; pointer-eve
 .wp-ep-text b { font-weight: 600; }
 .wp-ep-text span { color: #b4c4d1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wp-ep-here { flex: none; padding: 1px 8px; border-radius: 999px; background: var(--goal-color); color: #fff; font-size: 11px; font-weight: 600; }
-.wp-ep-tour { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 10px; border-top: 1px solid #ffffff1c; cursor: pointer; }
+.wp-ep-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 8px 10px; border-top: 1px solid #ffffff1c; }
+.wp-ep-tour { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+/* Buzz CareCraft, in the lower right: not in WorldSeasons Spring, which is Buzz CareCraft (its Home row goes back to the garden) */
+.wp-ep-care { flex: none; color: #7fd3f0; font-size: 12px; font-weight: 600; text-decoration: none; }
+.wp-ep-care:hover, .wp-ep-care:focus-visible { text-decoration: underline; }
+html.ws-spring .wp-ep-care { display: none; }
 #worldPanel .wp-ep-tour input { width: 16px; height: 16px; margin: 0; accent-color: #4cc9f0; cursor: pointer; }
 
 /* Commands */
