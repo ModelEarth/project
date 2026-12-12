@@ -1,6 +1,6 @@
 ---
 theme: dashboard
-title: Fast Reliable Transit
+title: Fast Transit
 toc: false
 ---
 
@@ -8,7 +8,7 @@ toc: false
 
 [Project Goals](../../#tab=goals)
 
-# Fast Reliable Transit
+# Fast Transit
 
 ## Rocket Launches 🚀
 

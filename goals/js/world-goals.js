@@ -15,7 +15,8 @@ import { loadCsv } from "../world/csv.js";
 const at = (path) => new URL("../" + path, import.meta.url).href;
 
 // "short" is a shorter name to show under a square, where world.csv's is too long for one line. "world" marks a goal whose
-// folder is a 3D world without being an episode (no Story in world.csv), for "Visualize" to go to as well.
+// folder is a 3D world without being an episode (no Story in world.csv), for "Visualize" to go to as well. A square for a goal
+// with neither (no 3D scene yet) has no data-scene, and its colors are muted while all the goals show (world-goals.css).
 export const WORLD_ART = {
   0: { name: "groundwater", color: "#1f7fb6" },
   1: { name: "jobs", color: "#d9443a" },
@@ -25,7 +26,7 @@ export const WORLD_ART = {
   5: { name: "opportunities", color: "#f08a24" },
   6: { name: "water", color: "#26b8dc" },
   7: { name: "energy", color: "#f2b51b" },
-  8: { name: "economy", color: "#a3234f" },
+  8: { name: "economy", color: "#a3234f", world: true }, // City Holiday Celebrations: Tech Square
   9: { name: "innovation", color: "#4c55c9" },
   10: { name: "open", color: "#e3308a" },
   11: { name: "biodiversity", color: "#b08a2e", short: "Biodiverse Dev", world: true }, // Heritage Grove
@@ -51,8 +52,8 @@ const DISPLAY = {
   grid: { label: "Grid", title: "Show all the goals in a row", next: "row" },
   row: { label: "Row", title: "Show only the goals you've checked", next: "" },
 };
-// Where "Visualize" goes: the 3D world of the first checked goal with one (a story's episode, or WORLD_ART's "world"), or
-// else the first episode (cave, groundwater/)
+// Where "Visualize" goes: the 3D world of the most recently checked goal with one (a story's episode, or WORLD_ART's
+// "world"), or else the first episode (cave, groundwater/). The checked goals are kept in the order they were checked.
 
 function stored(key, fallback) {
   try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ?? fallback; } catch { return fallback; }
@@ -117,7 +118,7 @@ export async function worldGoals(world, { display: own } = {}) {
     rows.title = DISPLAY[display].title;
     rows.setAttribute("aria-pressed", String(!!display));
     style.value = checked.length ? world.dataset.style : "";
-    const goal = tiles.find((t) => t.world && checked.includes(t.name))?.name || "groundwater";
+    const goal = [...checked].reverse().find((n) => tiles.find((t) => t.name === n)?.world) || "groundwater"; // Checked last first
     go.hidden = !checked.length;
     go.href = at(`world/${goal}/`);
     let any = false;
@@ -128,6 +129,13 @@ export async function worldGoals(world, { display: own } = {}) {
     }
     list.hidden = !any;
   }
+  // A brief flash of "Visualize" each time a goal is checked, restarted when one follows another.
+  const flashGo = () => {
+    go.classList.remove("goals-world-go-flash");
+    void go.offsetWidth; // Restarts the animation
+    go.classList.add("goals-world-go-flash");
+  };
+  go.addEventListener("animationend", () => go.classList.remove("goals-world-go-flash"));
   numbers.addEventListener("click", () => store(NUMBERS_KEY, !stored(NUMBERS_KEY, false)));
   rows.addEventListener("click", () => setDisplay(DISPLAY[getDisplay()].next));
   style.addEventListener("change", () => {
@@ -149,10 +157,12 @@ export async function worldGoals(world, { display: own } = {}) {
     const story = g.Story || "", href = at(`world/${art.name}/`);
     const tile = node("div", { class: "goals-world-tile" }, node("a", { class: "goals-world-link", href }, square, name), check);
     if (story) tile.dataset.story = story;
+    if (story || art.world) tile.dataset.scene = "";
     tile.style.setProperty("--goal-color", art.color);
     box.addEventListener("change", () => {
       const others = checkedGoals().filter((n) => n !== art.name);
       store(CHECKED_KEY, box.checked ? [...others, art.name] : others);
+      if (box.checked) flashGo(); // Shown now, by store()'s show()
       if (tile.hidden) (tiles.find((t) => !t.tile.hidden)?.box || rows).focus(); // Unchecked, so it's gone
     });
     let drawn = false; // The icon loads the first time the square shows

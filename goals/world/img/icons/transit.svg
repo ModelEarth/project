@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
-  <!-- Goal 19, Fast Reliable Transit: the front of a train on its rails, with speed lines. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <!-- Goal 19, Fast Transit: the front of a train on its rails, with speed lines. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
   <defs>
     <mask id="transit-cut"><rect width="240" height="240" fill="#fff"/><rect x="82" y="48" width="84" height="56" rx="10" fill="#000"/><circle cx="94" cy="148" r="10" fill="#000"/><circle cx="154" cy="148" r="10" fill="#000"/></mask>
   </defs>

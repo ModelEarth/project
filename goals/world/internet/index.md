@@ -2,5 +2,5 @@
 
 [Project Goals](../../#tab=goals)
 
-# High Speed Internet
+# Helpful Internet
 

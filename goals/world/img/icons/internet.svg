@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
-  <!-- Goal 20, High Speed Internet: a wireless signal, a dot under three arcs. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <!-- Goal 20, Helpful Internet: a wireless signal, a dot under three arcs. Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
   <circle cx="120" cy="190" r="16"/>
   <path d="M88.9 158.9 A44 44 0 0 1 151.1 158.9" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="18"/>
   <path d="M60.6 130.6 A84 84 0 0 1 179.4 130.6" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="18"/>
