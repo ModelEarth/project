@@ -24,7 +24,7 @@ function loadPlaywright() {
   throw Error('playwright-core not found');
 }
 const pw = loadPlaywright();
-const page_ = val('page', 'index.html'), W = +val('w', 2560), H = +val('h', 1440), out = path.resolve(dir, val('out', 'report')), out_ = out;
+const page_ = val('page', 'scene.html'), W = +val('w', 2560), H = +val('h', 1440), out = path.resolve(dir, val('out', 'report')), out_ = out;
 fs.mkdirSync(out, { recursive: true });
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png' };
 const server = http.createServer((q, s) => {

@@ -331,6 +331,8 @@ body.standalone { margin: 0; background: #f9f9f7; }
 :root:not([data-theme="dark"]) body:not(.dark) .goals-tabs > .goals-tabs-icon:hover { color: #fff; }
 html:is(.beanPanelOpen, .pagetabsOpen) .goals-tabs-icon { display: none; }
 body:has(.talk-circle-dock[data-pos="upper-left"]:not([hidden])) .goals-tabs-icon { left: 76px; }
+/* In #fullscreen's upper left row (goals.js topLeft, engine/css/talk-circle.css .talk-circle-topleft), which places it */
+.talk-circle-topleft > .goals-tabs-icon { position: static; }
 /* With the talk circle's icon in the upper left, the tabs bar starts 8px right of it (--tabs-icon-clear): the margin is
    what the page's left padding leaves (here max-width 1120px, centered, with 16px padding; over the photos, below, 4vw). */
 #goalsPage { --tabs-icon-clear: 0px; }
@@ -351,8 +353,22 @@ body:has(.talk-circle-dock[data-pos="upper-left"]:not([hidden])) #goalsPage { --
 .goals-world-close { position: absolute; top: var(--pad-top); right: var(--pad-x); z-index: 1; }
 .goals-world-close svg { width: 14px; height: 14px; }
 .goals-hero:is(.goals-hero-min, .goals-world-closed) > .goals-world-close, .goals-hero > .goals-world[hidden] ~ .goals-world-close { display: none; }
-/* Rows: six columns, each as wide as its widest name, scrolling sideways when the six don't fit. */
-.goals-hero > .goals-world-rows > .goals-world-tiles:not([hidden]) { grid-template-columns: repeat(6, auto); justify-content: start; }
+/* Rows: six columns of squares that fit the box (.goals-world, a container). The squares shrink from 135px to 100px as
+   it narrows, and below that there's a column fewer each time six, five... at 100px don't fit (112px a column, less a
+   12px gap). A name longer than its square goes to a second line. */
+.goals-hero > .goals-world { container-type: inline-size; }
+.goals-hero > .goals-world-rows > .goals-world-tiles:not([hidden]) {
+  --cols: 6; --tile: clamp(100px, (100cqw - (var(--cols) - 1) * 12px) / var(--cols), 135px);
+  grid-template-columns: repeat(var(--cols), var(--tile)); justify-content: start;
+}
+@container (width < 660px) { .goals-hero > .goals-world-rows > .goals-world-tiles:not([hidden]) { --cols: 5; } }
+@container (width < 548px) { .goals-hero > .goals-world-rows > .goals-world-tiles:not([hidden]) { --cols: 4; } }
+@container (width < 436px) { .goals-hero > .goals-world-rows > .goals-world-tiles:not([hidden]) { --cols: 3; } }
+@container (width < 324px) { .goals-hero > .goals-world-rows > .goals-world-tiles:not([hidden]) { --cols: 2; } }
+@container (width < 212px) { .goals-hero > .goals-world-rows > .goals-world-tiles:not([hidden]) { --cols: 1; } }
+.goals-hero > .goals-world-rows .goals-world-tile { min-width: 0; }
+.goals-hero > .goals-world-rows .goals-world-art { width: var(--tile); }
+.goals-hero > .goals-world-rows .goals-world-name { white-space: normal; }
 /* With rows, the hero shrinks to scroll in its box over the photos, which localsite's header { flex-shrink: 0 } (base.css)
    otherwise stops, since the hero is a header. */
 html.goals-view-hero #goalsMain.bottom-clear > .goals-hero:has(> :is(.goals-world-rows, .goals-world-picked)) { flex-shrink: 1; }

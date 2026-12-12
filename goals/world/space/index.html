@@ -8,6 +8,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <link type="text/css" rel="stylesheet" href="/localsite/css/base.css" id="/localsite/css/base.css" />
+<link type="text/css" rel="stylesheet" href="/engine/css/talk-circle.css" />
+<script type="text/javascript" src="/engine/js/talk-circle.js"></script>
 <!-- defaultlook=dark: dark mode unless the visitor has picked Light (localsite.js setSitelook) -->
 <script type="text/javascript" src="/localsite/js/localsite.js?showheader=true&defaultlook=dark"></script>
 
@@ -18,6 +20,9 @@
 <style>
 #fullscreen { background: #000; }
 #fullscreen > iframe.goals-scene { display: block; width: 100%; height: 100%; border: 0; }
+/* #fullscreen is fixed behind the header (.fullscreen-fixed), and the scene starts below it, so its own controls at the top
+   stay in view. */
+#fullscreen.fullscreen-fixed > iframe.goals-scene { position: absolute; left: 0; top: var(--headerbar-offset, 0px); height: calc(100% - var(--headerbar-offset, 0px)); }
 </style>
 </head>
 
@@ -26,10 +31,16 @@
 <!-- Mars, the mars episode of the Goals plugin (Project Goals' 3D worlds), in #fullscreen: mars.js, with ../goals-ring.js.
      Both are written by build-goals.mjs in ../worlds-plugin (npm run build:goals): change them there, not here. Its Episodes
      tab, [ and ] keys and goals' squares go to the other episodes' pages, and the tour of them all to the world page (../). -->
-<div id="fullscreen"></div>
+<!-- #fullscreen.fullscreen-fixed (localsite/css/base.css): fixed behind the header and page, as on project/care. -->
+<div id="fullscreen" class="fullscreen-fixed"></div>
 <script src="mars.js"></script>
-
-<div class="content contentpadding">
+<!-- The first screen, over #fullscreen: the talk circle (engine/js/talk-circle.js), centered, with the questions in
+     ../talk-circle.yaml, as on project/care. Its empty space passes clicks and drags through to the scene. -->
+<div class="over-fullscreen">
+  <div data-talk-circle="../talk-circle.yaml"></div>
+</div>
+<!-- After the first screen, scrolling up over #fullscreen. -->
+<div class="after-fullscreen content contentpadding">
   <div id="readmeDiv"></div>
 </div>
 

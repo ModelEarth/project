@@ -1,6 +1,5 @@
-# The talk circle on this page (index.html, data-talk on #fullscreen, added by localsite.js initFullscreenTalk), over the
-# groundwater world (world.js), where localsite.js agentsLocal() allows Claude's replies. It shows these brief questions one
-# at a time in large type. A tap has the voice widget ask the shown question aloud and listen, and Claude replies as the
+# The talk circle on this page (index.html, data-talk-circle in its first screen, as on project/care), over the
+# groundwater world (world.js) in #fullscreen. It shows these brief questions one at a time in large type. A tap has the voice widget ask the shown question aloud and listen, and Claude replies as the
 # context below asks. Its page actions are groundwater_view, groundwater_level, groundwater_cutaway and groundwater_sound.
 
 context: >-

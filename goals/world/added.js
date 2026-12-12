@@ -68,7 +68,8 @@ const svgOf = (s) => `<svg viewBox="0 0 100 100" aria-hidden="true">${s.parts.ma
 
 // ---- On this computer: the talk circle's local bridge saves each new one beside the page (the top page, when this is in a frame)
 const BRIDGE = "http://127.0.0.1:3703/api/voice-chat/added";
-const page = (() => { try { return top.location; } catch { return location; } })();
+// The top page's address, or this page's where the top is another site's (reading its protocol throws there, top.location doesn't)
+const page = (() => { try { const l = top.location; l.protocol; return l; } catch { return location; } })();
 const local = /^https?:$/.test(page.protocol) && /^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(page.hostname);
 const toBridge = (o) => local && fetch(BRIDGE + "?page=" + encodeURIComponent(page.pathname), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(o) }).then((r) => r.ok || console.warn("added: not saved, " + r.status), () => {});
 const offBridge = (id) => (local ? fetch(BRIDGE + "?page=" + encodeURIComponent(page.pathname) + "&id=" + encodeURIComponent(id), { method: "DELETE" }).then((r) => r.ok || r.status === 404 || console.warn("added: not deleted from the added folder, " + r.status), () => console.warn("added: the bridge didn't answer, so " + id + ".json stays in the added folder")) : Promise.resolve());

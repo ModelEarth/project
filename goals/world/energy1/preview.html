@@ -1,0 +1,1288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore a renewable neighborhood: solar parking canopies, wind, underground batteries and animal-like energy couriers.">
+<meta name="theme-color" content="#101f24">
+<meta name="agent-guidance" content="Educational Clean Energy world. Use window.EnergyWorld.setTime, setWeather, preset, visit, tour, pause and state. All actions are available as ordinary page controls. Energy units: kW power and kWh storage; illustrative data, not measured.">
+<title>Clean Energy · ModelEarth</title>
+<link rel="icon" href="../img/icons/energy.svg" type="image/svg+xml">
+
+</head>
+<body>
+<a class="skip" href="#controls">Skip to energy controls</a>
+<header class="page-head"><a class="brand" href="../../#tab=goals"><span class="brand-mark">m<span>e</span></span> MODELEARTH <span class="divider">/</span> GOAL WORLDS</a><span class="tag">07 <span>CLEAN ENERGY</span></span><a class="back" href="../">Explore goals ↗</a></header>
+<main>
+<div class="intro"><div><p class="eyebrow">A SMALL NEIGHBORHOOD. A CONNECTED ENERGY SYSTEM.</p><h1>Where does the <em>solar power go?</em></h1><p>Follow the energy—from sun and wind to the batteries beneath our feet.</p></div><span class="draft">INTERACTIVE STUDY <i></i></span></div>
+<div class="workspace">
+<section class="world" id="fullscreen" aria-label="Interactive renewable neighborhood">
+<canvas id="scene" tabindex="0" aria-label="3D neighborhood. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom. Use the places below to explore objects." aria-describedby="camera-help"></canvas>
+<div class="scene-top"><div class="location"><span class="live-dot"></span> SUNHOLLOW COMMONS <small>Illustrative microgrid · 8 homes + datacenter</small></div><button id="full" class="glass" aria-label="Enter fullscreen">⛶</button></div>
+<div id="fallback" hidden role="status">The 3D view needs WebGL. You can still explore every scenario and energy metric using the controls.</div>
+<div class="scene-caption"><span id="view-label">01 / THE NEIGHBORHOOD</span><h2 id="view-title">Sunhollow Commons</h2><p id="view-copy">Explore the solar parking lot, then follow a battery to the datacenter.</p></div>
+<div id="gallery-reading" hidden></div>
+<div class="view-tools"><button class="glass" id="overview">↺ Overview</button><button class="glass" id="underground" aria-pressed="false">↓ Utility cutaway</button><button class="glass" id="delivery">Follow a battery</button><button class="glass" id="tour" aria-pressed="false">▷ Guided tour</button></div>
+<p id="camera-help" class="camera-help">DRAG TO ORBIT · SCROLL TO ZOOM · SELECT A PLACE BELOW</p>
+<div class="scene-legend"><span class="solar-dot">Solar</span><span class="wind-dot">Wind</span><span class="battery-dot">Storage</span><span class="grid-dot">Grid</span></div>
+<div class="mobile-shade"></div>
+</section>
+<aside class="controls" id="controls" aria-label="Energy simulation controls">
+<div class="control-head"><p class="eyebrow">YOUR NEIGHBORHOOD, RIGHT NOW</p><span class="model-tag">SIMULATED</span></div>
+<div class="clock-row"><div><span class="field-label">Time of day</span><output id="clock" for="time">14:00</output></div><button id="play" class="round" aria-label="Play day cycle" aria-pressed="false">▶</button></div>
+<label class="sr-only" for="time">Time of day in hours</label><input id="time" type="range" min="0" max="23.99" step="0.05" value="14"><div class="range-labels"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+<div class="time-presets" aria-label="Time presets"><button data-hour="6">Sunrise</button><button data-hour="10">10:00</button><button data-hour="12">Noon</button><button data-hour="18">Sunset</button><button data-hour="0">Midnight</button></div>
+<div class="weather"><label for="wind">Wind strength <output id="wind-out" for="wind">6 m/s</output></label><input id="wind" type="range" min="0" max="30" step="0.5" value="6"><label for="cloud">Cloud cover <output id="cloud-out" for="cloud">5%</output></label><input id="cloud" type="range" min="0" max="1" step="0.05" value="0.05"></div>
+<div class="energy-heading"><h2>Energy balance</h2><span>LIVE PREVIEW</span></div>
+<dl class="metrics"><div><dt><i class="solar-dot"></i>Solar</dt><dd id="solar">—</dd></div><div><dt><i class="wind-dot"></i>Wind</dt><dd id="wind-power">—</dd></div><div><dt>Neighborhood demand</dt><dd id="demand">—</dd></div></dl>
+<div class="battery-card"><div><span>COMMUNITY BATTERY</span><strong id="soc">—</strong></div><div class="battery-track"><span id="battery-fill"></span></div><div><small id="stored">—</small><small id="battery-mode">—</small></div></div>
+<div class="grid-row"><span id="grid-direction">Grid exchange</span><strong id="grid">—</strong></div>
+<p id="explanation" class="explanation"></p><p id="announce" class="sr-only" role="status" aria-live="polite"></p>
+<button id="reset" class="reset">↺ Reset neighborhood</button>
+</aside>
+</div>
+<section class="scenarios" aria-labelledby="scenario-title"><div><p class="eyebrow">CHANGE THE CONDITIONS</p><h2 id="scenario-title">One neighborhood. Different possibilities.</h2></div><div class="scenario-buttons"><button data-preset="sunny" aria-pressed="true"><span>☀</span><b>Sunny afternoon</b><small>Export the surplus</small></button><button data-preset="evening" aria-pressed="false"><span>◒</span><b>Evening demand</b><small>Put storage to work</small></button><button data-preset="windy" aria-pressed="false"><span>≋</span><b>Windy night</b><small>Power after sunset</small></button><button data-preset="calm" aria-pressed="false"><span>☁</span><b>Low renewables</b><small>See the grid step in</small></button></div></section>
+<section class="explore" aria-labelledby="explore-title"><div class="section-heading"><div><p class="eyebrow">LOOK A LITTLE CLOSER</p><h2 id="explore-title">Above ground. Beneath the surface.</h2></div><span>SELECT A STOP TO EXPLORE</span></div><div id="places" class="places"><button data-place="solar"><span>01 / GENERATE</span><b>Parking that powers</b><p>Solar tarps turn parking shade into a neighborhood power source.</p></button><button data-place="wind"><span>02 / COMPLEMENT</span><b>Catch the changing wind</b><p>Turbines contribute whenever conditions are right—even at night.</p></button><button data-place="battery"><span>03 / STORE</span><b>Inspect the battery packs</b><p>Look for the terminals, polarity marks and green charge gauge.</p></button><button data-place="bots"><span>04 / DELIVER</span><b>Meet the energy couriers</b><p>Follow a yellow quadruped from the underground exchange to the datacenter dock.</p></button><button data-place="grid"><span>05 / CONNECT</span><b>A resilient connection</b><p>The grid receives surplus power and supplies remaining shortfalls.</p></button></div></section>
+<details class="assumptions"><summary>How this simulation works · assumptions, units & limitations</summary><div><p>This is an educational model, not live neighborhood data or an engineering design. Solar: 60 kW total (36 kW rooftops, 24 kW parking canopies). Wind: 30 kW total, with illustrative cut-in/rated/cut-out speeds of 3/12/25 m/s. Battery: 120 kWh capacity, 35 kW charge/discharge limit, 10% minimum charge, 95% efficiency in each direction, 50% charge at midnight.</p><p>The fixed demand profile represents eight homes and a small office datacenter together. Time previews replay from midnight using the current wind and cloud settings, held constant throughout that day. Changing weather recomputes the whole day's history; it is not a weather forecast. Playback loops to the same starting conditions at midnight.</p><p>Renewables serve demand first. Surplus charges the battery, then exports to the grid. Shortfalls draw from storage, then the grid. Battery power is measured at the AC bus; losses affect stored energy. kW is power; kWh is energy. Courier movement is a storytelling animation and does not simulate battery inventory or datacenter workload. The underground vault is a conceptual cutaway, not a construction plan.</p><p>Historical timelines, ECharts, Buzz episode registration, and shared gesture integration are coordination follow-ups. This draft reuses the existing shared world panel and hotspot loader without changing shared files. No camera permission is requested.</p><p>This scene illustrates Goal 7 target 7.2 by showing how solar and wind supply electricity and how storage shifts some of that supply to later hours.</p><p><a href="https://sdgs.un.org/goals/goal7">About UN Goal 7 ↗</a> · <a href="https://model.earth/localsite/timeline/">Explore historical goal timelines ↗</a></p></div></details>
+</main><footer><span>MODELEARTH / CLEAN ENERGY</span><span>Designed for discovery. Built around connection.</span></footer>
+<noscript><p class="noscript">Enable JavaScript to run the scene. The assumptions and explanations below remain available.</p></noscript>
+<style>:root {
+  color-scheme:dark;
+  --bg:#101b20;
+  --panel:#17262c;
+  --ink:#edf4ef;
+  --muted:#a4b8b6;
+  --line:#ffffff16;
+  --lime:#c3e59b;
+  --solar:#efc46f;
+  --wind:#8cd3e7;
+  --battery:#b2da8a;
+  --grid:#c2b4e9;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;
+  font-size:14px
+}
+* {
+  box-sizing:border-box
+}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--ink)
+}
+button,input,a {
+  -webkit-tap-highlight-color:transparent
+}
+button {
+  font:inherit;
+  color:inherit;
+  cursor:pointer
+}
+button,a,input,summary {
+  outline-offset:5px
+}
+:focus-visible {
+  outline:2px solid var(--lime)
+}
+a {
+  color:inherit;
+  text-decoration:none
+}
+button {
+  border:1px solid var(--line);
+  background:transparent;
+  border-radius:8px
+}
+button:hover {
+  background:#ffffff0d;
+  border-color:#ffffff45
+}
+button[aria-pressed=true] {
+  border-color:var(--lime);
+  background:#c3e59b0b
+}
+button:disabled {
+  opacity:.4;
+  cursor:default
+}
+.page-head {
+  height:77px;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 4vw;
+  gap:20px;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:1.8px
+}
+.brand {
+  display:flex;
+  align-items:center;
+  gap:13px
+}
+.brand-mark {
+  font-size:26px;
+  letter-spacing:-4px;
+  font-weight:900;
+  color:var(--lime);
+  margin-right:10px
+}
+.brand-mark span {
+  color:var(--ink)
+}
+.divider {
+  color:#647875;
+  margin:0 6px
+}
+.tag {
+  font-size:18px;
+  color:var(--solar);
+  display:flex;
+  align-items:center;
+  gap:12px
+}
+.tag span {
+  font-size:10px;
+  letter-spacing:2px
+}
+.back {
+  color:var(--muted);
+  letter-spacing:.5px
+}
+main {
+  max-width:1600px;
+  margin:auto;
+  padding:0 4vw
+}
+.intro {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:40px 0 29px
+}
+.eyebrow {
+  font-size:9px;
+  letter-spacing:2px;
+  font-weight:650;
+  color:var(--muted);
+  margin:0 0 13px
+}
+h1 {
+  font-size:clamp(25px,3vw,43px);
+  letter-spacing:-1.6px;
+  margin:0;
+  font-weight:500;
+  line-height:1.2
+}
+h1 em {
+  font-family:Georgia,serif;
+  color:var(--lime);
+  font-weight:400
+}
+.intro p:not(.eyebrow) {
+  color:var(--muted);
+  margin:13px 0 0;
+  font-size:13px
+}
+.draft {
+  font-size:9px;
+  letter-spacing:1.5px;
+  color:var(--muted);
+  white-space:nowrap
+}
+.draft i,.live-dot {
+  display:inline-block;
+  width:6px;
+  height:6px;
+  background:var(--lime);
+  border-radius:50%;
+  margin-left:10px
+}
+.workspace {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 320px;
+  gap:18px;
+  align-items:stretch
+}
+.world {
+  position:relative;
+  min-height:610px;
+  border:1px solid #ffffff20;
+  border-radius:16px;
+  overflow:hidden;
+  background:#799ba1;
+  isolation:isolate
+}
+.world canvas {
+  display:block;
+  width:100%;
+  height:100%;
+  position:absolute;
+  inset:0;
+  touch-action:none;
+  cursor:grab
+}
+.world canvas:active {
+  cursor:grabbing
+}
+.scene-top {
+  position:absolute;
+  top:20px;
+  left:22px;
+  right:18px;
+  display:flex;
+  justify-content:space-between;
+  pointer-events:none;
+  gap:8px
+}
+.location {
+  font-size:10px;
+  letter-spacing:1.8px;
+  text-shadow:0 2px 5px #000;
+  background:#12282785;
+  padding:10px 12px;
+  border-radius:8px;
+  line-height:1.6
+}
+.location small {
+  display:block;
+  color:#e2ede6;
+  letter-spacing:.2px;
+  font-size:10px;
+  margin-top:2px
+}
+.location .live-dot {
+  margin:0 7px 0 0
+}
+.scene-top button {
+  pointer-events:auto;
+  height:38px;
+  width:38px;
+  font-size:23px
+}
+.glass {
+  background:#10272dcc;
+  border-color:#ffffff32;
+  backdrop-filter:blur(10px);
+  padding:10px 13px;
+  font-size:11px
+}
+.scene-caption {
+  position:absolute;
+  bottom:117px;
+  left:26px;
+  right:20px;
+  pointer-events:none;
+  z-index:2;
+  text-shadow:0 2px 12px #000
+}
+.scene-caption>span {
+  font-size:9px;
+  letter-spacing:2px;
+  color:var(--lime)
+}
+.scene-caption h2 {
+  font-family:Georgia,serif;
+  font-size:clamp(22px,2.3vw,32px);
+  font-weight:400;
+  margin:10px 0
+}
+.scene-caption p {
+  font-size:12px;
+  color:#e1e8e2;
+  max-width:470px;
+  line-height:1.6
+}
+.view-tools {
+  position:absolute;
+  bottom:57px;
+  left:24px;
+  right:14px;
+  display:flex;
+  gap:7px;
+  z-index:3;
+  flex-wrap:wrap
+}
+.camera-help {
+  position:absolute;
+  bottom:14px;
+  left:26px;
+  font-size:8px;
+  letter-spacing:1.3px;
+  color:#d0dfd8;
+  z-index:2
+}
+.scene-legend {
+  position:absolute;
+  top:97px;
+  right:20px;
+  display:grid;
+  gap:10px;
+  font-size:9px;
+  padding:10px;
+  background:#152b2d99;
+  border-radius:8px
+}
+.scene-legend span:before,dt i:before {
+  content:'';
+  display:inline-block;
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:var(--c);
+  margin-right:7px
+}
+.solar-dot {
+  --c:var(--solar)
+}
+.wind-dot {
+  --c:var(--wind)
+}
+.battery-dot {
+  --c:var(--battery)
+}
+.grid-dot {
+  --c:var(--grid)
+}
+.mobile-shade {
+  position:absolute;
+  inset:48% 0 0;
+  background:linear-gradient(transparent,#092025e6);
+  pointer-events:none;
+  z-index:1
+}
+.controls {
+  padding:22px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:16px
+}
+.control-head {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:8px
+}
+.control-head .eyebrow {
+  font-size:8px;
+  letter-spacing:1.1px;
+  line-height:1.7
+}
+.model-tag {
+  font-size:7px;
+  letter-spacing:.8px;
+  color:var(--lime);
+  border:1px solid #b2da8a50;
+  border-radius:4px;
+  padding:4px
+}
+.clock-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin:8px 0 14px
+}
+.field-label {
+  font-size:11px;
+  color:var(--muted);
+  display:block
+}
+.clock-row output {
+  display:block;
+  font-size:37px;
+  font-weight:400;
+  letter-spacing:-1.5px;
+  margin-top:3px;
+  font-variant-numeric:tabular-nums
+}
+.round {
+  border-radius:50%;
+  height:39px;
+  width:39px;
+  background:var(--lime);
+  color:#152620;
+  border:0
+}
+input[type=range] {
+  width:100%;
+  height:5px;
+  accent-color:var(--lime);
+  cursor:pointer;
+  margin:8px 0 11px;
+  display:block;
+  touch-action:pan-y
+}
+.range-labels {
+  display:flex;
+  justify-content:space-between;
+  font-size:8px;
+  color:var(--muted)
+}
+.time-presets {
+  display:flex;
+  gap:5px;
+  margin:17px 0 23px
+}
+.time-presets button {
+  font-size:9px;
+  padding:7px 6px;
+  flex:1
+}
+.weather {
+  border-block:1px solid var(--line);
+  padding:18px 0 6px
+}
+.weather label {
+  font-size:11px;
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:11px
+}
+.weather output {
+  color:var(--muted);
+  font-size:10px
+}
+.weather input {
+  margin-bottom:19px
+}
+.energy-heading {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin:17px 0 10px
+}
+.energy-heading h2 {
+  font-size:12px;
+  font-weight:500;
+  margin:0
+}
+.energy-heading span {
+  font-size:7px;
+  letter-spacing:1px;
+  color:var(--muted)
+}
+.metrics {
+  margin:0
+}
+.metrics>div {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:7px 0;
+  font-size:11px
+}
+.metrics dt {
+  color:#c6d7d2
+}
+.metrics dd {
+  margin:0;
+  font-variant-numeric:tabular-nums
+}
+.metrics dd small,.grid-row small {
+  color:var(--muted);
+  font-size:10px
+}
+.battery-card {
+  border:1px solid #b2da8a33;
+  border-radius:9px;
+  padding:12px;
+  margin:12px 0;
+  background:#b2da8a05
+}
+.battery-card>div {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px
+}
+.battery-card span {
+  font-size:8px;
+  letter-spacing:1px;
+  color:var(--battery)
+}
+.battery-card strong {
+  font-size:18px;
+  font-weight:500
+}
+.battery-track {
+  height:5px;
+  border-radius:5px;
+  background:#ffffff16;
+  margin:11px 0;
+  overflow:hidden
+}
+.battery-track span {
+  height:100%;
+  background:var(--battery);
+  display:block;
+  transition:width .15s
+}
+.battery-card small {
+  font-size:9px;
+  color:var(--muted)
+}
+.grid-row {
+  display:flex;
+  justify-content:space-between;
+  font-size:11px;
+  padding:4px 0 10px
+}
+.grid-row strong {
+  font-weight:500;
+  color:var(--grid)
+}
+.explanation {
+  font-size:10px;
+  line-height:1.7;
+  color:var(--muted);
+  border-top:1px solid var(--line);
+  padding-top:12px;
+  min-height:62px
+}
+.reset {
+  width:100%;
+  padding:8px;
+  font-size:10px;
+  color:var(--muted)
+}
+.scenarios {
+  display:grid;
+  grid-template-columns:1fr 1.7fr;
+  gap:30px;
+  padding:31px 0;
+  border-bottom:1px solid var(--line);
+  align-items:center
+}
+h2 {
+  font-size:20px;
+  font-weight:450;
+  letter-spacing:-.4px;
+  margin:0
+}
+.scenario-buttons {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:9px
+}
+.scenario-buttons button {
+  text-align:left;
+  padding:12px 10px;
+  min-height:96px
+}
+.scenario-buttons span {
+  color:var(--solar);
+  font-size:21px;
+  display:block;
+  margin-bottom:7px
+}
+.scenario-buttons b {
+  display:block;
+  font-size:10px;
+  font-weight:500;
+  line-height:1.5
+}
+.scenario-buttons small {
+  display:block;
+  color:var(--muted);
+  font-size:9px;
+  line-height:1.5
+}
+.explore {
+  padding:30px 0
+}
+.section-heading {
+  display:flex;
+  justify-content:space-between;
+  align-items:end;
+  gap:15px;
+  margin-bottom:21px
+}
+.section-heading>span {
+  font-size:8px;
+  letter-spacing:1px;
+  color:var(--muted)
+}
+.places {
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:12px
+}
+.places button {
+  text-align:left;
+  padding:17px 14px;
+  position:relative
+}
+.places button:after {
+  content:'↗';
+  position:absolute;
+  right:12px;
+  top:13px;
+  color:var(--muted)
+}
+.places span {
+  font-size:8px;
+  letter-spacing:1px;
+  color:var(--lime)
+}
+.places b {
+  font-size:12px;
+  display:block;
+  margin-top:15px;
+  font-weight:500
+}
+.places p {
+  font-size:11px;
+  line-height:1.7;
+  color:var(--muted);
+  margin:9px 0 0
+}
+.assumptions {
+  border-block:1px solid var(--line);
+  margin:0 0 30px;
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.8
+}
+.assumptions summary {
+  cursor:pointer;
+  padding:17px 0
+}
+.assumptions>div {
+  max-width:950px;
+  padding-bottom:15px
+}
+.assumptions a {
+  text-decoration:underline;
+  text-underline-offset:3px
+}
+footer {
+  max-width:1600px;
+  margin:auto;
+  padding:0 4vw 25px;
+  display:flex;
+  justify-content:space-between;
+  color:var(--muted);
+  font-size:9px;
+  letter-spacing:1px
+}
+.sr-only,.skip:not(:focus) {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%)
+}
+.skip:focus {
+  position:fixed;
+  z-index:999;
+  background:var(--bg);
+  padding:10px
+}
+#fallback {
+  position:absolute;
+  top:180px;
+  left:20px;
+  right:20px;
+  padding:25px;
+  background:#10272df0;
+  border-radius:10px;
+  line-height:1.7;
+  z-index:5
+}
+#worldIcons {
+  top:88px;
+  left:22px
+}
+#worldPanel {
+  top:140px;
+  max-height:calc(100% - 160px)
+}
+#fullscreen:fullscreen {
+  border-radius:0;
+  width:100vw;
+  height:100vh;
+  min-height:0
+}
+.noscript {
+  padding:20px
+}
+@media(min-width:1600px) {
+  .world {
+    min-height:680px
+  }
+}
+@media(max-width:1000px) {
+  .workspace {
+    grid-template-columns:minmax(0,1fr) 290px
+  }
+  .controls {
+    padding:18px
+  }
+  .scene-legend {
+    display:none
+  }
+  .scenarios {
+    grid-template-columns:1fr
+  }
+  .places {
+    grid-template-columns:repeat(3,1fr)
+  }
+  .draft {
+    display:none
+  }
+  .world {
+    min-height:660px
+  }
+}
+@media(max-width:700px) {
+  .page-head {
+    height:65px;
+    padding:0 5vw
+  }
+  .brand {
+    font-size:9px;
+    gap:7px
+  }
+  .brand .divider,.back {
+    display:none
+  }
+  .tag {
+    font-size:15px
+  }
+  .tag span {
+    font-size:8px;
+    letter-spacing:1px
+  }
+  main {
+    padding:0 5vw
+  }
+  .intro {
+    padding:27px 0
+  }
+  .intro .eyebrow {
+    font-size:7px;
+    letter-spacing:1px
+  }
+  .intro p:not(.eyebrow) {
+    line-height:1.7;
+    font-size:12px
+  }
+  .workspace {
+    grid-template-columns:1fr
+  }
+  .world {
+    min-height:510px
+  }
+  .controls {
+    padding:22px
+  }
+  .control-head .eyebrow {
+    font-size:9px
+  }
+  .clock-row output {
+    font-size:34px
+  }
+  .scenario-buttons {
+    grid-template-columns:repeat(2,1fr)
+  }
+  .places {
+    grid-template-columns:1fr 1fr
+  }
+  .places button:last-child {
+    grid-column:1/-1
+  }
+  .section-heading>span {
+    display:none
+  }
+  footer {
+    padding:0 5vw 22px;
+    font-size:8px;
+    line-height:1.8;
+    gap:20px
+  }
+  .camera-help {
+    font-size:7px;
+    letter-spacing:.5px
+  }
+  .scene-caption {
+    bottom:122px
+  }
+  .view-tools {
+    left:20px;
+    gap:5px
+  }
+  .glass {
+    padding:10px;
+    font-size:10px
+  }
+  #worldPanel {
+    left:12px;
+    width:calc(100% - 24px)
+  }
+  #worldPanel .wp-plan {
+    display:none
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*:before,*:after {
+    scroll-behavior:auto!important;
+    transition:none!important
+  }
+}
+
+#gallery-reading {
+  position: absolute;
+  top: 83px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #16292df2;
+  color: #fff1c2;
+  border: 1px solid #bcb07a;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  z-index: 3;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  #gallery-reading { top: 143px; width: 88%; text-align: center; }
+  .scene-caption { bottom: 145px; }
+}
+</style><script type="module">// Educational microgrid: power at the AC bus (kW), stored battery energy (kWh).
+const DEFAULTS = Object.freeze({ solarKW: 60, windKW: 30, batteryKWh: 120,
+  chargeKW: 35, dischargeKW: 35, efficiency: .95, minimumSOC: .1, initialSOC: .5 });
+const PRESETS = Object.freeze({
+  sunny: { hour: 14, wind: 6, cloud: .05 }, evening: { hour: 19, wind: 4, cloud: .15 },
+  windy: { hour: 23, wind: 10, cloud: .2 }, calm: { hour: 21, wind: 1, cloud: .85 }
+});
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function finite(v, name) { if (!Number.isFinite(v)) throw new TypeError(`${name} must be finite`); return v; }
+function validateConfig(c) {
+  for (const k of ['solarKW','windKW','batteryKWh','chargeKW','dischargeKW']) {
+    finite(c[k], k); if (c[k] < 0 || (k === 'batteryKWh' && c[k] === 0)) throw new RangeError(k);
+  }
+  for (const k of ['efficiency','minimumSOC','initialSOC']) finite(c[k], k);
+  if (c.efficiency <= 0 || c.efficiency > 1 || c.minimumSOC < 0 || c.minimumSOC > 1 || c.initialSOC < c.minimumSOC || c.initialSOC > 1) throw new RangeError('Invalid battery assumptions');
+}
+function production(hour, wind, cloud, c = DEFAULTS) {
+  finite(hour,'hour'); finite(wind,'wind'); finite(cloud,'cloud');
+  const h = ((hour % 24) + 24) % 24;
+  const sun = Math.max(0, Math.sin((h - 6) / 12 * Math.PI));
+  // Illustrative cut-in 3 m/s, rated 12 m/s, cut-out 25 m/s.
+  const w = wind < 3 || wind >= 25 ? 0 : Math.min(1, (wind ** 3 - 27) / (12 ** 3 - 27));
+  const demand = 13 + 12 * Math.exp(-(((h - 8) / 2) ** 2)) + 27 * Math.exp(-(((h - 19) / 2.5) ** 2));
+  return { hour: h, sun, solar: c.solarKW * sun * (1 - .85 * clamp(cloud, 0, 1)), wind: c.windKW * w, demand };
+}
+function dispatch(p, energy, dtHours, c = DEFAULTS) {
+  finite(dtHours,'dtHours'); if (dtHours <= 0) throw new RangeError('dtHours must be positive');
+  energy = clamp(finite(energy,'energy'), c.batteryKWh * c.minimumSOC, c.batteryKWh);
+  const balance = p.solar + p.wind - p.demand;
+  let charge = 0, discharge = 0;
+  if (balance >= 0) charge = Math.min(balance, c.chargeKW, (c.batteryKWh - energy) / (c.efficiency * dtHours));
+  else discharge = Math.min(-balance, c.dischargeKW, (energy - c.minimumSOC * c.batteryKWh) * c.efficiency / dtHours);
+  const grid = p.demand + charge - p.solar - p.wind - discharge; // positive = import
+  const nextEnergy = clamp(energy + (charge * c.efficiency - discharge / c.efficiency) * dtHours, c.minimumSOC * c.batteryKWh, c.batteryKWh);
+  return { ...p, energy, nextEnergy, soc: energy / c.batteryKWh, charge, discharge,
+    grid: Math.abs(grid) < 1e-9 ? 0 : grid, loss: charge * (1 - c.efficiency) + discharge * (1 / c.efficiency - 1) };
+}
+// Replay from midnight for every preview. Scrubbing cannot create or erase charge.
+function simulate(hour, wind, cloud, c = DEFAULTS) {
+  validateConfig(c); finite(hour,'hour');
+  const h = clamp(hour, 0, 24), step = 1 / 120;
+  let energy = c.initialSOC * c.batteryKWh;
+  for (let t = 0; t < h - 1e-10;) {
+    const dt = Math.min(step, h - t);
+    energy = dispatch(production(t + dt / 2, wind, cloud, c), energy, dt, c).nextEnergy;
+    t += dt;
+  }
+  return dispatch(production(h, wind, cloud, c), energy, step, c);
+}
+function explanation(s) {
+  if (s.grid > .05) return 'The neighborhood needs more power than renewables and the battery can provide. The grid supplies the difference.';
+  if (s.discharge > .05) return 'The battery is releasing stored energy to help solar and wind meet neighborhood demand.';
+  if (s.charge > .05) return 'Renewables are meeting demand. Surplus electricity is charging the community battery' + (s.grid < -.05 ? ' and flowing to the grid.' : '.');
+  if (s.grid < -.05) return 'The battery is full or charge-limited. Surplus renewable electricity is exported to the grid.';
+  return 'Local generation is matching neighborhood demand.';
+}
+
+// Small dependency-free WebGL renderer. All geometry is generated locally; no models/CDNs.
+const TAU = Math.PI * 2;
+const C = { grass:'#738b68', edge:'#80755d', soil:'#675f4d', cream:'#d9cfb5', roof:'#4d6463', solar:'#244e64', cell:'#5d94aa', road:'#566369', path:'#b7b49a', metal:'#c6d6cf', battery:'#b0cd83', trunk:'#6b6850', leaves:'#4d806b', window:'#d4e3bc', grid:'#b6a2d4' };
+const rgb = h => h.match(/\w\w/g).map(n => parseInt(n,16)/255);
+const sub = (a,b) => a.map((x,i)=>x-b[i]);
+const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm = a => {const n=Math.hypot(...a)||1;return a.map(x=>x/n);};
+const dot = (a,b) => a.reduce((s,x,i)=>s+x*b[i],0);
+const identity = () => new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+function multiply(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o;}
+function perspective(fov,aspect,near,far){const f=1/Math.tan(fov/2),m=new Float32Array(16);m[0]=f/aspect;m[5]=f;m[10]=(far+near)/(near-far);m[11]=-1;m[14]=2*far*near/(near-far);return m;}
+function lookAt(eye,target){const z=norm(sub(eye,target)),x=norm(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]);}
+function transform(x,y,z,rot=0,axis='y'){const m=identity(),c=Math.cos(rot),s=Math.sin(rot);if(axis==='z'){m[0]=c;m[1]=s;m[4]=-s;m[5]=c;}else{m[0]=c;m[2]=-s;m[8]=s;m[10]=c;}m[12]=x;m[13]=y;m[14]=z;return m;}
+class Geometry {
+ constructor(){this.v=[];}
+ triangle(a,b,c,color,emission=0){const n=norm(cross(sub(b,a),sub(c,a))),co=rgb(color);for(const p of[a,b,c])this.v.push(...p,...n,...co,emission);}
+ quad(a,b,c,d,color,e=0){this.triangle(a,b,c,color,e);this.triangle(a,c,d,color,e);}
+ box(x,y,z,w,h,d,color,e=0){const X=x+w/2,A=x-w/2,Y=y+h/2,B=y-h/2,Z=z+d/2,D=z-d/2;
+ this.quad([A,B,Z],[X,B,Z],[X,Y,Z],[A,Y,Z],color,e);this.quad([X,B,D],[A,B,D],[A,Y,D],[X,Y,D],color,e);
+ this.quad([X,B,Z],[X,B,D],[X,Y,D],[X,Y,Z],color,e);this.quad([A,B,D],[A,B,Z],[A,Y,Z],[A,Y,D],color,e);
+ this.quad([A,Y,Z],[X,Y,Z],[X,Y,D],[A,Y,D],color,e);this.quad([A,B,D],[X,B,D],[X,B,Z],[A,B,Z],color,e);}
+ cylinder(x,y,z,r,h,color,top=r,n=10){for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU,A=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],B=[x+Math.cos(b)*r,y,z+Math.sin(b)*r],T=[x+Math.cos(a)*top,y+h,z+Math.sin(a)*top],U=[x+Math.cos(b)*top,y+h,z+Math.sin(b)*top];this.quad(A,T,U,B,color);this.triangle([x,y+h,z],U,T,color);this.triangle([x,y,z],A,B,color);}}
+ roof(x,y,z,w,d,h,color){const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c=[x+w/2,y,z+d/2],q=[x-w/2,y,z+d/2],r=[x-w/2,y+h,z],s=[x+w/2,y+h,z];this.quad(q,c,s,r,color);this.quad(b,a,r,s,color);this.triangle(a,q,r,color);this.triangle(c,b,s,color);}
+}
+function createWorld(canvas,{onSelect,onManual,reduced=false}){
+ const gl=canvas.getContext('webgl',{antialias:true,alpha:true,preserveDrawingBuffer:false});
+ if(!gl)throw new Error('WebGL is unavailable');
+ const vertex=`attribute vec3 aPosition;attribute vec3 aNormal;attribute vec4 aColor;uniform mat4 uVP;uniform mat4 uModel;varying vec3 vNormal;varying vec4 vColor;varying float vDepth;void main(){vec4 p=uModel*vec4(aPosition,1.);gl_Position=uVP*p;vNormal=mat3(uModel)*aNormal;vColor=aColor;vDepth=gl_Position.w;}`;
+ const fragment=`precision mediump float;varying vec3 vNormal;varying vec4 vColor;varying float vDepth;uniform vec3 uSun;uniform vec3 uSky;uniform float uDay;void main(){float lambert=max(0.,dot(normalize(vNormal),normalize(uSun)));float light=.22+uDay*(.32+.5*lambert);vec3 lit=vColor.rgb*light;lit=mix(lit,vColor.rgb,vColor.a);float fog=smoothstep(90.,200.,vDepth)*.65;gl_FragColor=vec4(mix(lit,uSky,fog),1.);}`;
+ function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+ const program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Unable to initialize 3D program');gl.useProgram(program);
+ const uniforms=Object.fromEntries(['VP','Model','Sun','Sky','Day'].map(n=>[n,gl.getUniformLocation(program,'u'+n)]));
+ const attrs=[['aPosition',3,0],['aNormal',3,12],['aColor',4,24]].map(([n,s,o])=>[gl.getAttribLocation(program,n),s,o]);
+ gl.enable(gl.DEPTH_TEST);
+ function upload(g){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.v),gl.STATIC_DRAW);return{buffer:b,count:g.v.length/10};}
+ function draw(mesh,m=identity()){gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);for(const[a,s,o]of attrs){gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,s,gl.FLOAT,false,40,o);}gl.uniformMatrix4fv(uniforms.Model,false,m);gl.drawArrays(gl.TRIANGLES,0,mesh.count);}
+ const world=new Geometry(),windows=new Geometry();
+ const box=(...v)=>world.box(...v),cyl=(...v)=>world.cylinder(...v);
+ // A floating landscape with an intentionally open front-right underground vault.
+ box(0,-6.4,0,66,1,54,C.soil);box(-11,-2.8,-4.5,44,5.4,43,C.edge);box(22,-2.8,-11,22,5.4,30,C.edge);
+ box(-11,-.1,0,44,.35,52,C.grass);box(22,-.1,-11,22,.35,30,C.grass);
+ box(22,-5.7,15,22,.35,22,'#415c5d');box(32,-3,15,.45,5.3,22,'#7e9080');box(22,-3,4,22,5.3,.45,'#627e76');
+ // Removable front section exposes the cables under the parking deck.
+ const soilCover=new Geometry();
+ soilCover.box(-11,-2.8,21.5,44,5.4,9,C.edge);
+ const coverMesh=upload(soilCover);
+ box(-11,-5.67,21.5,44,.45,9,'#586a76');
+ box(-11,-.35,21.5,44,.45,9,'#859295');
+ for(const x of [-32,-22,-12,-2,8]){
+   box(x,-2.9,17.4,.35,5.1,.4,'#bec9bc');
+   box(x,-.69,21.45,.35,.27,8.2,'#a6b8ad');
+   box(x,-.87,23,.26,.09,1.6,'#fcdfae',.95);
+ }
+ // The two cable trays share a switchboard. The upper feeder connects
+ // the carport inverter; the lower feeder connects the storage bank.
+ const switchX=-7;
+ box(switchX,-3.38,22,2.65,3.98,1.45,'#33474d');
+ for(const x of [switchX-.55,switchX+.55]){
+   box(x,-3.5,22.8,.93,3.22,.14,'#95acaa');
+   box(x,-2.58,22.90,.51,.34,.08,'#224755');
+ }
+ box(-16,-2.24,22,15.8,.22,.23,'#cc9951',.26);
+ box(-24,-1.28,22,.25,2.06,.23,'#cc9951',.26);
+ box(2.9,-3.59,22,17.4,.28,.27,'#8cae6c',.26);
+ box(12.7,-3.59,22,2.3,.28,.27,'#8cae6c',.26);
+ box(13.84,-3.59,18.9,.28,.28,6.3,'#8cae6c',.26);
+ for(const x of [-29,-19,-9,1]){
+   for(const z of [19,24.6])box(x,-5.39,z,2.4,.05,.11,'#e7c17d',.45);
+ }
+ function flowArrow(color){
+   const arrow=new Geometry();
+   arrow.triangle([-.31,-.18,0],[.3,0,0],[-.31,.18,0],color,1);
+   return upload(arrow);
+ }
+ const solarArrow=flowArrow('#ffe394'), storageArrow=flowArrow('#a7f483');
+ // Battery vault: raised service deck, cabinets, bus and safety markings.
+ // Removable packs: terminal posts, polarity marks, lift handles and a lightning badge.
+ function pack(g, x, y, z, scale) {
+   const part=(dx,dy,dz,w,h,d,color,glow=0)=>g.box(x+dx*scale,y+dy*scale,z+dz*scale,w*scale,h*scale,d*scale,color,glow);
+   part(0,.55,0,1.9,1.1,1.04,'#e8cc78',.17);
+   part(0,1.13,0,2.02,.17,1.13,'#28343a');
+   for(const sign of [-1,1]){
+     const xx=sign*.69;
+     g.cylinder(x+xx*scale,y+1.22*scale,z,.16*scale,.23*scale,sign>0?'#ec5546':'#263945');
+     part(xx,.82,.53,.25,.055,.035,'#24323a');
+     if(sign>0)part(xx,.82,.54,.055,.25,.035,'#24323a');
+     part(sign*.33,1.34,0,.1,.28,.16,'#586b70');
+   }
+   part(0,1.49,0,.76,.1,.16,'#45555c');
+   const face=(dx,dy)=>[x+dx*scale,y+dy*scale,z+.54*scale];
+   g.triangle(face(.13,.94),face(-.23,.48),face(.06,.48),'#293a38');
+   g.triangle(face(-.13,.15),face(.24,.62),face(-.05,.62),'#293a38');
+ }
+ for(const x of [14.3,29.5]){
+   box(x,-5.24,15,4.65,.45,5.4,'#263c42');
+   for(const z of [13.4,16.5])pack(world,x,-5,z,1.95);
+ }
+ const gauge=new Geometry();
+ gauge.box(0,0,0,.31,.48,.08,'#a9ef6d',1);
+ const gaugeMesh=upload(gauge);
+
+ box(22,-5.45,21,18,.08,.2,C.solar);box(22,-5.45,9,18,.08,.2,C.solar);
+ for(let x=13;x<31;x+=2){box(x,-5.42,21,1,.08,.35,'#e6c268');}
+ box(11.5,-2.1,7,1.5,4.2,1.5,'#779994');box(11.5,.25,7,2.5,.5,2.5,C.metal);
+ // Streets, pedestrian paths and parking.
+ box(-10,.13,10,43,.12,5,C.road);box(-10,.15,6.8,43,.12,1.1,C.path);box(-10,.15,13.2,43,.12,1.1,C.path);
+ for(let x=-29;x<10;x+=5)box(x,.21,10,2,.04,.12,'#b4b8a1');
+ box(-12,.13,-5.5,43,.1,2,C.path);box(5,.14,-7,2,.12,23,C.path);
+ box(-15,.15,20,28,.14,9,C.road);
+ // Eight homes. Roof panels are laid on the front roof plane.
+ const homes=[[-23,-13],[-12,-13],[-1,-13],[12,-14],[24,-14],[-23,0],[-12,0],[-1,0]];
+ homes.forEach(([x,z],i)=>{
+  box(x,1.8,z,6.5,3.5,6,i%3===0?'#c9b394':i%3===1?'#d2d1b8':'#b6c8bd');
+  world.roof(x,3.65,z,7.3,6.8,1.65,C.roof);box(x,.2,z,7.3,.25,6.6,C.path);
+  box(x,1.1,z+3.04,1.1,2.2,.1,'#5e716b');box(x,2.2,z+3.11,1,.15,.12,C.cream);
+  for(const wx of[-2,2]){windows.box(x+wx,2.1,z+3.08,1.1,1.2,.08,C.window,.8);box(x+wx,2.1,z+3.16,.08,1.3,.1,C.cream);}
+  for(let a=0;a<3;a++)for(let b=0;b<2;b++){
+   const X=x-2.7+a*1.85,Z=z+.45+b*1.15,Y=5.3-(Z-z)*1.65/3.4+.06;
+   const p=(dx,dz)=>[X+dx,Y-dz*1.65/3.4,Z+dz];
+   world.quad(p(0,1),p(1.65,1),p(1.65,0),p(0,0),C.solar);
+   for(let k=1;k<4;k++)world.quad(p(k*.4,.98),p(k*.4+.025,.98),p(k*.4+.025,.02),p(k*.4,.02),C.cell);
+  }
+  box(x,.2,z+4.4,1.3,.1,2,C.path);
+ });
+ // Tensile solar canopies over parked cars: thin ribbons, posts and cross-beams.
+ for(const x of[-24,-15,-6]){
+  // Alternating high corners tension the fabric into a shallow saddle.
+  const surface=(u,v,offset=0)=>[x+u*4.25,4.7+1.05*u*v+.28*(u*u+v*v)+offset,20+v*4.15];
+  for(const u of [-1,1])for(const v of [-1,1]){
+    const [px,py,pz]=surface(u,v);
+    cyl(px,.2,pz,.095,py-.05,C.metal,.07,8);
+  }
+  for(let col=0;col<12;col++)for(let row=0;row<8;row++){
+    const u=col/6-1,v=row/4-1,w=1/6,d=1/4;
+    world.quad(surface(u,v+d),surface(u+w,v+d),surface(u+w,v),surface(u,v),'#a8c7bd');
+    const gap=.008;
+    world.quad(surface(u+gap,v+d-gap,.025),surface(u+w-gap,v+d-gap,.025),
+       surface(u+w-gap,v+gap,.025),surface(u+gap,v+gap,.025),row%2?'#20526a':'#2e6278');
+  }
+  for(let i=0;i<2;i++){const cx=x-2+i*4;box(cx,.75,20,2.8,.9,5,i===0?'#d9c39f':'#8baab0');box(cx,1.4,19.8,2.3,.7,2.7,'#b8d1d0');box(cx,1.6,21.17,2,.5,.04,'#45626a');for(const sx of[-1.4,1.4])for(const sz of[-1.6,1.6])box(cx+sx,.5,20+sz,.25,.7,.8,'#26373b');}
+ }
+ // Office datacenter beside the vault. Couriers arrive at the front docking bay.
+ box(22,3,0,12,6,7,'#acbab0');box(22,6.15,0,12.6,.3,7.6,'#c7d2b8');
+ for(let i=0;i<5;i++){box(17.4+i*2.3,3,3.54,1.7,4.5,.12,'#28464e');for(let j=0;j<3;j++)windows.box(17.4+i*2.3,1.4+j*1.65,3.64,1.3,.7,.06,C.window,.65);}
+ for(let i=0;i<3;i++)box(18+i*3.5,6.7,-.5,2,.9,2,'#748f85');
+ box(22,.12,5.4,11,.1,2,C.path);box(13,.12,1,7,.15,2.2,C.path);
+ // Visible server racks flank the two receiving bays. Leave the center of
+ // each bay open so the arriving pack and the gripper remain in view.
+ for(const bay of [19,25]){
+   box(bay,2.15,3.83,2.8,3.9,.12,'#182d36');
+   for(const side of [-1,1]){
+     box(bay+1.37*side,2.15,3.95,.13,4,.16,'#9eb8b9');
+     for(let shelf=0;shelf<7;shelf++){
+       const y=.65+shelf*.44;
+       box(bay+side*.95,y,3.97,.65,.27,.2,'#48606a');
+       box(bay+side*.95,y,4.09,.13,.06,.035,'#95e7cc',.95);
+     }
+   }
+   box(bay,4.1,3.98,2.8,.12,.18,'#b9d4cf');
+ }
+ // Wind towers and nacelles. Rotors are separate meshes animated on their own axes.
+ const towers=[[-24,-23,12],[-3,-25,15],[22,-25,12]];
+ towers.forEach(([x,z,h])=>{cyl(x,.1,z,.55,h,C.metal,.22,10);box(x,h+.1,z,1.3,1,2.4,'#d4ded0');cyl(x,.05,z,1.8,.2,'#a0ab90');});
+ // Grid gateway and overhead cable supports.
+ for(const x of[-30,-26]){cyl(x,.2,5,.18,8,C.grid,.13,8);box(x,7.7,5,2.6,.18,.3,C.metal);}
+ box(-28,1.2,3.4,3,2.2,2,'#9aabc3');box(-28,2.4,3.4,3.4,.25,2.4,C.metal);
+ box(-28,.25,5,7,.16,.16,C.grid);box(-28,.25,7.5,.16,.16,5,C.grid);
+ // Trees around the perimeter and between homes; no human inhabitants.
+ for(const[x,z]of[[-30,-17],[-30,-6],[-30,17],[6,-19],[7,17],[29,-18],[30,-7],[-18,-6],[-7,-6],[-18,5],[-7,5],[3,21]]){
+  cyl(x,.2,z,.18,2.5,C.trunk,.12,7);cyl(x,1.5,z,1.6,3,C.leaves,.15,7);cyl(x,3,z,1.2,2.5,'#6d9a76',0,7);
+ }
+ // Street lights have emissive pools at night.
+ for(const x of[-28,-17,-6,7]){cyl(x,.2,6,.075,4,'#8d9e91',.07,6);box(x,4.25,6,.8,.2,.5,C.metal);windows.box(x,4.1,6,.6,.08,.4,'#f7d38c',1);}
+ // Low conduits in the visible vault and around its delivery port.
+ box(22,-1.4,6,18,.12,.18,C.solar);box(11.5,-3.3,6,.13,4,.16,C.solar);
+ // Twin delivery lanes terminate at freight lifts beside the office.
+ for (const x of [19, 25]) {
+   for (const side of [-1, 1]) {
+     box(x + side * 1.45, -2.55, 6, .13, 6.1, .18, '#a2bac3');
+     box(x + side * 1.55, -5.45, 13, .09, .06, 13, '#eed263', .4);
+   }
+   box(x, .1, 3.95, 3.3, .24, 1.2, C.metal);
+   box(x, -5.1, 21.2, 2.2, .8, 1.8, '#577279');
+ }
+ const staticMesh=upload(world),windowMesh=upload(windows);
+ const blade=new Geometry();blade.quad([-.13,.4,0],[.35,.4,0],[.55,6.3,0],[.12,7.5,0],'#d6e1d5');blade.quad([.12,7.5,-.08],[.55,6.3,-.08],[.35,.4,-.08],[-.13,.4,-.08],'#afc3b9');const bladeMesh=upload(blade);
+ const hub=new Geometry();hub.cylinder(0,0,0,.5,.35,'#edf2dd',.4,10);const hubMesh=upload(hub);
+ const yellow='#f1b721', rubber='#24313a', steel='#687c86';
+ const chassis=new Geometry();
+ chassis.box(0,1.1,0,1.05,.55,2.05,yellow,.17);
+ chassis.box(0,.88,0,.9,.24,1.86,rubber);
+ chassis.box(0,1.12,1.04,.89,.41,.18,rubber);
+ for(const side of [-1,1]){
+   chassis.box(side*.28,1.18,1.15,.14,.14,.08,'#81d9e0',.75);
+   for(let j=0;j<4;j++)chassis.box(side*.54,1.14,-.82+j*.13,.04,.19,.065,rubber);
+ }
+ chassis.cylinder(0,1.38,.27,.28,.14,rubber);
+ const bodyMesh=upload(chassis);
+ const segment=(w,d,color)=>{
+   const g=new Geometry();g.box(0,.5,0,w,1,d,color,.12);return upload(g);
+ };
+ const upperLeg=segment(.19,.22,yellow), lowerLeg=segment(.11,.13,rubber);
+ const boom=segment(.17,.20,rubber), joint=new Geometry();
+ joint.cylinder(0,-.12,0,.145,.24,steel,.145,10);
+ const jointMesh=upload(joint);
+ const payload=new Geometry();pack(payload,0,0,0,.77);const payloadMesh=upload(payload);
+ const platform=new Geometry();platform.box(0,-.09,0,3,.18,3.8,'#91a9ab');
+ platform.box(0,.01,1.75,2.9,.035,.14,yellow,.4);
+ const liftMesh=upload(platform);
+ // Each link is a unit beam along +Y. Place its ends at the two pivots.
+ function link(parent,mesh,start,end){
+   const delta=sub(end,start), direction=norm(delta);
+   const right=norm(cross(direction,[0,0,1]));
+   const forward=cross(right,direction);
+   const local=new Float32Array([...right,0,...delta,0,...forward,0,...start,1]);
+   draw(mesh,multiply(parent,local));
+ }
+ function courier(x,t){
+   const unit=v=>Math.min(1,Math.max(0,v));
+   const smooth=v=>{v=unit(v);return v*v*(3-2*v);};
+   // Grip at the exchange shelf, walk onto a lift, present the module at the
+   // surface dock, then return empty. The lift and robot share one height.
+   const outbound=smooth((t-3)/6), inbound=smooth((t-19)/6);
+   const lift=smooth((t-9)/3)-smooth((t-16)/3);
+   const z=19.8-13.8*(outbound-inbound);
+   const y=-5.48+5.72*lift;
+   const turn=smooth((t-1.8)/1.2)-smooth((t-25)/1.2);
+   const pose=transform(x,y,z,Math.PI*turn);
+   draw(liftMesh,transform(x,y,6));
+   draw(bodyMesh,pose);
+   const gait=Math.sin((outbound+inbound)*Math.PI*18);
+   for(const side of [-1,1])for(const end of [-1,1]){
+     const phase=side*end*gait;
+     const hip=[side*.52,1.08,end*.72],knee=[side*.62,.54,end*.72+.29+phase*.12];
+     const foot=[side*.65,.10+Math.max(0,phase)*.18,end*.72-.12+phase*.26];
+     link(pose,upperLeg,hip,knee);link(pose,lowerLeg,knee,foot);
+     for(const pt of [hip,knee,foot])draw(jointMesh,multiply(pose,transform(...pt)));
+   }
+   const reach=1-smooth((t-.8)/1)+smooth((t-12)/1)-smooth((t-14)/1)+smooth((t-26.2)/1);
+   const grip=[0,2.15-.36*reach,1.13+.29*reach];
+   const base=[0,1.46,.27],elbow=[0,2.69,.58],wrist=[0,grip[1]+.12,grip[2]];
+   link(pose,boom,base,elbow);link(pose,boom,elbow,wrist);
+   for(const pt of [base,elbow,wrist])draw(jointMesh,multiply(pose,transform(...pt)));
+   for(const side of [-1,1])link(pose,lowerLeg,[side*.21,grip[1]+.12,grip[2]],[side*.19,grip[1]-.15,grip[2]+.03]);
+   if(t>=.8 && t<13)draw(payloadMesh,multiply(pose,transform(0,grip[1]-1.14,grip[2])));
+   else if(t<.8 || t>19)draw(payloadMesh,transform(x,-4.83,21.22));
+   if(t>=13 && t<19)draw(payloadMesh,transform(x,.89,4.58,Math.PI));
+   return [x,y+1.1,z];
+ }
+ let galleryOpen=false;
+ const exchangePosition=[19,-4.38,19.8];
+ let leadCourier=[...exchangePosition],following=false,deliveryStart=0;
+ const orb=new Geometry();orb.cylinder(0,-.12,0,.17,.24,'#eccc74',.12,6);const orbMesh=upload(orb);
+ const paths=[{kind:'solar',a:[-15,4.85,20],b:[0,.4,8],c:[11.5,.5,7]},{kind:'wind',a:[-3,14,-25],b:[-3,.4,8],c:[0,.4,8]},{kind:'battery',a:[22,-4,15],b:[11.5,-4,7],c:[11.5,.5,7]},{kind:'grid',a:[-28,2.7,3.4],b:[-28,.5,8],c:[0,.5,8]},{kind:'homes',a:[0,.5,8],b:[-12,.5,6],c:[-12,1,0]}];
+ const conduit=new Geometry();for(const p of paths)for(const[a,b]of[[p.a,p.b],[p.b,p.c]]){const d=sub(b,a),steps=Math.ceil(Math.hypot(...d));for(let i=0;i<steps;i++){const t=i/steps;conduit.box(a[0]+d[0]*t,a[1]+d[1]*t,a[2]+d[2]*t,.12,.12,.12,'#8c9b7d');}}const conduitMesh=upload(conduit);
+ let camera={target:[0,0,0],yaw:.54,pitch:.65,distance:88},destination=null,vp=identity(),drag=null,motion=0;
+ const resize=()=>{const r=canvas.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,1.6);const w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);};
+ const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
+ canvas.addEventListener('pointerdown',e=>{onManual();destination=null;drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,id:e.pointerId};canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});});
+ canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;camera.yaw-=(e.clientX-drag.x)*.007;camera.pitch=Math.min(1.3,Math.max(.12,camera.pitch+(e.clientY-drag.y)*.006));drag.x=e.clientX;drag.y=e.clientY;});
+ canvas.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const click=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<6;drag=null;if(click)pick(e.clientX,e.clientY);});
+ canvas.addEventListener('pointercancel',()=>{drag=null;});
+ canvas.addEventListener('wheel',e=>{e.preventDefault();onManual();destination=null;camera.distance=Math.min(140,Math.max(15,camera.distance*Math.exp(e.deltaY*.001)));},{passive:false});
+ canvas.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return;e.preventDefault();onManual();destination=null;if(e.key==='ArrowLeft')camera.yaw-=.13;if(e.key==='ArrowRight')camera.yaw+=.13;if(e.key==='ArrowUp')camera.pitch=Math.min(1.3,camera.pitch+.08);if(e.key==='ArrowDown')camera.pitch=Math.max(.12,camera.pitch-.08);if(['+','='].includes(e.key))camera.distance=Math.max(15,camera.distance-4);if(e.key==='-')camera.distance=Math.min(140,camera.distance+4);});
+ function project(p){const v=[...p,1],q=[0,0,0,0];for(let r=0;r<4;r++)for(let k=0;k<4;k++)q[r]+=vp[k*4+r]*v[k];const rect=canvas.getBoundingClientRect();return[q[0]/q[3]*rect.width/2+rect.left+rect.width/2,-q[1]/q[3]*rect.height/2+rect.top+rect.height/2,q[3]];}
+ function pick(x,y){let best=null,dist=65;for(const[k,p]of Object.entries({solar:[-15,4.5,20],wind:[-3,13,-25],battery:[22,-3,15],bots:leadCourier,grid:[-28,3,4]})){const q=project(p),d=Math.hypot(x-q[0],y-q[1]);if(q[2]>0&&d<dist){best=k;dist=d;}}if(best)onSelect(best);}
+ const views={gallery:{target:[-7,-2.2,21],distance:56,yaw:.03,pitch:.13},overview:{target:[0,0,0],distance:88,yaw:.54,pitch:.65},solar:{target:[-15,2,17],distance:34,yaw:.5,pitch:.65},wind:{target:[-3,7,-22],distance:48,yaw:.5,pitch:.35},battery:{target:[22,-3,15],distance:26,yaw:-.18,pitch:.55},bots:{target:[19,-3,14],distance:10,yaw:-.85,pitch:.38},grid:{target:[-27,2,4],distance:31,yaw:.7,pitch:.42}};
+ function visit(key){if(!views[key])return false;galleryOpen=key==='gallery';following=key==='bots';destination={...views[key],target:[...views[key].target]};if(following){deliveryStart=motion;destination.target=[...(reduced?leadCourier:exchangePosition)];}if(reduced){camera=destination;destination=null;}return true;}
+ function render(state,dt){resize();motion+=reduced?0:dt;
+  if(following && destination)destination.target=[...leadCourier];
+  if(destination){const f=1-Math.exp(-dt*3);for(const k of['yaw','pitch','distance'])camera[k]+=(destination[k]-camera[k])*f;camera.target=camera.target.map((v,i)=>v+(destination.target[i]-v)*f);}
+  const day=Math.max(.04,state.sun),sky=[.055+day*.43,.11+day*.53,.16+day*.49];gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const cp=Math.cos(camera.pitch),eye=[camera.target[0]+Math.sin(camera.yaw)*camera.distance*cp,camera.target[1]+Math.sin(camera.pitch)*camera.distance,camera.target[2]+Math.cos(camera.yaw)*camera.distance*cp];
+  vp=multiply(perspective(.65,canvas.width/canvas.height,.2,300),lookAt(eye,camera.target));gl.uniformMatrix4fv(uniforms.VP,false,vp);gl.uniform3fv(uniforms.Sun,[-Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35]);gl.uniform3fv(uniforms.Sky,sky);gl.uniform1f(uniforms.Day,day);
+  draw(staticMesh);
+  if(!galleryOpen)draw(coverMesh);
+  draw(conduitMesh);
+  if(galleryOpen){
+    // Arrows face the visitor through the open side of the gallery. At
+    // reduced motion their orientation still communicates direction.
+    const pulse=(arrow,left,right,height,signedKW)=>{
+      if(Math.abs(signedKW)<.05)return;
+      const direction=Math.sign(signedKW);
+      const count=Math.ceil((right-left)/2.8);
+      for(let i=0;i<count;i++){
+        const t=((i/count+motion*.085*direction)%1+1)%1;
+        draw(arrow, transform(left+(right-left)*t,height,22.25,direction<0?Math.PI:0,'z'));
+      }
+    };
+    pulse(solarArrow,-23.7,-8.6,-2.24,state.solar*.4);
+    pulse(storageArrow,-5.5,13.7,-3.59,state.charge-state.discharge);
+  }
+  gl.uniform1f(uniforms.Day,Math.max(day,.22));draw(windowMesh);gl.uniform1f(uniforms.Day,day);
+  towers.forEach(([x,z,h],i)=>{const angle=motion*(state.wind>0?(.3+state.wind/12):0)+i;for(let j=0;j<3;j++)draw(bladeMesh,transform(x,h+.15,z+1.3,angle+j*TAU/3,'z'));draw(hubMesh,transform(x,h+.15,z+1.3));});
+  const deliveryTime=following&&!reduced?motion-deliveryStart:motion+5;
+  leadCourier=courier(19,deliveryTime%28);
+  courier(25,(motion+19)%28);
+  for(const x of [14.3,29.5])for(let i=0;i<Math.round(state.soc*10);i++){
+    draw(gaugeMesh,transform(x-1.62+i*.36,-4.47,17.58));
+  }
+
+  for(const p of paths){let power=0,reverse=false;if(p.kind==='solar')power=state.solar;if(p.kind==='wind')power=state.wind;if(p.kind==='homes')power=state.demand;if(p.kind==='grid'){power=Math.abs(state.grid);reverse=state.grid<0;}if(p.kind==='battery'){power=Math.max(state.charge,state.discharge);reverse=state.charge>0;}if(power<.15)continue;for(let i=0;i<5;i++){let t=(motion*.2+i/5)%1;if(reverse)t=1-t;const a=t<.5?p.a:p.b,b=t<.5?p.b:p.c,k=(t% .5)*2;draw(orbMesh,transform(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k+.13,a[2]+(b[2]-a[2])*k));}}
+ }
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();document.getElementById('fallback').hidden=false;});
+ return{render,visit,get camera(){return camera;},destroy(){ro.disconnect();}};
+}
+
+const $=s=>document.querySelector(s),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const inputs={hour:$('#time'),wind:$('#wind'),cloud:$('#cloud')};
+let config={...PRESETS.sunny},state=simulate(config.hour,config.wind,config.cloud),playing=false,touring=false,tourIndex=0,tourElapsed=0,world=null,last=0,accumulator=0,currentPlace='overview';
+const stops=['overview','solar','wind','gallery','battery','bots','grid'];
+const deliveryStopSeconds=16;
+const copy={
+ gallery:['BENEATH THE SOLAR CARPORT','Inside the utility gallery','Amber arrows carry carport output to the switchboard. Green arrows point toward the vault while charging and back toward the switchboard during discharge.'],
+ overview:['01 / THE NEIGHBORHOOD','Sunhollow Commons','Explore the solar parking lot, then follow a battery to the datacenter.'],
+ solar:['02 / SOLAR PARKING','A little shade. A lot of possibility.','Solar tarps shelter parked cars. Rooftops and canopies share 60 kW of illustrative capacity.'],
+ wind:['03 / WIND RIDGE','The sun sets. The wind keeps its own time.','Three turbines complement solar. Adjust wind strength to explore their operating range.'],
+ battery:['BATTERY EXCHANGE','The underground battery exchange','Green segments on the terminal-topped packs show the community battery’s charge. Try a different hour and watch the gauge change.'],
+ bots:['DATACENTER DELIVERY','Ride the freight lift with a courier','Watch the arm grip a pack by its handle. The courier rides a lift to the datacenter dock and walks back empty.'],
+ grid:['GRID CONNECTION','Part of something bigger.','The grid supplies remaining shortfalls and receives surplus power. Watch its flow reverse.']};
+const f=v=>v.toFixed(1),kw=v=>`${f(v)} <small>kW</small>`;
+function announce(text){$('#announce').textContent=text;}
+function update(activePreset=null){
+ state=simulate(config.hour,config.wind,config.cloud);
+ // Shift the daylight gradient and glow with the simulation clock and weather.
+ const dawn=Math.max(0,1-Math.min(Math.abs(config.hour-6),Math.abs(config.hour-18))/2);
+ const daylight=state.sun*(1-.5*config.cloud);
+ const atmosphere=(night,day,warm)=>night.map((v,i)=>Math.round(v+(day[i]-v)*daylight+warm[i]*dawn)).join(' ');
+ const skyTop=atmosphere([8,17,36],[65,143,181],[59,23,16]);
+ const horizon=atmosphere([32,56,73],[204,229,220],[119,51,12]);
+ const glow=Math.min(.7,(state.sun+dawn)*.7)*(1-config.cloud);
+ $('#scene').style.background='radial-gradient(ellipse at '+(12+76*Math.max(0,Math.min(1,(config.hour-6)/12)))+'% 22%, rgb(255 222 152 / '+glow+') 0%, transparent 37%), linear-gradient(rgb('+skyTop+'),rgb('+horizon+') 78%)';
+ for(const[k,input]of Object.entries(inputs))input.value=config[k];
+ const totalMinutes=Math.min(1439,Math.floor(config.hour*60));
+ $('#clock').textContent=`${String(Math.floor(totalMinutes/60)).padStart(2,'0')}:${String(totalMinutes%60).padStart(2,'0')}`;
+ inputs.hour.setAttribute('aria-valuetext',$('#clock').textContent);
+ $('#wind-out').textContent=`${f(config.wind)} m/s`;$('#cloud-out').textContent=`${Math.round(config.cloud*100)}%`;
+ inputs.wind.setAttribute('aria-valuetext',`${f(config.wind)} meters per second`);inputs.cloud.setAttribute('aria-valuetext',`${Math.round(config.cloud*100)} percent`);
+ $('#solar').innerHTML=kw(state.solar);$('#wind-power').innerHTML=kw(state.wind);$('#demand').innerHTML=kw(state.demand);
+ $('#soc').textContent=`${Math.round(state.soc*100)}%`;$('#battery-fill').style.width=`${state.soc*100}%`;$('#stored').textContent=`${f(state.energy)} / 120 kWh`;
+ $('#battery-mode').textContent=state.charge>.05?`Charging · ${f(state.charge)} kW`:state.discharge>.05?`Discharging · ${f(state.discharge)} kW`:'Idle';
+ $('#grid-direction').textContent=state.grid>.05?'↓ Importing from grid':state.grid<-.05?'↑ Exporting to grid':'Grid balanced';$('#grid').innerHTML=kw(Math.abs(state.grid));$('#explanation').textContent=explanation(state);
+ showGalleryReading();
+ for(const b of document.querySelectorAll('[data-preset]'))b.setAttribute('aria-pressed',String(b.dataset.preset===activePreset));
+}
+function showGalleryReading(){
+ const line=$('#gallery-reading');
+ line.hidden=currentPlace!=='gallery';
+ if(line.hidden)return;
+ const storage=state.charge>.05 ? 'To storage · '+f(state.charge)+' kW'
+   : state.discharge>.05 ? 'From storage · '+f(state.discharge)+' kW' : 'Storage idle';
+ line.textContent='Carport → switchboard · '+f(state.solar*.4)+' kW   /   '+storage;
+}
+function pause(){playing=false;$('#play').textContent='▶';$('#play').setAttribute('aria-label','Play day cycle');$('#play').setAttribute('aria-pressed','false');}
+function setPlaying(on){playing=!!on;$('#play').textContent=playing?'Ⅱ':'▶';$('#play').setAttribute('aria-label',playing?'Pause day cycle':'Play day cycle');$('#play').setAttribute('aria-pressed',String(playing));}
+function stopTour(){touring=false;$('#tour').textContent='▷ Guided tour';$('#tour').setAttribute('aria-pressed','false');}
+function visit(key,{manual=true}={}){if(!copy[key])throw new RangeError('Unknown place');if(manual)stopTour();currentPlace=key;showGalleryReading();world?.visit(key);const [label,title,description]=copy[key];$('#view-label').textContent=label;$('#view-title').textContent=title;$('#view-copy').textContent=description;$('#underground').setAttribute('aria-pressed',String(key==='gallery'));for(const b of document.querySelectorAll('[data-place]'))b.setAttribute('aria-pressed',String(b.dataset.place===key));announce(title+' '+description);}
+function tour(on=true){if(!on){stopTour();return;}touring=true;tourIndex=stops.indexOf(currentPlace);tourElapsed=0;$('#tour').textContent='Ⅱ Pause tour';$('#tour').setAttribute('aria-pressed','true');visit(stops[tourIndex],{manual:false});}
+function preset(name){if(!PRESETS[name])throw new RangeError('Unknown scenario');pause();config={...PRESETS[name]};update(name);announce(`${name} scenario. ${explanation(state)}`);}
+function setTime(hour){if(!Number.isFinite(hour))throw new TypeError('Time must be finite');pause();config.hour=clamp(hour,0,23.99);update();return state;}
+function setWeather({wind=config.wind,cloud=config.cloud}={}){if(!Number.isFinite(wind)||!Number.isFinite(cloud))throw new TypeError('Weather values must be finite');config.wind=clamp(wind,0,30);config.cloud=clamp(cloud,0,1);update();return state;}
+for(const[k,input]of Object.entries(inputs)){input.addEventListener('input',()=>{pause();config[k]=Number(input.value);update();});input.addEventListener('change',()=>announce(`${$('#clock').textContent}. ${explanation(state)}`));}
+$('#play').addEventListener('click',()=>setPlaying(!playing));
+for(const b of document.querySelectorAll('[data-hour]'))b.addEventListener('click',()=>{setTime(Number(b.dataset.hour));announce(`Time set to ${$('#clock').textContent}`);});
+for(const b of document.querySelectorAll('[data-preset]'))b.addEventListener('click',()=>preset(b.dataset.preset));
+for(const b of document.querySelectorAll('[data-place]'))b.addEventListener('click',()=>visit(b.dataset.place));
+$('#delivery').addEventListener('click',()=>visit('bots'));
+$('#overview').addEventListener('click',()=>visit('overview'));$('#underground').addEventListener('click',()=>visit(currentPlace==='gallery'?'overview':'gallery'));$('#tour').addEventListener('click',()=>tour(!touring));
+$('#reset').addEventListener('click',()=>{preset('sunny');visit('overview');});
+$('#full').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if($('#fullscreen').requestFullscreen)await $('#fullscreen').requestFullscreen();else announce('Fullscreen is not available in this browser.');}catch{announce('Fullscreen could not be opened.');}});
+addEventListener('fullscreenchange',()=>$('#full').setAttribute('aria-label',document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'));
+document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){pause();stopTour();}});
+try{world=createWorld($('#scene'),{onSelect:visit,onManual:stopTour,reduced});}catch(e){$('#fallback').hidden=false;$('#fallback').textContent+=' '+e.message;for(const b of[$('#tour'),$('#underground'),$('#delivery'),...document.querySelectorAll('[data-place]')])b.disabled=true;}
+update('sunny');
+function frame(now){const dt=last?Math.min(.08,(now-last)/1000):0;last=now;if(!document.hidden){if(playing){accumulator+=dt;if(accumulator>=.1){config.hour=(config.hour+accumulator*.4)%24;accumulator=0;update();}}if(touring){tourElapsed+=dt;if(tourElapsed>=(stops[tourIndex]==='bots'?deliveryStopSeconds:8)){tourElapsed=0;tourIndex=(tourIndex+1)%stops.length;visit(stops[tourIndex],{manual:false});}}world?.render(state,dt);}requestAnimationFrame(frame);}requestAnimationFrame(frame);
+// Common API for ordinary controls, a future gesture adapter, and page tools.
+const api={setTime,setWeather,preset,visit,tour,pause,get state(){return{...state,settings:{...config},playing,touring,place:currentPlace};}};
+window.EnergyWorld=api;
+</script>
+</body></html>

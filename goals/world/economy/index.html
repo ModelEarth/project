@@ -3,23 +3,45 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="content-type" content="text/html; charset=UTF-8">
-<title>Data Commons</title>
+<title>Data Commons - Economy</title>
 <link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
-<script type="text/javascript" src="https://model.earth/localsite/js/localsite.js?showheader=true&defaultlook=dark"></script>
+<link type="text/css" rel="stylesheet" href="/localsite/css/base.css" id="/localsite/css/base.css" />
+<link type="text/css" rel="stylesheet" href="/engine/css/talk-circle.css" />
+<script type="text/javascript" src="/engine/js/talk-circle.js"></script>
+<!-- defaultlook=dark: dark mode unless the visitor has picked Light (localsite.js setSitelook) -->
+<script type="text/javascript" src="/localsite/js/localsite.js?showheader=true&defaultlook=dark"></script>
 
 <script>
-loadMarkdown("index.md", "readmeDiv", "_parent");
+//loadMarkdown("index.md", "readmeDiv", "_parent"); // economy.js shows its episode above instead
 </script>
 
 <style>
+#fullscreen { background: #000; }
+#fullscreen > iframe.goals-scene { display: block; width: 100%; height: 100%; border: 0; }
+/* #fullscreen is fixed behind the header (.fullscreen-fixed), and the scene starts below it, so its own controls at the top
+   stay in view. */
+#fullscreen.fullscreen-fixed > iframe.goals-scene { position: absolute; left: 0; top: var(--headerbar-offset, 0px); height: calc(100% - var(--headerbar-offset, 0px)); }
 </style>
 </head>
 
 <body>
 
-<div class="content contentpadding">
+<!-- Studio Square, the economy episode of the Goals plugin (Project Goals' 3D worlds), in #fullscreen: economy.js, made from
+     scene.html (built from ../../../builder/atlanta-city-holiday-celebrations-scene). It's written by build-goals.mjs in ../worlds-plugin (npm run build:goals): change
+     the scene or its patches, not economy.js. scene.html is the scene on its own, with its start menu. Its Episodes tab,
+     [ and ] keys and goals' squares go to the other episodes' pages, and the tour of them all to the world page (../). -->
+<!-- #fullscreen.fullscreen-fixed (localsite/css/base.css): fixed behind the header and page, as on project/care. -->
+<div id="fullscreen" class="fullscreen-fixed"></div>
+<script src="economy.js"></script>
+<!-- The first screen, over #fullscreen: the talk circle (engine/js/talk-circle.js), centered, with the questions in
+     ../talk-circle.yaml, as on project/care. Its empty space passes clicks and drags through to the scene. -->
+<div class="over-fullscreen">
+  <div data-talk-circle="../talk-circle.yaml"></div>
+</div>
+<!-- After the first screen, scrolling up over #fullscreen. -->
+<div class="after-fullscreen content contentpadding">
   <div id="readmeDiv"></div>
 </div>
 

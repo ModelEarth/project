@@ -14,7 +14,10 @@
 <!--
 <script type="text/javascript" src="/localsite/js/jquery.min.js" id="/localsite/js/jquery.min.js"></script>
 -->
-<script type="text/javascript" src="https://model.earth/localsite/js/localsite.js?showheader=true&defaultlook=dark"></script>
+<link type="text/css" rel="stylesheet" href="/localsite/css/base.css" id="/localsite/css/base.css" />
+<link type="text/css" rel="stylesheet" href="/engine/css/talk-circle.css" />
+<script type="text/javascript" src="/engine/js/talk-circle.js"></script>
+<script type="text/javascript" src="/localsite/js/localsite.js?showheader=true&defaultlook=dark"></script>
 
 <script>
 loadMarkdown("index.md", "readmeDiv", "_parent");
@@ -24,61 +27,70 @@ loadMarkdown("index.md", "readmeDiv", "_parent");
 <body>
   
 
-<div class="content contentpadding">
-
-<a href="/profile">Profile Data</a> - <a href="/io/template">IO Template</a> - <a href="https:/dreamstudio.com/food">Healthy Eats</a>
-<br><br>
-
-Use our new <a href="/profile/item/">Profile Object label</a> which includes a flexible Layout config using json.<br><br>
-
-<div style="clear:both"></div>
-
-<div style="float:left; padding-right:30px">
-<div id="test2"></div>
+<!-- #fullscreen.fullscreen-fixed (localsite/css/base.css): fixed behind the header and page, as on project/care. Since it's
+     here, localsite.js adds the voice widget, whose canvas and floating words fill it. -->
+<div id="fullscreen" class="fullscreen-fixed"></div>
+<!-- The first screen, over #fullscreen: the talk circle (engine/js/talk-circle.js), centered, with the questions in
+     ../talk-circle.yaml, as on project/care. -->
+<div class="over-fullscreen">
+  <div data-talk-circle="../talk-circle.yaml"></div>
 </div>
+<!-- After the first screen: the page, scrolling up over #fullscreen. -->
+<div class="after-fullscreen content contentpadding">
+  <div class="card">
+  <a href="/profile">Profile Data</a> - <a href="/io/template">IO Template</a> - <a href="https:/dreamstudio.com/food">Healthy Eats</a>
+  <br><br>
 
-<div style="overflow: auto;">
-    <h3>Example #2</h3>
-    <p>Giving specific nutrition label values and hiding some of the parts of the nutrition label</p>
-<pre id="pre2">
-$('#test2').nutritionLabel({
-    showServingUnitQuantity : false,
-    itemName : 'Bleu Cheese Dressing',
-    ingredientList : 'Bleu Cheese Dressing',
+  Use our new <a href="/profile/item/">Profile Object label</a> which includes a flexible Layout config using json.<br><br>
 
-    decimalPlacesForQuantityTextbox : 2,
-    valueServingUnitQuantity : 1,
+  <div style="clear:both"></div>
 
-    allowFDARounding : true,
-    decimalPlacesForNutrition : 2,
+  <div style="float:left; padding-right:30px">
+  <div id="test2"></div>
+  </div>
 
-    showPolyFat : false,
-    showMonoFat : false,
+  <div style="overflow: auto;">
+      <h3>Example #2</h3>
+      <p>Giving specific nutrition label values and hiding some of the parts of the nutrition label</p>
+  <pre id="pre2">
+  $('#test2').nutritionLabel({
+      showServingUnitQuantity : false,
+      itemName : 'Bleu Cheese Dressing',
+      ingredientList : 'Bleu Cheese Dressing',
 
-    valueCalories : 450,
-    valueFatCalories : 430,
-    valueTotalFat : 48,
-    valueSatFat : 6,
-    valueTransFat : 0,
-    valueCholesterol : 30,
-    valueSodium : 780,
-    valueTotalCarb : 3,
-    valueFibers : 0,
-    valueSugars : 3,
-    valueProteins : 3,
-    valueVitaminD : 12.22,
-    valuePotassium_2018 : 4.22,
-    valueCalcium : 7.22,
-    valueIron : 11.22,
-    valueAddedSugars : 17,
-    valueCaffeine : 15.63,
-    showLegacyVersion : false
-});
-</pre>
-</div>
+      decimalPlacesForQuantityTextbox : 2,
+      valueServingUnitQuantity : 1,
 
-<div style="clear:both"></div>
+      allowFDARounding : true,
+      decimalPlacesForNutrition : 2,
 
+      showPolyFat : false,
+      showMonoFat : false,
+
+      valueCalories : 450,
+      valueFatCalories : 430,
+      valueTotalFat : 48,
+      valueSatFat : 6,
+      valueTransFat : 0,
+      valueCholesterol : 30,
+      valueSodium : 780,
+      valueTotalCarb : 3,
+      valueFibers : 0,
+      valueSugars : 3,
+      valueProteins : 3,
+      valueVitaminD : 12.22,
+      valuePotassium_2018 : 4.22,
+      valueCalcium : 7.22,
+      valueIron : 11.22,
+      valueAddedSugars : 17,
+      valueCaffeine : 15.63,
+      showLegacyVersion : false
+  });
+  </pre>
+  </div>
+
+  <div style="clear:both"></div>
+  </div>
 </div>
 
 

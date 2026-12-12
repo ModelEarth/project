@@ -1,27 +1,68 @@
-<!DOCTYPE html>
-<html lang="en-us">
+<!doctype html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta http-equiv="content-type" content="text/html; charset=UTF-8">
-<title>Data Commons</title>
-<link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
-<script type="text/javascript" src="https://model.earth/localsite/js/localsite.js?showheader=true&defaultlook=dark"></script>
-
-<script>
-loadMarkdown("index.md", "readmeDiv", "_parent");
-</script>
-
-<style>
-</style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore a Tech Square microgrid in Midtown Atlanta with solar parking tarps, wheeled battery couriers and the Fifth Street Bridge.">
+<meta name="theme-color" content="#101f24">
+<meta name="agent-guidance" content="Educational Clean Energy world. Use window.EnergyWorld.setTime, setWeather, preset, visit, tour, pause and state. All actions are available as ordinary page controls. Energy units: kW power and kWh storage; illustrative data, not measured.">
+<title>Clean Energy · ModelEarth</title>
+<link rel="icon" href="../img/icons/energy.svg" type="image/svg+xml">
+<link type="text/css" rel="stylesheet" href="/localsite/css/base.css" id="/localsite/css/base.css" />
+<link type="text/css" rel="stylesheet" href="/engine/css/talk-circle.css" />
+<script type="text/javascript" src="/engine/js/talk-circle.js"></script>
+<!-- localsite without its header and footer, since this page has its own: it adds the voice widget to #fullscreen. -->
+<script type="text/javascript" src="/localsite/js/localsite.js?showheader=false&showfooter=false&defaultlook=dark"></script>
+<link rel="stylesheet" href="../panels.css"><link rel="stylesheet" href="../../css/world-goals.css"><link rel="stylesheet" href="energy.css">
 </head>
-
 <body>
-
-<div class="content contentpadding">
-  <div id="readmeDiv"></div>
+<a class="skip" href="#controls">Skip to energy controls</a>
+<header class="page-head"><a class="brand" href="../../#tab=goals"><span class="brand-mark">m<span>e</span></span> MODELEARTH <span class="divider">/</span> GOAL WORLDS</a><span class="tag">07 <span>CLEAN ENERGY</span></span><a class="back" href="../">Explore goals ↗</a></header>
+<!-- #fullscreen.fullscreen-fixed (localsite/css/base.css): the scene, fixed behind the page below its head, as on
+     project/care. -->
+<section class="world fullscreen-fixed" id="fullscreen" aria-label="Interactive renewable neighborhood">
+<canvas id="scene" tabindex="0" aria-label="3D neighborhood. Drag or use arrow keys to orbit. Scroll or use plus and minus to zoom. Use the places below to explore objects." aria-describedby="camera-help"></canvas>
+<div class="scene-top"><div class="location"><span class="live-dot"></span> TECH SQUARE <small>5th Street · Illustrative microgrid</small></div><span class="scene-buttons"><button id="params" class="glass" type="button" aria-pressed="false" aria-controls="controls" aria-label="Show the energy controls on the right" title="Energy controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15" cy="6" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="18" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button><button id="full" class="glass" type="button" aria-label="Show the scene full screen" title="Full screen"><svg class="to-screen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="to-browser" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 9h18" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="6.8" r=".9" fill="currentColor"/><circle cx="8.8" cy="6.8" r=".9" fill="currentColor"/></svg><svg class="to-context" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div>
+<div id="fallback" hidden role="status">The 3D view needs WebGPU. You can still explore every scenario and energy metric using the controls.</div>
+<div class="scene-caption"><span id="view-label">MIDTOWN ATLANTA</span><h2 id="view-title">Tech Square on 5th Street</h2><p id="view-copy">Looking east from Georgia Tech, follow Fifth Street over the Connector into Midtown.</p></div>
+<div id="gallery-reading" hidden></div>
+<div class="view-tools"><button class="glass" id="flight" aria-pressed="false" disabled>First person</button><button class="glass" id="overview">↺ Overview</button><button class="glass" id="underground" aria-pressed="false">↓ Utility cutaway</button><button class="glass" id="delivery">Follow a battery</button><button class="glass" id="tour" aria-pressed="false">▷ Guided tour</button></div>
+<p id="flight-help" class="flight-help" hidden>WASD move · Q down / E up · Shift fast · 1–6 viewpoints · H stats · Esc exit<br>Touch: drag to look · two fingers to move</p>
+<output id="flight-stats" class="flight-stats" hidden></output>
+<p id="camera-help" class="camera-help">DRAG TO ORBIT · SCROLL TO ZOOM · SELECT A PLACE BELOW</p>
+<div class="scene-legend"><span class="solar-dot">Solar</span><span class="wind-dot">Wind</span><span class="battery-dot">Storage</span><span class="grid-dot">Grid</span></div>
+<div class="mobile-shade"></div>
+</section>
+<!-- The first screen, over #fullscreen: the talk circle (engine/js/talk-circle.js), centered, with the questions in
+     ../talk-circle.yaml, as on project/care, the energy controls on the right (energy.js showControls) and the scenarios
+     at the bottom. Its empty space passes clicks and drags through to the scene. -->
+<div class="over-fullscreen">
+  <div data-talk-circle="../talk-circle.yaml"></div>
+  <!-- The four scenarios at the bottom of the first screen, below the scene, as on the original page. -->
+  <section class="scenarios" aria-labelledby="scenario-title"><div><h2 id="scenario-title">Change the time and weather</h2></div><div class="scenario-buttons"><button data-preset="sunny" aria-pressed="true"><span>☀</span><b>Sunny afternoon</b><small>Export the surplus</small></button><button data-preset="evening" aria-pressed="false"><span>◒</span><b>Evening demand</b><small>Put storage to work</small></button><button data-preset="windy" aria-pressed="false"><span>≋</span><b>Windy night</b><small>Power after sunset</small></button><button data-preset="calm" aria-pressed="false"><span>☁</span><b>Low renewables</b><small>See the grid step in</small></button></div></section>
+</div>
+<!-- After the first screen: the page, scrolling up over #fullscreen. -->
+<main class="after-fullscreen">
+<div class="workspace">
+<div class="intro"><div><p class="eyebrow">TECH SQUARE · MIDTOWN ATLANTA</p><h1>Where does the <em>solar power go?</em></h1><p>Follow a battery from the Centergy Parking Deck, then explore 5th Street from Midtown to the Georgia Tech campus.</p></div><span class="draft">INTERACTIVE STUDY <i></i></span></div>
+<aside class="controls" id="controls" aria-label="Energy simulation controls" data-words-avoid>
+<div class="control-head"><p class="eyebrow">TECH SQUARE MICROGRID</p><span class="model-tag">SIMULATED</span></div>
+<div class="clock-row"><div><span class="field-label">Time of day</span><output id="clock" for="time">14:00</output></div><button id="play" class="round" aria-label="Play day cycle" aria-pressed="false">▶</button></div>
+<label class="sr-only" for="time">Time of day in hours</label><input id="time" type="range" min="0" max="23.99" step="0.05" value="14"><div class="range-labels"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+<div class="time-presets" aria-label="Time presets"><button data-hour="6">Sunrise</button><button data-hour="10">10:00</button><button data-hour="12">Noon</button><button data-hour="18">Sunset</button><button data-hour="0">Midnight</button></div>
+<div class="weather"><label for="wind">Wind strength <output id="wind-out" for="wind">6 m/s</output></label><input id="wind" type="range" min="0" max="30" step="0.5" value="6"><label for="cloud">Cloud cover <output id="cloud-out" for="cloud">5%</output></label><input id="cloud" type="range" min="0" max="1" step="0.05" value="0.05"></div>
+<div class="energy-heading"><h2>Energy balance</h2><span>LIVE PREVIEW</span></div>
+<dl class="metrics"><div><dt><i class="solar-dot"></i>Solar</dt><dd id="solar">—</dd></div><div><dt><i class="wind-dot"></i>Wind</dt><dd id="wind-power">—</dd></div><div><dt>District demand</dt><dd id="demand">—</dd></div></dl>
+<div class="battery-card"><div><span>COMMUNITY BATTERY</span><strong id="soc">—</strong></div><div class="battery-track"><span id="battery-fill"></span></div><div><small id="stored">—</small><small id="battery-mode">—</small></div></div>
+<div class="grid-row"><span id="grid-direction">Grid exchange</span><strong id="grid">—</strong></div>
+<p id="explanation" class="explanation"></p><p id="announce" class="sr-only" role="status" aria-live="polite"></p>
+<button id="reset" class="reset">↺ Reset scene</button>
+</aside>
 </div>
 
-</body>
-</html>
+<section class="explore" aria-labelledby="explore-title"><div class="section-heading"><div><p class="eyebrow">LOOK A LITTLE CLOSER</p><h2 id="explore-title">Above ground. Beneath the surface.</h2></div><span>SELECT A STOP TO EXPLORE</span></div><div id="places" class="places"><button data-place="solar"><span>01 / GENERATE</span><b>Parking that powers</b><p>Solar tarps turn parking shade into a neighborhood power source.</p></button><button data-place="wind"><span>02 / COMPLEMENT</span><b>Catch the changing wind</b><p>Turbines contribute whenever conditions are right—even at night.</p></button><button data-place="battery"><span>03 / STORE</span><b>Inspect the battery packs</b><p>Look for the terminals, polarity marks and green charge gauge.</p></button><button data-place="bots"><span>04 / DELIVER</span><b>Meet the energy couriers</b><p>Watch a wheeled bot take a large battery from a vehicle under the solar tarps and deliver it to an office bay.</p></button><button data-place="grid"><span>05 / CONNECT</span><b>A resilient connection</b><p>The grid receives surplus power and supplies remaining shortfalls.</p></button><button data-place="corner"><b>Fifth &amp; Spring</b><p>Look east past the bookstore toward the Biltmore.</p></button><button data-place="bridge"><b>Fifth Street Bridge</b><p>See the green bridge and Connector traffic.</p></button><button data-place="campus"><b>Georgia Tech campus</b><p>Explore the campus quads west of the highway.</p></button><button data-place="walkway"><b>Sixth Street walkway</b><p>See the Level 5 crossing between the garage, office and apartment side.</p></button><button data-place="stairs"><b>Deck access stairs</b><p>See the switchback down to the garage access road.</p></button></div></section>
+<details class="assumptions reference"><summary>Compare with the real Tech Square</summary><figure><img id="aerial-reference" src="tech-square-aerial.jpg" width="1792" height="1148" alt="North-up aerial of Georgia Tech to the west, Fifth Street crossing the Connector at center, and the Centergy garage in the block northeast of the bridge."><figcaption>North is up. Fifth Street crosses the center of this photograph. The open-roof garage is just east of the freeway and north of the bridge. The solar tarps and couriers are proposed additions. <a href="https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer">USDA NAIP via USGS</a> · <a href="https://www.techsquareatl.com/tech-square-news/2026/12/9/innovation-in-images-our-favorite-photos-from-2026">Fifth &amp; Spring photographs</a> · <a href="https://westendhub.gatech.edu/archives/edev/5th_street_win08.pdf">Bridge engineer’s photographs</a></figcaption></figure></details>
+<details class="assumptions"><summary>How this simulation works · assumptions, units & limitations</summary><div><p>This is an educational model, not live neighborhood data or an engineering design. Solar: 60 kW total (36 kW rooftops, 24 kW parking canopies). Wind: 30 kW total, with illustrative cut-in/rated/cut-out speeds of 3/12/25 m/s. Battery: 120 kWh capacity, 35 kW charge/discharge limit, 10% minimum charge, 95% efficiency in each direction, 50% charge at midnight.</p><p>Demand is an illustrative district load. Solar tarps, battery storage, courier operations and the wind installation are scenario features. Time previews replay from midnight using the current wind and cloud settings, held constant throughout that day. Changing weather recomputes the whole day's history; it is not a weather forecast. Playback loops to the same starting conditions at midnight.</p><p>Renewables serve demand first. Surplus charges the battery, then exports to the grid. Shortfalls draw from storage, then the grid. Battery power is measured at the AC bus; losses affect stored energy. kW is power; kWh is energy. Courier movement is a storytelling animation and does not simulate battery inventory or datacenter workload. The service bay is an illustrative cutaway rather than an existing installation.</p><p>Geography is based on map data and photographic references. Building footprints, stairs and walkway elevations are simplified. <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>.</p><p>This scene illustrates Goal 7 target 7.2 by showing how solar and wind supply electricity and how storage shifts some of that supply to later hours.</p><p><a href="https://sdgs.un.org/goals/goal7">About UN Goal 7 ↗</a> · <a href="https://model.earth/localsite/timeline/">Explore historical goal timelines ↗</a></p></div></details>
+</main><footer><span>MODELEARTH / CLEAN ENERGY</span><span>Designed for discovery. Built around connection.</span></footer>
+<noscript><p class="noscript">Enable JavaScript to run the scene. The assumptions and explanations below remain available.</p></noscript>
+<script type="module" src="energy.js"></script>
+</body></html>

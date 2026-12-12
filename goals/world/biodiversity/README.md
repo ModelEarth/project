@@ -1,8 +1,8 @@
 # Heritage Grove
 
-A four-season robotic estate, drawn in real time in the browser with WebGPU. Everything is made by code when the page loads: there are no texture, model or audio files, and no engine. The whole thing is one file, [index.html](index.html).
+A four-season robotic estate, drawn in real time in the browser with WebGPU. Everything is made by code when the page loads: there are no texture, model or audio files, and no engine. The whole thing is one file, [scene.html](scene.html). This folder's [index.html](index.html) shows it with the controls the other Project Goals scenes have (the fly-through, hotspots, things to add, and the Episodes tab), from biodiversity.js, which build-goals.mjs in worlds-plugin writes from scene.html.
 
-Open `index.html` in Chrome (or another browser with WebGPU) and press **Start**.
+Open `scene.html` in Chrome (or another browser with WebGPU) and press **Start**.
 
 ## Controls
 
@@ -31,7 +31,7 @@ The page is built from the files in `src/`:
 node tools/build.mjs
 ```
 
-This joins the shaders (`src/*.wgsl`) and scripts (`src/*.js`) into `src/page.html`, minifies the result and writes `index.html`. It prints the size before and after minifying and after gzip, and saves the numbers in `report/size.json`. Add `--dev` to also write an unminified `dev.html`.
+This joins the shaders (`src/*.wgsl`) and scripts (`src/*.js`) into `src/page.html`, minifies the result and writes `scene.html`. It prints the size before and after minifying and after gzip, and saves the numbers in `report/size.json`. Add `--dev` to also write an unminified `dev.html`.
 
 The build uses `esbuild`, and the checks below use `playwright-core` with the installed Google Chrome; both are found in the CloudRoot `chat` submodule's `node_modules`.
 
@@ -50,7 +50,7 @@ The results of the last run are in [report/](report/), with the six viewpoint pi
 
 ## Credit and license
 
-Heritage Grove follows the approach of [Abyssal Garden](https://github.com/Noniv/abyssal-garden) by Maksymilian Dendura (Noniv): a single self-contained WebGPU page with every asset made procedurally. It is released under the same MIT License, which is kept in full at the top of `index.html`.
+Heritage Grove follows the approach of [Abyssal Garden](https://github.com/Noniv/abyssal-garden) by Maksymilian Dendura (Noniv): a single self-contained WebGPU page with every asset made procedurally. It is released under the same MIT License, which is kept in full at the top of `scene.html`.
 
 MIT License
 

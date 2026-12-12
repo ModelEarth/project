@@ -56,6 +56,13 @@
   transition: filter 0.15s ease, box-shadow 0.15s ease;
 }
 .goals-world a.goals-world-go:hover { filter: brightness(1.15); }
+/* A brief flash each time a goal is checked (world-goals.js): it lights up, glowing in its own color, and settles back. */
+.goals-world a.goals-world-go.goals-world-go-flash { animation: goals-world-go-flash 0.7s ease-out; }
+@keyframes goals-world-go-flash {
+  0%, 100% { filter: none; box-shadow: none; }
+  25% { filter: brightness(1.7); box-shadow: 0 0 0 3px color-mix(in srgb, var(--goal-color) 45%, #fff), 0 0 18px color-mix(in srgb, var(--goal-color) 70%, #fff); }
+}
+@media (prefers-reduced-motion: reduce) { .goals-world a.goals-world-go.goals-world-go-flash { animation-duration: 0.4s; } }
 .goals-world a.goals-world-go:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .goals-world[data-style="bladerunner"] a.goals-world-go {
   --go-ink: color-mix(in srgb, #2f6fd6 50%, #fff); --go-edge: color-mix(in srgb, #2f6fd6 80%, #fff);
@@ -121,6 +128,11 @@
   background: var(--goal-color);
 }
 .goals-world-art svg { width: 72%; height: auto; color: inherit; } /* Over the icons' own white (color="#fff") */
+/* Goals without a 3D scene (no data-scene, world-goals.js) are muted while all the goals show (grid or row), in every
+   style, and take their color back under the pointer. The checked goals alone keep their colors. */
+.goals-world:not(.goals-world-picked) .goals-world-tile:not([data-scene]) .goals-world-art { filter: grayscale(1) brightness(0.7) opacity(0.35); transition: translate 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease; }
+.goals-world:not(.goals-world-picked) .goals-world-tile:not([data-scene]) :is(.goals-world-name, .goals-world-check) { opacity: 0.4; }
+.goals-world:not(.goals-world-picked) .goals-world-tile:not([data-scene]) .goals-world-link:is(:hover, :focus-visible) .goals-world-art { filter: none; }
 /* The styles (the style menu's data-style). Primaries: the goal's color, with a white icon (above).
    Blade Runner (the default): a dark square with scan lines and a low haze in the goal's color, edged and lit in neon,
    its icon glowing a lighter tint of the color. */

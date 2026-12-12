@@ -1,9 +1,9 @@
 /* The groundwater world (world.js) in #fullscreen. All of it is scoped to #gw-world, so localsite's header, footer and
    talk circle aren't restyled. State classes on #gw-world: .l loading, .g running, .p mouse look, .e couldn't start. */
-#fullscreen { position: relative; overflow: hidden; background: #10181d; }
-/* On touch screens the world takes swipes, so a strip below it stays in view to scroll the page by. */
+#fullscreen { overflow: hidden; background: #10181d; }
+/* On touch screens the world takes swipes, so the top of the page after the first screen stays in view to scroll by. */
 @media (pointer: coarse) {
-  html #fullscreen { height: calc(var(--fullscreen-height) - var(--earth-sliders-height, 0px) - var(--earth-browser-bars, 0px) - 64px); }
+  .over-fullscreen { min-height: calc(100vh - var(--top-nav-offset, 0px) - 64px); }
 }
 /* z-index 0: its own stacking context, under the voice widget's words (1) and the talk circle (101) */
 #gw-world {
@@ -40,6 +40,9 @@
   position: absolute; left: 76px; top: 68px; box-sizing: border-box; width: 204px; max-height: calc(100% - 68px - 72px); overflow-y: auto; padding: 10px;
   border-radius: 16px; background: #0a1519a8; backdrop-filter: blur(6px); transition: opacity .4s;
 }
+/* #fullscreen is fixed behind the header (index.html, .fullscreen-fixed), so the panel and stats start below it. */
+#fullscreen.fullscreen-fixed #gw-views { top: calc(var(--headerbar-offset, 0px) + 68px); max-height: calc(100% - var(--headerbar-offset, 0px) - 68px - 72px); }
+#fullscreen.fullscreen-fixed #gw-stats { top: calc(var(--headerbar-offset, 0px) + 80px); }
 #gw-views { cursor: move; }
 #gw-views > * { flex: none; }
 #gw-views label { cursor: inherit; }

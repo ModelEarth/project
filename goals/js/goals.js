@@ -1058,12 +1058,21 @@ function setSideShut(tab, shut, focus) {
 // triangle pointing left), and in the upper left the tabs icon.
 const TABS_ICON = '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 6.5h13M6 2.5v4M10.5 2.5v4" fill="none" stroke="currentColor" stroke-width="1.4"/>';
 const BACK_ICON = '<path d="M9.7 2 1.7 8l8 6z" fill="currentColor" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/>';
+// Minimized, it goes in #fullscreen's upper left row, which the talk circle's agents keep below (engine/js/talk-circle.js
+// topLeft), or in #goalsPage without #fullscreen.
+function topLeft() {
+  const fs = $("fullscreen");
+  if (!fs) return $("goalsPage");
+  let row = fs.querySelector(":scope > .talk-circle-topleft");
+  if (!row) { row = fs.appendChild(document.createElement("div")); row.className = "talk-circle-topleft"; row.dataset.wordsStay = ""; }
+  return row;
+}
 function initTabsIcon() {
   const bar = document.querySelector(".goals-tabs");
   if (typeof window.setMapOverlayHidden !== "function" || !bar) return;
   const btn = node("button", { type: "button", id: "goalsTabsIcon", class: "goals-tabs-icon" }, svgIcon(TABS_ICON));
   const sync = () => {
-    const hidden = overlayHidden(), text = hidden ? "Show the tabs" : "Hide the tabs", home = hidden ? $("goalsPage") : bar;
+    const hidden = overlayHidden(), text = hidden ? "Show the tabs" : "Hide the tabs", home = hidden ? topLeft() : bar;
     btn.title = text;
     btn.setAttribute("aria-label", text);
     btn.setAttribute("aria-expanded", String(!hidden));
@@ -1080,6 +1089,30 @@ function initTabsIcon() {
   btn.addEventListener("click", () => window.setMapOverlayHidden(!overlayHidden()));
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   sync();
+}
+// localsite puts the search filters' ⋯ toggle (#filterFieldToggleHolder, .filterToggleLone in addLoneFilterToggle())
+// and its menu (#filterFieldMenu) in #fullscreen's upper right. #fullscreen is fixed, so it's a layer of its own, and
+// #goalsPage paints over all of it, the menu included. So while the tabs show, they wait at the start of the header's
+// icons, where localsite puts them on a page without #fullscreen, and go back when the tabs are minimized. In the
+// Earth map's stack of controls (placeFilterToggle() in localsite.js) they're left where they are.
+async function initFilterToggle() {
+  const fs = $("fullscreen");
+  const header = $("headerIcons") || (typeof window.waitForElm === "function" && await window.waitForElm("#headerIcons")); // The header loads later
+  if (!fs || !header) return;
+  const place = () => {
+    const toggle = $("filterFieldToggleHolder"), closeX = $("filterFieldCloseX"), menu = $("filterFieldMenu");
+    if (!toggle?.classList.contains("filterToggleLone") || ![fs, header].includes(toggle.parentNode)) return;
+    const home = overlayHidden() ? fs : header;
+    if (toggle.parentNode === home) return;
+    const focused = document.activeElement === toggle;
+    if (home === header) header.prepend(toggle); else fs.append(toggle);
+    if (closeX) toggle.after(closeX);
+    if (menu) home.append(menu);
+    if (focused) toggle.focus();
+  };
+  new MutationObserver(place).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  new MutationObserver(place).observe(fs, { childList: true }); // localsite adds them once filter.html loads
+  place();
 }
 // When the tabs don't all fit, the last ones hide and "More" shows after the rest. It opens
 // every tab as a list covering the window below the header (where #goalsPage starts, or the
@@ -1582,6 +1615,7 @@ async function start() {
   setDataMode(hashParams().data, false);
   markTab(tabName(hashParams().tab)); // before the awaits below, so a #tab= link never flashes the hero
   initTabsIcon();
+  initFilterToggle();
   initMoreTabs();
   initSideToggles();
   placeSides(); // Again, for closed side columns
