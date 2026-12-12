@@ -95,7 +95,7 @@ function startJob(name, dir, stdinText, job, followUp = null) {
   const stamp = t => t.split(/(?<=\n)/).map(part => { const s = lineStart && part.trim() ? `[${clock()}] ${part}` : part; lineStart = part.endsWith('\n'); return s; }).join('');
   const out = t => { if (!t) return; t = stamp(t); state.log.push(t); file.write(t); for (const r of state.listeners) r.write(t); };
   const started = Date.now();
-  const phase = followUp ? 'final' : job.config && job.config.mockups && job.config.mockStop ? 'preview' : 'build';
+  const phase = followUp ? followUp.phase || 'final' : job.config && job.config.mockups && job.config.mockStop ? 'preview' : 'build';
   jobs.set(name, state);
   out(`${followUp ? '\n' : ''}[bridge] folder: ${dir}\n[bridge] ${worldOk ? 'can read: ' + WORLD : 'no world folder found at ' + WORLD}\n[bridge] claude ${args.slice(2).join(' ')}\n${followUp ? '[bridge] ' + instruction + '\n' : ''}\n`);
 
@@ -124,12 +124,12 @@ function startJob(name, dir, stdinText, job, followUp = null) {
     out(msg);
     // Total time for this run, and for the preview and final runs together.
     const ms = Date.now() - started;
-    const label = { preview: 'Preview (mockups) run', final: 'Final render run', build: 'Build' }[phase];
+    const label = { preview: 'Preview (mockups) run', final: 'Final render run', rounds: 'More critic rounds run', build: 'Build' }[phase];
     out(`[bridge] ${label} took ${duration(ms)}\n`);
     let times = {};
     try { times = JSON.parse(readFileSync(path.join(dir, 'timing.json'), 'utf8')); } catch {}
-    if (phase !== 'final') times = {};
-    times[phase] = ms;
+    if (phase === 'preview' || phase === 'build') times = {}; // a new build starts the timings over
+    times[phase] = phase === 'rounds' ? (times.rounds || 0) + ms : ms; // more critic rounds add up across runs
     try { writeFileSync(path.join(dir, 'timing.json'), JSON.stringify(times, null, 2)); } catch {}
     if (phase === 'final' && times.preview) out(`[bridge] Total: preview ${duration(times.preview)} + final ${duration(ms)} = ${duration(times.preview + ms)}\n`);
     state.done = true;
@@ -226,7 +226,7 @@ http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, stopping: name });
     }
     if (req.method === 'POST' && p === '/api/continue') {
-      // The viewer picked one or more mockups: resume the session and build the full render from them.
+      // Resumes the build's Claude Code session: either the viewer picked mockups and the full render is built from them, or the full render gets more critic rounds.
       const body = await readBody(req);
       if (body === null) return send(res, 413, { error: 'too large (10 MB limit)' });
       let job;
@@ -234,16 +234,28 @@ http.createServer(async (req, res) => {
       const name = folderName(job.folder), dir = path.join(OUT, name);
       if (!existsSync(path.join(dir, 'prompt.md'))) return send(res, 404, { error: 'no build in ' + name });
       if (jobs.get(name) && !jobs.get(name).done) return send(res, 409, { error: 'a build is already running in ' + name });
-      const ids = (Array.isArray(job.selected) ? job.selected : []).map(String).filter(s => /^[\w-]{1,20}$/.test(s)).slice(0, 12);
-      if (!ids.length) return send(res, 400, { error: 'pick at least one mockup' });
-      let note = String(job.note || '').slice(0, 4000).split(/[\r\n]+/).map(x => x.trim()).filter(Boolean).join('; ');
+      let note = String(job.note || '').slice(0, 4000).split(/[\r\n]+/).map(x => x.trim()).filter(Boolean).reduce((a, x) => !a ? x : a + (/[.!?;:]$/.test(a) ? ' ' : '; ') + x, ''); // lines that already end a sentence join with a space
       if (note && !/[.!?]$/.test(note)) note += '.';
-      const instruction = `The mockups are reviewed. Build the full version now from mockup ${ids[0]}` +
-        (ids.length > 1 ? `, keeping its layout, and bring in what mockups ${ids.slice(1).join(', ')} explore (see mockups/mockups.json)` : '') +
-        `.${note ? ' Also make these changes and additions from the review: ' + note : ''} Follow prompt.md for everything else.`;
       let session = '';
       try { session = (await readFile(path.join(dir, 'session.txt'), 'utf8')).trim(); } catch {}
       if (!/^[\w-]{8,80}$/.test(session)) session = '';
+      // More critic rounds on a finished full render: { folder, moreRounds: 1-8, note }.
+      const more = Math.round(Number(job.moreRounds) || 0);
+      if (more) {
+        if (more < 1 || more > 8) return send(res, 400, { error: 'moreRounds must be 1 to 8' });
+        if (!existsSync(path.join(dir, 'index.html'))) return send(res, 404, { error: 'no full render in ' + name + ' yet' });
+        let next = 1;
+        try { for (const d of await readdir(path.join(dir, 'report'))) { const m = /^round(\d+)$/.exec(d); if (m) next = Math.max(next, +m[1] + 1); } } catch {}
+        const last = next + more - 1;
+        const instruction = `The full render is done, and its critic reviews are in the report folder (critic-round*.md and critic-final.md). Run ${more} more visual critic round${more > 1 ? 's' : ''} to add realism, the way prompt.md describes: each round renders the poses and the fly-through strip, a fresh critic subagent reviews ONLY those images, and you make one pass of fixes from its review. Start by fixing what report/critic-final.md left open. Number the new rounds ${more > 1 ? `${next} to ${last}` : next}: save each round's images in report/round<N> and its review as report/critic-round<N>.md. After the last round, refresh report/final, report/critic-final.md and the performance, memory, controls and size checks.${note ? ' Also make these changes: ' + note : ''} Follow prompt.md for everything else.`;
+        await writeFile(path.join(dir, `prompt-rounds-${next}-${last}.md`), `# More critic rounds (${next} to ${last})\n\n${instruction}\n` + (note ? '\n## Described changes\n\n' + String(job.note).slice(0, 4000).trim() + '\n' : ''));
+        return follow(res, startJob(name, dir, '', job, { instruction, session, phase: 'rounds' }), name);
+      }
+      const ids = (Array.isArray(job.selected) ? job.selected : []).map(String).filter(s => /^[\w-]{1,20}$/.test(s)).slice(0, 12);
+      if (!ids.length) return send(res, 400, { error: 'pick at least one mockup' });
+      const instruction = `The mockups are reviewed. Build the full version now from mockup ${ids[0]}` +
+        (ids.length > 1 ? `, keeping its layout, and bring in what mockups ${ids.slice(1).join(', ')} explore (see mockups/mockups.json)` : '') +
+        `.${note ? ' Also make these changes and additions from the review: ' + note : ''} Follow prompt.md for everything else.`;
       await writeFile(path.join(dir, 'prompt-final.md'), '# Final render instruction\n\n' + instruction + '\n\nSelected mockups, in order: ' + ids.join(', ') + '\n' + (note ? '\n## Described changes\n\n' + String(job.note).slice(0, 4000).trim() + '\n' : ''));
       return follow(res, startJob(name, dir, '', job, { instruction, session }), name);
     }

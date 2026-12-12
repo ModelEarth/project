@@ -333,7 +333,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       <div class="filters">
         <div class="field grow" id="cityField"><span>City Features</span>
           <div class="checks hol">
-            <label><input type="checkbox" name="city" value="solar" checked>Solar canopies and tarps placed over cars in parking lots</label>
+            <label><input type="checkbox" name="city" value="solar" checked>Solar tarps draped over parked cars</label>
             <label><input type="checkbox" name="city" value="batteries" checked>Batteries moved by animal-like bots to office datacenters</label>
             <label><input type="checkbox" name="city" value="ev" checked>Curbside charging posts for cars and bots</label>
             <label><input type="checkbox" name="city" value="greenroofs" checked>Green roofs and rooftop gardens</label>
@@ -678,6 +678,15 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
           <button class="btn sm primary" type="button" id="buildFromMock" disabled>Build full render from selected</button>
         </div>
       </div>
+      <div id="morePick" hidden>
+        <h3 style="margin-top:18px">More critic rounds</h3>
+        <p class="note">Refine the finished full render for more realism. Each round renders the poses and the fly-through strip, a fresh critic reviews only those images, and Claude Code makes one pass of fixes. It starts with what the last review left open. Rounds often take about 15 minutes each and use a lot of your Claude plan's usage.</p>
+        <div class="filters" style="margin-top:12px">
+          <label class="field grow"><span>Changes to make</span><textarea id="moreNote" rows="3" maxlength="4000" placeholder="Optional, e.g. drape the solar tarps over the cars like fitted covers and give the cars wheels and windshields"></textarea></label>
+          <label class="field"><span>Rounds</span><select id="moreCount"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+          <button class="btn sm primary" type="button" id="moreRounds" disabled>Run more critic rounds</button>
+        </div>
+      </div>
       <div class="fullbusy" id="fullBusy" hidden>
         <svg class="gear" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="4" stroke-dasharray="3.14 3.14"/><circle cx="12" cy="12" r="5.2" stroke-width="2.4"/></g></svg>
         <svg class="clock" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="4"/><circle id="fullRing" cx="18" cy="18" r="15" fill="none" stroke="var(--accent)" stroke-width="4" stroke-dasharray="0 94.25" transform="rotate(-90 18 18)"/></svg>
@@ -862,7 +871,7 @@ function startJob(name, dir, stdinText, job, followUp = null) {
   const stamp = t => t.split(/(?<=\n)/).map(part => { const s = lineStart && part.trim() ? `[${clock()}] ${part}` : part; lineStart = part.endsWith('\n'); return s; }).join('');
   const out = t => { if (!t) return; t = stamp(t); state.log.push(t); file.write(t); for (const r of state.listeners) r.write(t); };
   const started = Date.now();
-  const phase = followUp ? 'final' : job.config && job.config.mockups && job.config.mockStop ? 'preview' : 'build';
+  const phase = followUp ? followUp.phase || 'final' : job.config && job.config.mockups && job.config.mockStop ? 'preview' : 'build';
   jobs.set(name, state);
   out(`${followUp ? '\n' : ''}[bridge] folder: ${dir}\n[bridge] ${worldOk ? 'can read: ' + WORLD : 'no world folder found at ' + WORLD}\n[bridge] claude ${args.slice(2).join(' ')}\n${followUp ? '[bridge] ' + instruction + '\n' : ''}\n`);
 
@@ -891,12 +900,12 @@ function startJob(name, dir, stdinText, job, followUp = null) {
     out(msg);
     // Total time for this run, and for the preview and final runs together.
     const ms = Date.now() - started;
-    const label = { preview: 'Preview (mockups) run', final: 'Final render run', build: 'Build' }[phase];
+    const label = { preview: 'Preview (mockups) run', final: 'Final render run', rounds: 'More critic rounds run', build: 'Build' }[phase];
     out(`[bridge] ${label} took ${duration(ms)}\n`);
     let times = {};
     try { times = JSON.parse(readFileSync(path.join(dir, 'timing.json'), 'utf8')); } catch {}
-    if (phase !== 'final') times = {};
-    times[phase] = ms;
+    if (phase === 'preview' || phase === 'build') times = {}; // a new build starts the timings over
+    times[phase] = phase === 'rounds' ? (times.rounds || 0) + ms : ms; // more critic rounds add up across runs
     try { writeFileSync(path.join(dir, 'timing.json'), JSON.stringify(times, null, 2)); } catch {}
     if (phase === 'final' && times.preview) out(`[bridge] Total: preview ${duration(times.preview)} + final ${duration(ms)} = ${duration(times.preview + ms)}\n`);
     state.done = true;
@@ -993,7 +1002,7 @@ http.createServer(async (req, res) => {
       return send(res, 200, { ok: true, stopping: name });
     }
     if (req.method === 'POST' && p === '/api/continue') {
-      // The viewer picked one or more mockups: resume the session and build the full render from them.
+      // Resumes the build's Claude Code session: either the viewer picked mockups and the full render is built from them, or the full render gets more critic rounds.
       const body = await readBody(req);
       if (body === null) return send(res, 413, { error: 'too large (10 MB limit)' });
       let job;
@@ -1001,16 +1010,28 @@ http.createServer(async (req, res) => {
       const name = folderName(job.folder), dir = path.join(OUT, name);
       if (!existsSync(path.join(dir, 'prompt.md'))) return send(res, 404, { error: 'no build in ' + name });
       if (jobs.get(name) && !jobs.get(name).done) return send(res, 409, { error: 'a build is already running in ' + name });
-      const ids = (Array.isArray(job.selected) ? job.selected : []).map(String).filter(s => /^[\w-]{1,20}$/.test(s)).slice(0, 12);
-      if (!ids.length) return send(res, 400, { error: 'pick at least one mockup' });
-      let note = String(job.note || '').slice(0, 4000).split(/[\r\n]+/).map(x => x.trim()).filter(Boolean).join('; ');
+      let note = String(job.note || '').slice(0, 4000).split(/[\r\n]+/).map(x => x.trim()).filter(Boolean).reduce((a, x) => !a ? x : a + (/[.!?;:]$/.test(a) ? ' ' : '; ') + x, ''); // lines that already end a sentence join with a space
       if (note && !/[.!?]$/.test(note)) note += '.';
-      const instruction = `The mockups are reviewed. Build the full version now from mockup ${ids[0]}` +
-        (ids.length > 1 ? `, keeping its layout, and bring in what mockups ${ids.slice(1).join(', ')} explore (see mockups/mockups.json)` : '') +
-        `.${note ? ' Also make these changes and additions from the review: ' + note : ''} Follow prompt.md for everything else.`;
       let session = '';
       try { session = (await readFile(path.join(dir, 'session.txt'), 'utf8')).trim(); } catch {}
       if (!/^[\w-]{8,80}$/.test(session)) session = '';
+      // More critic rounds on a finished full render: { folder, moreRounds: 1-8, note }.
+      const more = Math.round(Number(job.moreRounds) || 0);
+      if (more) {
+        if (more < 1 || more > 8) return send(res, 400, { error: 'moreRounds must be 1 to 8' });
+        if (!existsSync(path.join(dir, 'index.html'))) return send(res, 404, { error: 'no full render in ' + name + ' yet' });
+        let next = 1;
+        try { for (const d of await readdir(path.join(dir, 'report'))) { const m = /^round(\d+)$/.exec(d); if (m) next = Math.max(next, +m[1] + 1); } } catch {}
+        const last = next + more - 1;
+        const instruction = `The full render is done, and its critic reviews are in the report folder (critic-round*.md and critic-final.md). Run ${more} more visual critic round${more > 1 ? 's' : ''} to add realism, the way prompt.md describes: each round renders the poses and the fly-through strip, a fresh critic subagent reviews ONLY those images, and you make one pass of fixes from its review. Start by fixing what report/critic-final.md left open. Number the new rounds ${more > 1 ? `${next} to ${last}` : next}: save each round's images in report/round<N> and its review as report/critic-round<N>.md. After the last round, refresh report/final, report/critic-final.md and the performance, memory, controls and size checks.${note ? ' Also make these changes: ' + note : ''} Follow prompt.md for everything else.`;
+        await writeFile(path.join(dir, `prompt-rounds-${next}-${last}.md`), `# More critic rounds (${next} to ${last})\n\n${instruction}\n` + (note ? '\n## Described changes\n\n' + String(job.note).slice(0, 4000).trim() + '\n' : ''));
+        return follow(res, startJob(name, dir, '', job, { instruction, session, phase: 'rounds' }), name);
+      }
+      const ids = (Array.isArray(job.selected) ? job.selected : []).map(String).filter(s => /^[\w-]{1,20}$/.test(s)).slice(0, 12);
+      if (!ids.length) return send(res, 400, { error: 'pick at least one mockup' });
+      const instruction = `The mockups are reviewed. Build the full version now from mockup ${ids[0]}` +
+        (ids.length > 1 ? `, keeping its layout, and bring in what mockups ${ids.slice(1).join(', ')} explore (see mockups/mockups.json)` : '') +
+        `.${note ? ' Also make these changes and additions from the review: ' + note : ''} Follow prompt.md for everything else.`;
       await writeFile(path.join(dir, 'prompt-final.md'), '# Final render instruction\n\n' + instruction + '\n\nSelected mockups, in order: ' + ids.join(', ') + '\n' + (note ? '\n## Described changes\n\n' + String(job.note).slice(0, 4000).trim() + '\n' : ''));
       return follow(res, startJob(name, dir, '', job, { instruction, session }), name);
     }
@@ -1445,7 +1466,7 @@ Set the scene in ${n}. Use its real landmarks, landscape, architecture, plants a
 T.city = v => {
   if (!v.theme.includes('cities') || !v.city.length) return '';
   const out = ['## City features: clean energy'];
-  if (v.city.includes('solar')) out.push('Solar canopies and tarps (optional, used for about 60% of parked vehicles): lightweight solar canopies on slim masts over the cars in parking lots and on the top of the parking deck, and solar-fabric tarps draped directly over parked cars like fitted covers, including on cars parked along streets. They shade the cars while charging, ripple gently in the wind and show small charge lights at night.');
+  if (v.city.includes('solar')) out.push('Solar tarps (used for about 60% of parked vehicles): solar-fabric tarps draped directly over the parked cars like fitted car covers, following the hood, roof and trunk and hanging down the sides, in parking lots and along streets. They are never raised on poles or masts, except on the top level of the parking deck, where lightweight solar canopies on slim masts shade the cars. The tarps ripple gently in the wind and show small charge lights at night.');
   if (v.city.includes('batteries')) {
     out.push('Battery couriers: large battery packs are charged in the vehicles parked in the parking deck (where some vehicles are under solar tarps), then carried out of the deck by wheeled delivery bots. The bots roll the packs along sidewalks and skybridges to office datacenters, slide them into the server racks and return with the empties. These delivery bots are the one exception to the no-large-wheels rule for bots.');
     out.push('Batteries: silver, flat rectangular packs 5 inches tall, 42 inches long and 19 inches wide, sized to slide into standard 19-inch server racks, with a brushed-aluminum finish, a recessed handle at each end and a small glowing charge bar.');
@@ -1983,10 +2004,10 @@ function runStart() {
 // This run's part of the log: after its last "[bridge] folder:" line.
 const runLog = () => { const t = newLog(), i = t.lastIndexOf('[bridge] folder:'); return i < 0 ? t : t.slice(i); };
 // Spinning gear and progress clock for the full render: the ring fills toward the estimate, and the time changes each minute.
-function fullTick(spent, est, start) {
+function fullTick(spent, est, start, title = 'Full render') {
   const pct = Math.min(1, spent / est), left = est - spent;
   $('#fullRing').setAttribute('stroke-dasharray', `${(pct * 94.25).toFixed(2)} 94.25`);
-  $('#fullClock').innerHTML = `<b>Full render running: ${fmtMin(spent)}</b> <small>${left > 0 ? `about ${fmtMin(left)} left, done around ${clockAt(start + est * 60000)}` : 'past the estimate, still running'} · started ${clockAt(start)}</small>`;
+  $('#fullClock').innerHTML = `<b>${title} running: ${fmtMin(spent)}</b> <small>${left > 0 ? `about ${fmtMin(left)} left, done around ${clockAt(start + est * 60000)}` : 'past the estimate, still running'} · started ${clockAt(start)}</small>`;
   $('#fullBusy').hidden = false;
 }
 function waitTick() {
@@ -1996,10 +2017,13 @@ function waitTick() {
   if (log.textContent.length !== wait.len) { wait.len = log.textContent.length; wait.quietSince = now; }
   const start = runStart(), spent = Math.max(0, Math.floor((now - start) / 60000));
   const n = rounds(cfg), full = 90 + 30 * n; // rough: setup and full scene, then about half an hour per critic round
-  const final = wait.final || /\[bridge\] The mockups are reviewed/.test(text);
+  // More critic rounds on a finished render (bridge.mjs logs "Run N more visual critic rounds"): rough, about 15 minutes a round.
+  const more = +((text.match(/Run (\d+) more visual critic round/) || [])[1] || 0);
+  const final = wait.final || more > 0 || /\[bridge\] The mockups are reviewed/.test(text);
   const preview = !final && cfg.mockups && cfg.mockStop;
-  const est = preview ? 30 : final ? full : (cfg.mockups ? 30 : 0) + full;
-  const what = preview ? 'Mockups usually take about 30 minutes' : `The ${final ? 'full render' : 'build'} with ${n} critic round${n > 1 ? 's' : ''} often runs about ${fmtMin(est)} or more`;
+  const est = more ? 15 * more : preview ? 30 : final ? full : (cfg.mockups ? 30 : 0) + full;
+  const what = more ? `${more} more critic round${more > 1 ? 's' : ''} often take${more > 1 ? '' : 's'} about ${fmtMin(est)}`
+    : preview ? 'Mockups usually take about 30 minutes' : `The ${final ? 'full render' : 'build'} with ${n} critic round${n > 1 ? 's' : ''} often runs about ${fmtMin(est)} or more`;
   const over = spent > est;
   let h = `<b>Claude Code is working. Leave it running: there is nothing to approve.</b>` +
     `<p>Running ${fmtMin(spent)} (started ${clockAt(start)}). ${what}, so expect it around <b>${clockAt(start + est * 60000)}</b>.` +
@@ -2008,7 +2032,7 @@ function waitTick() {
   const quiet = Math.floor((now - wait.quietSince) / 60000);
   if (quiet >= 1) h += `<p>No new lines for ${fmtMin(quiet)}. Claude Code is probably writing a large file or working through a step, and pauses of several minutes are normal.</p>`;
   el.innerHTML = h; el.hidden = false;
-  if (final) fullTick(spent, est, start); else $('#fullBusy').hidden = true;
+  if (final) fullTick(spent, est, start, more ? 'Critic rounds' : 'Full render'); else $('#fullBusy').hidden = true;
 }
 // from: where this run's log begins in the box. final: the run is the full render after the mockup pick.
 async function startWait(folder, final) {
@@ -2026,7 +2050,7 @@ async function streamBuild(url, opts, folder) {
   running = new AbortController();
   activeFolder = folder;
   startWait(folder, url.startsWith('/api/continue'));
-  $('#sendClaude').disabled = $('#buildFromMock').disabled = true; $('#stopClaude').disabled = false; $('#openBuild').hidden = true;
+  $('#sendClaude').disabled = $('#buildFromMock').disabled = $('#moreRounds').disabled = true; $('#stopClaude').disabled = false; $('#openBuild').hidden = true;
   try {
     const r = await fetch(bridgeBase() + url, { ...opts, signal: running.signal, headers: { 'Content-Type': 'application/json', 'X-Scene-Builder': '1' } });
     if (!r.ok) throw new Error((await r.text()) || r.statusText);
@@ -2044,16 +2068,32 @@ async function streamBuild(url, opts, folder) {
 $('#sendClaude').onclick = () => {
   const v = read();
   log.textContent = 'Sending to Claude Code...\n';
-  $('#mockPick').hidden = true;
+  $('#mockPick').hidden = $('#morePick').hidden = true;
   streamBuild('/api/build', { method: 'POST', body: JSON.stringify({ prompt: stripEnv($('#full').value), config: v, folder: v.folder, model: v.ccModel, permissionMode: v.ccPerm }) }, v.folder);
 };
 $('#stopClaude').onclick = async () => {
   try { await fetch(bridgeBase() + '/api/stop', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Scene-Builder': '1' }, body: JSON.stringify({ folder: activeFolder || read().folder }) }); } catch {}
 };
 
+// More critic rounds: offered once the folder has a full render (its index.html).
+async function loadMore(folder) {
+  const tok = loadMore.tok = (loadMore.tok || 0) + 1; // only the latest check counts, if an earlier one answers late
+  let ok = false;
+  try { ok = (await fetch(bridgeBase() + '/builds/' + encodeURIComponent(folder) + '/index.html', { cache: 'no-store' })).ok; } catch {}
+  if (tok !== loadMore.tok) return;
+  $('#morePick').hidden = !ok;
+  $('#moreRounds').disabled = !ok || !!running;
+}
+$('#moreRounds').onclick = () => {
+  const v = read(), n = Number($('#moreCount').value) || 1;
+  log.textContent += `\nRunning ${n} more critic round${n > 1 ? 's' : ''} on the full render...\n`;
+  streamBuild('/api/continue', { method: 'POST', body: JSON.stringify({ folder: v.folder, moreRounds: n, note: $('#moreNote').value, model: v.ccModel, permissionMode: v.ccPerm }) }, v.folder);
+};
+
 // Mockup previews: pick one or more, then build the full render from them.
 let picks = [];
 async function loadMockups(folder) {
+  loadMore(folder);
   try {
     const r = await fetch(bridgeBase() + '/builds/' + encodeURIComponent(folder) + '/mockups/mockups.json', { cache: 'no-store' });
     if (!r.ok) throw new Error();
