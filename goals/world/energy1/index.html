@@ -17,6 +17,10 @@
 <body>
 <a class="skip" href="#controls">Skip to energy controls</a>
 <header class="page-head"><a class="brand" href="../../#tab=goals"><span class="brand-mark">m<span>e</span></span> MODELEARTH <span class="divider">/</span> GOAL WORLDS</a><span class="tag">07 <span>CLEAN ENERGY</span></span><a class="back" href="../">Explore goals ↗</a></header>
+<!-- Under the page's own header, in place of localsite's hidden one: the map filters and their countries, states and
+     counties panels, once the search filters' toggle in #fullscreen's upper right loads them (.pageDatascape,
+     localsite.js loadNavigationOnDemand(), navigation.js). -->
+<div id="datascape" class="pageDatascape"></div>
 <!-- #fullscreen (localsite/css/base.css): the scene, the first screen below the page head, in the page's flow (energy.css).
      localsite.js adds the voice widget, whose canvas and floating words fill it. data-talk adds the talk circle
      (engine/js/talk-circle.js, localsite.js initFullscreenTalk) with the questions in ../talk-circle.yaml, and data-talk-open
@@ -33,7 +37,7 @@
 <div class="mobile-shade"></div>
 </section>
 <!-- Below the scene: the page -->
-<main>
+<main class="energy-main">
 <div class="workspace">
 <div class="intro"><div><p class="eyebrow">A SMALL NEIGHBORHOOD. A CONNECTED ENERGY SYSTEM.</p><h1>Where does the <em>solar power go?</em></h1><p>Follow the energy—from sun and wind to the batteries beneath our feet.</p></div><span class="draft">INTERACTIVE STUDY <i></i></span></div>
 <aside class="controls" id="controls" aria-label="Energy simulation controls">

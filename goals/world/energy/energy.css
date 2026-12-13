@@ -102,7 +102,12 @@ button:disabled {
   color:var(--muted);
   letter-spacing:.5px
 }
-main {
+/* Once the search filters' toggle loads navigation.js, localsite wraps the page in its own <main id="main-layout">
+   (.flexmain), and gives each section in it a 120px space above (.flexmain section::before, base.css) that keeps a linked
+   section clear of the site's header. The header stays hidden here, and in a grid like .scenarios that space takes a
+   cell, so it's left out. The page's own <main> is .energy-main. */
+html .flexmain section::before { content: none; }
+main.energy-main {
   max-width:1600px;
   margin:auto;
   padding:0 4vw
@@ -706,7 +711,7 @@ footer {
     font-size:8px;
     letter-spacing:1px
   }
-  main {
+  main.energy-main {
     padding:0 5vw
   }
   .intro {
@@ -829,11 +834,12 @@ footer {
 }
 
 /* The scene fills the window below the page head, in the page's flow (index.html, #fullscreen), with the talk circle over
-   it and the four scenarios just below it, so the two fill the first screen (--energy-scenarios-h, from energy.js). The page
+   it and the four scenarios just below it, so the two fill the first screen (--energy-scenarios-h, from energy.js), below
+   whatever is above the scene when the page opens (--fullscreen-height, localsite.js). The page
    head stays at the top as the page scrolls. The scene's isolation (.world) keeps the talk circle and the controls in it
    under the head. */
 .page-head { position: sticky; top: 0; z-index: 5; background: var(--bg); }
-html #fullscreen.world { height: calc(100vh - 77px - var(--energy-scenarios-h, 0px)); min-height: 360px; border: 0; border-radius: 0; }
+html #fullscreen.world { height: calc(var(--fullscreen-height, calc(100vh - 77px)) - var(--energy-scenarios-h, 0px)); min-height: 360px; border: 0; border-radius: 0; }
 footer { position: relative; background: var(--bg); }
 /* The intro beside the controls, in the scene's place on the original page. */
 .workspace { padding-top: 40px; }
@@ -843,7 +849,7 @@ footer { position: relative; background: var(--bg); }
 #fullscreen.world .camera-help { left: 96px; }
 #fullscreen.world .scene-legend { top: 130px; }
 @media (max-width: 700px) {
-  html #fullscreen.world { height: calc(100vh - 65px - var(--energy-scenarios-h, 0px)); }
+  html #fullscreen.world { height: calc(var(--fullscreen-height, calc(100vh - 65px)) - var(--energy-scenarios-h, 0px)); }
 }
 /* Headings as on the original page, without localsite's (base.css): its fonts, colors, padding and the line under h2.
    The scenarios' left side is clear of localsite's icons in the window's lower left. */

@@ -17,6 +17,10 @@
 <body>
 <a class="skip" href="#controls">Skip to energy controls</a>
 <header class="page-head"><a class="brand" href="../../#tab=goals"><span class="brand-mark">m<span>e</span></span> MODELEARTH <span class="divider">/</span> GOAL WORLDS</a><span class="tag">07 <span>CLEAN ENERGY</span></span><a class="back" href="../">Explore goals ↗</a></header>
+<!-- Under the page's own header, in place of localsite's hidden one: the map filters and their countries, states and
+     counties panels, once the search filters' toggle in #fullscreen's upper right loads them (.pageDatascape,
+     localsite.js loadNavigationOnDemand(), navigation.js). -->
+<div id="datascape" class="pageDatascape"></div>
 <!-- #fullscreen (localsite/css/base.css): the scene, the first screen below the page head, in the page's flow (energy.css).
      localsite.js adds the voice widget, whose canvas and floating words fill it. data-talk adds the talk circle
      (engine/js/talk-circle.js, localsite.js initFullscreenTalk) with the questions in ../talk-circle.yaml, and data-talk-open
@@ -38,7 +42,7 @@
 <!-- The four scenarios just below the scene, as on the original page. -->
 <section class="scenarios" aria-labelledby="scenario-title"><div><h2 id="scenario-title">Change the time and weather</h2></div><div class="scenario-buttons"><button data-preset="sunny" aria-pressed="true"><span>☀</span><b>Sunny afternoon</b><small>Export the surplus</small></button><button data-preset="evening" aria-pressed="false"><span>◒</span><b>Evening demand</b><small>Put storage to work</small></button><button data-preset="windy" aria-pressed="false"><span>≋</span><b>Windy night</b><small>Power after sunset</small></button><button data-preset="calm" aria-pressed="false"><span>☁</span><b>Low renewables</b><small>See the grid step in</small></button></div></section>
 <!-- Below the scene and the scenarios: the page -->
-<main>
+<main class="energy-main">
 <div class="workspace">
 <div class="intro"><div><p class="eyebrow">TECH SQUARE · MIDTOWN ATLANTA</p><h1>Where does the <em>solar power go?</em></h1><p>Follow a battery from the Centergy Parking Deck, then explore 5th Street from Midtown to the Georgia Tech campus.</p></div><span class="draft">INTERACTIVE STUDY <i></i></span></div>
 <aside class="controls" id="controls" aria-label="Energy simulation controls" data-words-avoid>
