@@ -8,8 +8,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <link type="text/css" rel="stylesheet" href="/localsite/css/base.css" id="/localsite/css/base.css" />
-<link type="text/css" rel="stylesheet" href="/engine/css/talk-circle.css" />
-<script type="text/javascript" src="/engine/js/talk-circle.js"></script>
 <script>
 // Default view: state unemployment rates, with the US states map. Only when the URL has no hash of its own,
 // so links that bring their own hash (other datasets, scopes and tabs) still open as linked.
@@ -21,23 +19,44 @@ if (!location.hash.replace('#', '')) {
 <script>
 loadMarkdown("README.md", "readmeDiv", "_parent");
 </script>
+<style>
+/* #fullscreen: the first screen, at least the window's height below the header and search filters (base.css), in the
+   page's flow, as on ../water/, and taller when the goal timeline needs it. The voice widget's canvas, words and controls
+   fill it, with the talk icon in its lower right. The timeline is centered in it, clear of the controls above and below. */
+#fullscreen {
+  position: relative; height: auto; min-height: var(--fullscreen-height);
+  display: flex; align-items: center; justify-content: center;
+  padding: 56px 24px 72px;
+}
+/* The timeline over the voice widget's canvas, under its words and controls. Its chart is twice as wide as it's tall, so
+   the timeline is only as wide as lets it fit the first screen: the chart's height plus about 230px of tabs, menus and
+   legend within #fullscreen's height less its 128px of padding. */
+#fullscreen > #timelineEmbed {
+  position: relative; z-index: 1; box-sizing: border-box;
+  width: min(1100px, 100%, max(420px, calc(2 * var(--fullscreen-height) - 680px)));
+  padding: 18px 20px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.94); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+}
+.dark #fullscreen > #timelineEmbed { background: rgba(24, 26, 32, 0.88); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); }
+/* While geoview's map panel shows above it (html.locationFilterOpen, localsite.js initLocationFilterWatch), #fullscreen
+   starts below the first screen anyway, so the timeline takes its full width. */
+html.locationFilterOpen #fullscreen > #timelineEmbed { width: min(1100px, 100%); }
+</style>
 </head>
 
 <body>
-<!-- #fullscreen.fullscreen-fixed (localsite/css/base.css): fixed behind the header and page, as on project/care. Since it's
-     here, localsite.js adds the voice widget, whose canvas and floating words fill it. -->
-<div id="fullscreen" class="fullscreen-fixed"></div>
-<!-- The first screen, over #fullscreen: the talk circle (engine/js/talk-circle.js), centered, with the questions in
-     ../talk-circle.yaml, as on project/care. -->
-<div class="over-fullscreen">
-  <div data-talk-circle="../talk-circle.yaml"></div>
+<!-- #fullscreen (localsite/css/base.css): the first screen, in the page's flow, as on profile/trade/advantage.
+     localsite.js adds the voice widget, whose canvas and floating words fill it. data-talk adds the talk circle
+     (engine/js/talk-circle.js, localsite.js initFullscreenTalk) with the questions in ../talk-circle.yaml, starting as a small talk icon in the lower right
+     (data-talk-icon). A tap on it, or "Enable voice", opens it. It holds the goal timeline from localsite/timeline/, on
+     the Jobs tab when the URL hash has no goal=. -->
+<div id="fullscreen" data-talk="../talk-circle.yaml" data-talk-icon="lower-right">
+  <div id="timelineEmbed" data-goal="jobs"></div>
+  <script src="/localsite/timeline/embed.js"></script>
 </div>
-<!-- After the first screen: the page, scrolling up over #fullscreen. -->
-<div class="after-fullscreen content contentpadding large-list">
+<!-- Below #fullscreen: the README -->
+<div class="content contentpadding large-list">
   <div class="card">
-    <!-- Goal timeline from localsite/timeline/, on the Jobs tab when the URL hash has no goal= -->
-    <div id="timelineEmbed" data-goal="jobs" style="margin-bottom:28px"></div>
-    <script src="/localsite/timeline/embed.js"></script>
     <div id="readmeDiv"></div>
   </div>
 </div>

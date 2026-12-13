@@ -8,8 +8,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <link type="text/css" rel="stylesheet" href="/localsite/css/base.css" id="/localsite/css/base.css" />
-<link type="text/css" rel="stylesheet" href="/engine/css/talk-circle.css" />
-<script type="text/javascript" src="/engine/js/talk-circle.js"></script>
+<!-- The page scrolls over the scene until it's clicked (../scene-scroll.js) -->
+<script src="../scene-scroll.js"></script>
 <!-- defaultlook=dark: dark mode unless the visitor has picked Light (localsite.js setSitelook) -->
 <script type="text/javascript" src="/localsite/js/localsite.js?showheader=true&defaultlook=dark"></script>
 
@@ -22,9 +22,9 @@ loadMarkdown("data/LandCoverFraction_Forest.py", "pythonDiv", "_parent");
 <style>
 #fullscreen { background: #000; }
 #fullscreen > iframe.goals-scene { display: block; width: 100%; height: 100%; border: 0; }
-/* #fullscreen is fixed behind the header (.fullscreen-fixed), and the scene starts below it, so its own controls at the top
-   stay in view. */
-#fullscreen.fullscreen-fixed > iframe.goals-scene { position: absolute; left: 0; top: var(--headerbar-offset, 0px); height: calc(100% - var(--headerbar-offset, 0px)); }
+/* #fullscreen: the first screen below the header, in the page's flow, positioned for the voice widget's layers and the
+   talk circle in it */
+#fullscreen { position: relative; }
 </style>
 </head>
 
@@ -33,16 +33,14 @@ loadMarkdown("data/LandCoverFraction_Forest.py", "pythonDiv", "_parent");
 <!-- Emerald Canopy, the canopy episode of the Goals plugin (Project Goals' 3D worlds), in #fullscreen: canopy.js, with ../goals-ring.js.
      Both are written by build-goals.mjs in ../worlds-plugin (npm run build:goals): change them there, not here. Its Episodes
      tab, [ and ] keys and goals' squares go to the other episodes' pages, and the tour of them all to the world page (../). -->
-<!-- #fullscreen.fullscreen-fixed (localsite/css/base.css): fixed behind the header and page, as on project/care. -->
-<div id="fullscreen" class="fullscreen-fixed"></div>
+<!-- #fullscreen (localsite/css/base.css): the first screen, in the page's flow, as on profile/trade/advantage, with the
+     scene in it. localsite.js adds the voice widget, whose canvas and floating words fill it. data-talk adds the talk circle
+     (engine/js/talk-circle.js, localsite.js initFullscreenTalk) with the questions in ../talk-circle.yaml, starting as a small
+     talk icon in the lower right (data-talk-icon). A tap on it, or "Enable voice", opens it. -->
+<div id="fullscreen" data-talk="../talk-circle.yaml" data-talk-icon="lower-right"></div>
 <script src="canopy.js"></script>
-<!-- The first screen, over #fullscreen: the talk circle (engine/js/talk-circle.js), centered, with the questions in
-     ../talk-circle.yaml, as on project/care. Its empty space passes clicks and drags through to the scene. -->
-<div class="over-fullscreen">
-  <div data-talk-circle="../talk-circle.yaml"></div>
-</div>
-<!-- After the first screen, scrolling up over #fullscreen. -->
-<div class="after-fullscreen content contentpadding">
+<!-- Below #fullscreen -->
+<div class="content contentpadding">
   <div class="card">
     <div id="readmeDiv"></div>
     <div id="dataDiv"></div>

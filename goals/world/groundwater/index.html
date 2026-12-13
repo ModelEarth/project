@@ -8,8 +8,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <link type="text/css" rel="stylesheet" href="/localsite/css/base.css" id="/localsite/css/base.css" />
-<link type="text/css" rel="stylesheet" href="/engine/css/talk-circle.css" />
-<script type="text/javascript" src="/engine/js/talk-circle.js"></script>
 <!-- defaultlook=dark: dark mode unless the visitor has picked Light (localsite.js setSitelook) -->
 <script type="text/javascript" src="/localsite/js/localsite.js?showheader=true&defaultlook=dark"></script>
 
@@ -18,20 +16,29 @@
 <link rel="stylesheet" href="../flythru.css">
 <link rel="stylesheet" href="../../css/world-goals.css">
 <link rel="stylesheet" href="../panels.css">
+<!-- The page scrolls over the world until it's clicked (../scene-scroll.js), ahead of world.js's own listeners -->
+<script src="../scene-scroll.js"></script>
 <script type="module" src="world.js"></script>
 
 <script>
 loadMarkdown("index.md", "readmeDiv", "_parent");
 </script>
+<style>
+/* #fullscreen: positioned, for the voice widget's layers and the talk circle in it */
+#fullscreen { position: relative; }
+</style>
 </head>
 
 <body>
 
-<!-- #fullscreen.fullscreen-fixed (localsite/css/base.css): fixed behind the header and page, as on project/care, with the
-     world in it. data-words-stay keeps the world in view behind the voice widget's large words. -->
-<div id="fullscreen" class="fullscreen-fixed">
+<!-- #fullscreen (localsite/css/base.css): the first screen, in the page's flow, as on profile/trade/advantage, with
+     the world in it. data-words-stay keeps the world in view behind the voice widget's large words. localsite.js adds the
+     voice widget, whose canvas and floating words fill it. data-talk adds the talk circle (engine/js/talk-circle.js,
+     localsite.js initFullscreenTalk) with the questions in talk-circle.yaml, starting as a small talk icon in the lower right
+     (data-talk-icon). A tap on it, or "Enable voice", opens it. -->
+<div id="fullscreen" data-talk="talk-circle.yaml" data-talk-icon="lower-right">
   <div id="gw-world" class="l" data-words-stay>
-    <canvas id="gw-canvas" role="img" aria-label="A cutaway of the ground with the water table, caves, a waterfall, rain and a rainbow, to fly through"></canvas>
+    <canvas id="gw-canvas" data-scene role="img" aria-label="A cutaway of the ground with the water table, caves, a waterfall, rain and a rainbow, to fly through"></canvas>
     <p id="gw-caption" role="status"></p>
     <pre id="gw-stats" hidden></pre>
     <div id="gw-load">
@@ -52,13 +59,8 @@ loadMarkdown("index.md", "readmeDiv", "_parent");
     </div>
   </div>
 </div>
-<!-- The first screen, over #fullscreen: the talk circle (engine/js/talk-circle.js), centered, with the questions in
-     talk-circle.yaml, as on project/care. Its empty space passes clicks and drags through to the world. -->
-<div class="over-fullscreen">
-  <div data-talk-circle="talk-circle.yaml"></div>
-</div>
-<!-- After the first screen: the help and README, scrolling up over #fullscreen. -->
-<div class="after-fullscreen content contentpadding">
+<!-- Below #fullscreen: the help and README -->
+<div class="content contentpadding">
   <div class="card">
     <p class="gw-help">
       <span class="gw-keys">It flies by itself: hover over Direction, Speed and Zoom to change that. Drag to look around, or click for mouse look (two fingers or the wheel zoom there; click again, or Esc, to leave it). Double-click to stop all motion, and again to resume. W A S D move, Q E down and up, Shift faster, 1–9 viewpoints, C cutaway, T tour, F fly-through, M sound, H stats.</span>
