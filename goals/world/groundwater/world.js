@@ -4,6 +4,7 @@
    For checking: GroundwaterWorld.sheet() puts all nine viewpoints in one picture, and bench() returns GPU times. */
 import * as W from "./shaders.js";
 import { flyThru, loadHotspots, center as toMiddle } from "../flythru.js";
+import { fast, FAST } from "../controls.js"; // Shift held speeds up the tour, as in every world
 import { worldPanels } from "../panels.js";
 import { frame as movable } from "../frame.js";
 import { worldAssets, worldTools } from "../assets.js";
@@ -420,7 +421,7 @@ function step(dt) {
   const at = going && fade < .06;
   if (at) { place(going); if (going === "cross-section") flight.zoomTo(1); going = null; fadeTo = 1; if (flyFrom) { flyFrom = false; takeOff(); } }
   const wide = VIEWS[current]?.fov || (flight.on ? 1.22 : 1); if (!flight.still) lens += (wide - lens) * (1 - exp(-dt * .8)); else if (at) lens = wide;
-  if (touring && w) { tourT += dt; if (tourT > 10) { tourT = 0; const n = NAMES[(NAMES.indexOf(current) + 1) % NAMES.length]; go(n); } }
+  if (touring && w) { tourT += dt * (fast() ? FAST : 1); if (tourT > 10) { tourT = 0; const n = NAMES[(NAMES.indexOf(current) + 1) % NAMES.length]; go(n); } }
   // the camera
   const cp = cos(cam.pitch), fx = sin(cam.yaw) * cp, fy = sin(cam.pitch), fz = -cos(cam.yaw) * cp, rx = cos(cam.yaw), rz = sin(cam.yaw);
   const f = keys[0] - keys[1], r = keys[3] - keys[2], v = keys[4] - keys[5], sp = keys[6] ? 34 : 12, k = 1 - exp(-dt * 5);

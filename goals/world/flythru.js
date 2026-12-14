@@ -24,7 +24,8 @@
      sound     { name, on, play(on), level }: adds a button for the world's music or sound, with its level (0 to 1) on a slider
                while it's hovered over (or once it's tapped). The level is kept in this browser. Call showSound() when it
                changes otherwise
-   Call click(once) for a click on the world, with what a single one does (mouse look). It's done a moment later, in case it's
+   Call click(once, first) for a click on the world, with what a single one does (mouse look), and what's done just before
+   that, only for a single one (first, optional). It's done a moment later, in case it's
    a double-click, which stops everything, and the next goes on as it was, flying or not. While it flies, a click isn't mouse
    look but where it goes: toward what was clicked on, looking at it, until it's close (or something is in the way, or it's
    steered), with a circle on it and the pointer still shown. Another click is somewhere else to go.
@@ -34,6 +35,7 @@
    has an at that the world keeps up to date. */
 
 import { loadCsv, hotspotsFrom } from "./csv.js";
+import { fast, FAST } from "./controls.js";
 
 const { sin, cos, abs, min, max, exp, hypot, random, PI } = Math;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -329,7 +331,7 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
     }
     if (!steering) { const x = held ? 0 : clamp(seeTurn / 1.1, -1, 1), y = held ? 0 : clamp(-seeTilt / .8, -1, 1); follow(abs(x) < .02 ? 0 : x, abs(y) < .02 ? 0 : y); } // as the view turns
     // slower near things, so a cave isn't rushed
-    const want = min(1 + min(ahead * .55, d * 2), CRUISE * min(abs(speed), .8 + room / 9) * (hot >= 0 && (inHot || aim(nodes[spots[hot].stops[0]]) < 15) ? spots[hot].speed : 1) * clamp(min(ahead / 11, .25 + d / 7), .16, 1));
+    const want = (fast() ? FAST : 1) * min(1 + min(ahead * .55, d * 2), CRUISE * min(abs(speed), .8 + room / 9) * (hot >= 0 && (inHot || aim(nodes[spots[hot].stops[0]]) < 15) ? spots[hot].speed : 1) * clamp(min(ahead / 11, .25 + d / 7), .16, 1));
     v += (want * e - v) * (1 - exp(-dt * (want * e < v ? 5 : 1.2)));
     const c = cos(tp), x0 = cam.x, y0 = cam.y, z0 = cam.z, m = v * dt;
     cam.x += sin(ty) * c * m; cam.y += sin(tp) * m; cam.z -= cos(ty) * c * m;
@@ -367,7 +369,15 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
   toggle.addEventListener("click", () => (on ? stop() : start()));
   // Beside the play button: everything in the world stops, not only the flight, and goes on again
   const stillB = $("#fly-still");
-  function setStill(to) { if (!rest || still === to) return; still = to; flew = false; if (to) { unsteer(); if (on) stop(); } rest(to); showStill(); }
+  function setStill(to) { if (!rest || still === to) return; still = to; flew = false; if (to) { unsteer(); if (on) stop(); } rest(to); hush(to); showStill(); }
+  // ...and the world's sound with it (its sound button's), on again after if it was on
+  let hushed = false;
+  function hush(to) {
+    if (!sound) return;
+    if (to) { hushed = sound.on; if (hushed) sound.play(false); } else if (hushed && !sound.on) sound.play(true);
+    if (!to) hushed = false;
+    showSound();
+  }
   function showStill() {
     if (!stillB) return;
     stillB.lastChild.textContent = still ? "Resume motion" : "Stop all motion"; stillB.setAttribute("aria-pressed", String(still)); panel.classList.toggle("still", still);
@@ -375,9 +385,9 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
   }
   // A double-click stops everything, and the next goes on as it was. A click after a zoom (below) flies on.
   function twice() { const f = still ? flew : on; setStill(!still); if (still) flew = f; else if (f) start(); }
-  function click(once) {
+  function click(once, first) { // first: what a single click does before that (a scene's tour handing over the camera)
     if (clicked) { clearTimeout(clicked); clicked = 0; if (rest) twice(); return; }
-    clicked = setTimeout(() => { clicked = 0; if (again && !still) start(); if (!aimAt()) once(); }, 260); // flying: where to go
+    clicked = setTimeout(() => { clicked = 0; first?.(); if (again && !still) start(); if (!aimAt()) once(); }, 260); // flying: where to go
   }
   stillB?.addEventListener("click", () => setStill(!still));
   if (stillB) beside(toggle.parentElement);

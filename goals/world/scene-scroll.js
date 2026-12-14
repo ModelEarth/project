@@ -7,8 +7,12 @@
    - A canvas: the wheel over it is kept from the scene's own listeners, so the page scrolls instead. On touch screens a
      vertical swipe scrolls the page too (touch-action: pan-y), until a tap makes it the scene's.
    - The iframe: the page can't see the wheel inside it, so it doesn't take the pointer (pointer-events: none) until a click,
-     which goes to #fullscreen beneath it and isn't passed on to the scene.
-   Full screen (the Fullscreen API, or energy/'s full browser window) gives the scene the wheel without a click. */
+     which goes to #fullscreen beneath it, and is passed on to the scene (a mouse's, not a touch), so it's the scene's click
+     too: the first of a double-click that stops all motion, or one that takes over a tour.
+   Full screen (the Fullscreen API, or energy/'s full browser window) gives the scene the wheel without a click.
+   The keys are the scene's from the start: the iframe gets the keyboard with the click that makes the scene active, and before
+   that, a key pressed on the page (nothing else having the keyboard) while the scene fills the middle of the window is passed
+   to it, and the keyboard with it, so its keys (T, B, W A S D...) work at once. */
 (function () {
   const SCENE = "[data-scene], iframe.goals-scene";
   const STYLE = `
@@ -32,10 +36,40 @@
     if (active() || whole() || !onScene(e)) return;
     e.stopImmediatePropagation();
   }, { capture: true });
+  // The iframe, given the keyboard, without scrolling the page to it
+  const frame = () => fullscreen?.querySelector("iframe.goals-scene");
+  const give = (f) => { try { f.focus({ preventScroll: true }); f.contentWindow.focus(); } catch { /* not ready */ } };
+  // The click that makes the iframe's scene active, passed on to what's under it there
+  let passing = false;
+  const pass = (e, type) => {
+    const f = frame(), w = f?.contentWindow; if (!w?.document) return;
+    const r = f.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, el = w.document.elementFromPoint(x, y);
+    el?.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, screenX: e.screenX, screenY: e.screenY,
+      button: e.button, buttons: e.buttons, pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary, shiftKey: e.shiftKey }));
+  };
+  addEventListener("pointerup", (e) => { if (passing) { passing = false; pass(e, "pointerup"); } }, true);
   addEventListener("pointerdown", (e) => {
     if (!fullscreen) return;
-    if (onScene(e)) setActive(true);
+    passing = false;
+    if (onScene(e)) {
+      const f = frame(), was = active();
+      setActive(true); if (f) give(f);
+      if (f && !was && e.target === fullscreen && e.pointerType !== "touch") { passing = true; pass(e, "pointerdown"); setTimeout(() => { passing = false; }, 1500); } // its pointerup, if it comes here and not to the iframe
+    }
     else if (!fullscreen.contains(e.target)) setActive(false);
+  }, true);
+  // A key on the page, before the iframe has the keyboard: passed to the scene, if it's in view, with what a scene reads of it
+  addEventListener("keydown", (e) => {
+    const f = frame(), a = document.activeElement;
+    if (!f || e.ctrlKey || e.metaKey || e.altKey || e.key === "Tab" || /^(Shift|Control|Alt|Meta)/.test(e.code)) return;
+    if (a && a !== document.body && a !== document.documentElement && a !== fullscreen) return; // typing, or a button's keys
+    const r = f.getBoundingClientRect(), mid = innerHeight / 2;
+    if (r.top > mid || r.bottom < mid || !r.width) return;
+    const w = f.contentWindow; if (!w?.document?.body) return;
+    e.preventDefault(); e.stopImmediatePropagation(); give(f); // the scene's key, not the page's
+    const k = new w.KeyboardEvent("keydown", { code: e.code, key: e.key, shiftKey: e.shiftKey, repeat: e.repeat, location: e.location, bubbles: true, cancelable: true, composed: true });
+    for (const p of ["keyCode", "which"]) if (k[p] !== e[p]) Object.defineProperty(k, p, { value: e[p] });
+    (w.document.activeElement || w.document.body).dispatchEvent(k);
   }, true);
   function start() {
     fullscreen = document.getElementById("fullscreen");
