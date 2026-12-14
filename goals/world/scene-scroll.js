@@ -40,13 +40,24 @@
   const frame = () => fullscreen?.querySelector("iframe.goals-scene");
   const give = (f) => { try { f.focus({ preventScroll: true }); f.contentWindow.focus(); } catch { /* not ready */ } };
   // The click that makes the iframe's scene active, passed on to what's under it there
-  let passing = false;
+  let passing = false, pressed = null;
+  const CONTROL = "button, a[href], [role=button], [role=menuitem], [role=tab], summary, label, input, select";
   const pass = (e, type) => {
     const f = frame(), w = f?.contentWindow; if (!w?.document) return;
     const r = f.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, el = w.document.elementFromPoint(x, y);
     el?.dispatchEvent(new w.PointerEvent(type, { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, screenX: e.screenX, screenY: e.screenY,
       button: e.button, buttons: e.buttons, pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary, shiftKey: e.shiftKey }));
+    // a press and release on one of its controls (a menu icon, a button) is its click too, so it works on the first click; a click
+    // on the scene itself isn't passed (it would start a fly-through or mouse look)
+    const control = el?.closest?.(CONTROL);
+    if (type === "pointerdown") {
+      pressed = control;
+      // its release goes to the iframe, which takes the pointer once the scene's active
+      if (control) w.addEventListener("pointerup", (u) => { if (u.isTrusted) { passing = false; release(u.target); } }, { capture: true, once: true });
+    }
+    else release(el);
   };
+  const release = (el) => { const control = el?.closest?.(CONTROL); if (control && control === pressed) control.click(); pressed = null; };
   addEventListener("pointerup", (e) => { if (passing) { passing = false; pass(e, "pointerup"); } }, true);
   addEventListener("pointerdown", (e) => {
     if (!fullscreen) return;
