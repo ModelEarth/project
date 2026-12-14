@@ -118,11 +118,22 @@
   [aria-checked=true] .check { background: var(--cobalt); box-shadow: none; }
   [aria-checked=true] .check::after { content: ""; width: 9px; height: 5px; margin-top: -2px;
            border: solid #fff; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
-  .key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
-  .title-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%;
-               margin-right: 9px; vertical-align: middle; transform: translateY(-1px); }
-  .title-dot.red { background: var(--pink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pink) 20%, transparent); }
-  .title-dot.blue { background: var(--cobalt); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cobalt) 20%, transparent); }
+  .key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .title-dot {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    min-width: 11px;
+    min-height: 11px;
+    aspect-ratio: 1 / 1;
+    flex-shrink: 0;
+    padding: 0;
+    border-radius: 50%;
+    margin-right: 9px;
+    vertical-align: middle;
+  }
+  .title-dot.red { background: var(--pink); }
+  .title-dot.blue { background: var(--cobalt); }
 
   /* Face pointer panel */
   .face-panel { margin-top: 16px; padding: 18px 20px 20px; border-radius: var(--round);
@@ -329,7 +340,7 @@
           <span><span class="key" style="background:#8098FF"></span>Body</span>
         </p>
         <div class="cam-tools" id="camTools" data-local>
-          <button class="cam-btn" id="linesBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="linesMenu">Lines and dots <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+         <button class="cam-btn" id="linesBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="linesMenu">Lines and Face Mesh <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button class="cam-btn" id="videoBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="videoMenu">Video <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button class="cam-btn" id="pause2" aria-pressed="false" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3.5" width="2.6" height="9" rx="1" fill="currentColor"/><rect x="9.4" y="3.5" width="2.6" height="9" rx="1" fill="currentColor"/></svg>Pause</button>
         </div>
@@ -651,7 +662,12 @@ function applyView() {
   $("camera").classList.toggle("novideo", NO_VIDEO.has(v));
   $("camera").classList.toggle("snowy", SNOWING.has(v));
   applyCameraCrop();
-  for (const it of document.querySelectorAll("#linesMenu [data-style]")) it.setAttribute("aria-checked", it.dataset.style === view.style);
+ for (const it of document.querySelectorAll("#linesMenu [data-style]")) it.setAttribute("aria-checked", it.dataset.style === view.style);
+  const activeStyle = document.querySelector(`#linesMenu [data-style="${view.style}"]`);
+  if (activeStyle) {
+    const label = activeStyle.querySelector("span:last-child")?.firstChild?.textContent?.trim() || "Lines and Face Mesh";
+    $("linesBtn").firstChild.textContent = label + " ";
+  }
   for (const it of document.querySelectorAll("#videoMenu [data-video]")) it.setAttribute("aria-checked", it.dataset.video === shownVideo());
   for (const it of document.querySelectorAll("[data-show]")) it.setAttribute("aria-checked", !!view[it.dataset.show]);
   try { localStorage.setItem("gesture-view", JSON.stringify(view)); } catch {}
@@ -1647,25 +1663,32 @@ function faceRig(f, blend) {
   };
 }
 
-// Eyes that blink with yours and look where you look
-function drawEyes(r, { size = 0.085, color = INK, ring = null } = {}) {
+// Eyes that blink with yours, look where you look, and show expressive brows
+function drawEyes(r, { size = 0.085, color = INK, ring = null, browColor = null } = {}) {
   for (const [e, blink] of [[r.eR, r.blinkR], [r.eL, r.blinkL]]) {
     const s = r.w * size, open = Math.max(0, 1 - blink * 1.15);
-    if (ring) ellipse(e.x, e.y, s * 1.25, s * 1.4 * Math.max(open, 0.25), ring, false);
+    if (ring) ellipse(e.x, e.y, s * 1.3, s * 1.45 * Math.max(open, 0.25), ring, false);
     if (open < 0.2) {
-      line([[e.x - s * 0.75, e.y], [e.x, e.y + s * 0.35], [e.x + s * 0.75, e.y]], color, Math.max(2, r.w * 0.018));
+      line([[e.x - s * 0.78, e.y], [e.x, e.y + s * 0.36], [e.x + s * 0.78, e.y]], color, Math.max(2, r.w * 0.018));
     } else {
       const ex = e.x + r.gx * s * 0.6, ey = e.y + r.gy * s * 0.5;
-      ellipse(ex, ey, s * 0.85, s * 1.1 * open, color, false);
-      ellipse(ex - s * 0.28, ey - s * 0.4 * open, s * 0.28, s * 0.28 * open, "#FFFFFF", false);
+      ellipse(ex, ey, s * 0.88, s * 1.12 * open, color, false);
+      ellipse(ex - s * 0.28, ey - s * 0.38 * open, s * 0.3, s * 0.3 * open, "#FFFFFF", false);
+      ellipse(ex + s * 0.22, ey + s * 0.22 * open, s * 0.13, s * 0.13 * open, "#FFFFFFCC", false);
+    }
+    if (browColor) {
+      const by = e.y - s * (1.55 + 0.55 * r.brows);
+      line([[e.x - s * 0.85, by + s * 0.12], [e.x, by - s * 0.1], [e.x + s * 0.85, by + s * 0.12]], browColor, Math.max(2, r.w * 0.016));
     }
   }
 }
+
 // A mouth that opens, puckers and smiles with yours
 function drawMouth(r, x, y, width, { color = INK, inside = "#5A2240", stroke = 0.016 } = {}) {
   const lw = Math.max(2, r.w * stroke);
   if (r.jaw > 0.12) {
-    ellipse(x, y + r.h * 0.12 * r.jaw, width * 0.7, r.h * 0.15 * r.jaw + 2, inside, false);
+    ellipse(x, y + r.h * 0.12 * r.jaw, width * 0.72, r.h * 0.16 * r.jaw + 2, inside, false);
+    ellipse(x, y + r.h * 0.19 * r.jaw, width * 0.42, r.h * 0.06 * r.jaw + 1, "#E86A8E", false);
   } else if (r.pucker > 0.5) {
     ctx.beginPath(); ctx.arc(x, y, width * 0.25, 0, Math.PI * 2);
     ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke();
@@ -1673,17 +1696,43 @@ function drawMouth(r, x, y, width, { color = INK, inside = "#5A2240", stroke = 0
     const curl = r.smile * r.h * 0.07;
     ctx.beginPath();
     ctx.moveTo(x - width, y - curl);
-    ctx.quadraticCurveTo(x, y + width * 0.45 + curl * 0.6, x + width, y - curl);
+    ctx.quadraticCurveTo(x, y + width * 0.48 + curl * 0.6, x + width, y - curl);
     ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = "round"; ctx.stroke();
   }
 }
-function cheeks(r, y, color, alpha = 0.15) {
-  ctx.globalAlpha = alpha + 0.5 * r.smile;
-  for (const side of [-1, 1]) ellipse(side * r.w * 0.34, y, r.w * 0.11, r.w * 0.07, color, false);
+
+function cheeks(r, y, color, alpha = 0.16) {
+  ctx.globalAlpha = alpha + 0.45 * r.smile;
+  for (const side of [-1, 1]) ellipse(side * r.w * 0.34, y, r.w * 0.115, r.w * 0.072, color, false);
   ctx.globalAlpha = 1;
 }
+
 // A soft round head that doesn't stretch with a long face
 const head = r => ({ rx: r.w * 0.6, ry: Math.min(r.h * 0.56, r.w * 0.66), y: r.h * 0.04 });
+
+// Rounded torso/outfit anchored beneath the head
+function drawTorso(r, { fill, outline = null, collar = null, stripe = null }) {
+  const { rx, ry, y } = head(r);
+  const top = y + ry * 0.78;
+  const bw = rx * 1.48, bh = r.h * 1.15;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-bw * 0.55, top);
+  ctx.quadraticCurveTo(-bw, top + bh * 0.25, -bw * 0.92, top + bh);
+  ctx.lineTo(bw * 0.92, top + bh);
+  ctx.quadraticCurveTo(bw, top + bh * 0.25, bw * 0.55, top);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (outline) { ctx.strokeStyle = outline; ctx.lineWidth = Math.max(2, r.w * 0.02); ctx.stroke(); }
+  if (stripe) {
+    ctx.fillStyle = stripe;
+    ctx.fillRect(-bw * 0.9, top + bh * 0.46, bw * 1.8, r.h * 0.12);
+  }
+  if (collar) ellipse(0, top + r.h * 0.03, rx * 0.62, r.h * 0.12, collar, false);
+  ctx.restore();
+  return { top, bw, bh };
+}
 
 // A floppy hat: brim across the forehead, a cone that bends to one side, and a tip ornament
 function floppyHat(r, { color, trim, tipColor, tipSize = 0.12, bell = false }) {
@@ -1706,6 +1755,12 @@ const CHARACTER = {
   rabbit(r) {
     const FUR = "#F6F3FB", EDGE = "#C9C1E0", PAD = "#F7A9C6";
     const { rx, ry, y } = head(r);
+    // Cozy pastel sweater with pocket & buttons
+    const { top, bh } = drawTorso(r, { fill: "#7C9EFF", outline: "#5B7CE0", collar: "#DCE6FF" });
+    ctx.fillStyle = "#5B7CE0";
+    ctx.beginPath(); ctx.roundRect(-rx * 0.38, top + bh * 0.36, rx * 0.76, bh * 0.32, r.w * 0.06); ctx.fill();
+    for (const k of [0.18, 0.3]) ellipse(0, top + bh * k, r.w * 0.028, r.w * 0.028, "#FFFFFF", false);
+
     ctx.strokeStyle = EDGE; ctx.lineWidth = Math.max(2, r.w * 0.02);
     // Big ears that sway, and stand up taller when you raise your eyebrows
     for (const side of [-1, 1]) {
@@ -1714,26 +1769,28 @@ const CHARACTER = {
       ctx.translate(side * r.w * 0.27, y - ry * 0.8);
       ctx.rotate(side * (0.34 - 0.26 * r.brows) + Math.sin(r.t * 2.2 + side) * 0.035);
       ellipse(0, -earLen / 2, r.w * 0.26, earLen / 2, FUR, true);
-      ellipse(0, -earLen * 0.47, r.w * 0.12, earLen * 0.39, PAD, false);
+      ellipse(0, -earLen * 0.47, r.w * 0.125, earLen * 0.39, PAD, false);
       ctx.restore();
     }
     ellipse(0, y, rx, ry, FUR, true);
+    ellipse(0, y + ry * 0.38, rx * 0.78, ry * 0.55, FUR, false);
     cheeks(r, r.h * 0.15, "#F2367A");
-    drawEyes(r);
+    drawEyes(r, { browColor: "#B7AED3" });
     // Nose twitches while your mouth moves
-    const nw = r.w * 0.07, nx = r.nose.x, ny = r.nose.y + Math.sin(r.t * 28) * r.w * 0.007 * Math.min(1, r.jaw * 4);
+    const nw = r.w * 0.072, nx = r.nose.x, ny = r.nose.y + Math.sin(r.t * 28) * r.w * 0.007 * Math.min(1, r.jaw * 4);
     ctx.beginPath();
     ctx.moveTo(nx - nw, ny - nw * 0.5);
     ctx.quadraticCurveTo(nx, ny - nw * 0.95, nx + nw, ny - nw * 0.5);
     ctx.quadraticCurveTo(nx + nw * 0.25, ny + nw * 0.7, nx, ny + nw * 0.75);
     ctx.quadraticCurveTo(nx - nw * 0.25, ny + nw * 0.7, nx - nw, ny - nw * 0.5);
     ctx.fillStyle = "#F2367A"; ctx.fill();
+    ellipse(nx - nw * 0.25, ny - nw * 0.3, nw * 0.22, nw * 0.14, "#FFFFFFAA", false);
     // Mouth: open with buck teeth, a kiss, or a smile that curls up
     const my = Math.max(r.mouth.y, ny + nw * 1.6), mw = r.w * 0.11;
     if (r.jaw > 0.12) {
       const oh = r.h * 0.6 * r.jaw;
       ellipse(nx, my + oh / 2, mw * 1.3, oh / 2 + 3, "#5A2240", false);
-      ellipse(nx, my + oh * 0.8, mw * 0.7, oh * 0.18, "#E86A8E", false);   // tongue
+      ellipse(nx, my + oh * 0.8, mw * 0.7, oh * 0.18, "#E86A8E", false);
       const tw = mw * 0.56, th = Math.min(oh * 0.55, r.w * 0.175);
       ctx.fillStyle = "#FFFFFF"; ctx.fillRect(nx - tw - 1, my, tw, th); ctx.fillRect(nx + 1, my, tw, th);
     } else if (r.pucker > 0.5) {
@@ -1753,32 +1810,50 @@ const CHARACTER = {
 
   santa(r) {
     const { rx, ry, y } = head(r);
+    // Red suit, white fur trim, black belt & gold buckle
+    const { top, bw, bh } = drawTorso(r, { fill: "#D7263D", collar: "#FFFFFF" });
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(-r.w * 0.07, top, r.w * 0.14, bh);
+    ctx.fillStyle = "#1F1B3D";
+    ctx.fillRect(-bw * 0.9, top + bh * 0.48, bw * 1.8, r.h * 0.15);
+    ctx.strokeStyle = "#F4C430"; ctx.lineWidth = Math.max(3, r.w * 0.03);
+    ctx.strokeRect(-r.w * 0.13, top + bh * 0.45, r.w * 0.26, r.h * 0.21);
+
     ellipse(0, y, rx * 0.92, ry, "#F6CBAE", false);
     cheeks(r, r.h * 0.08, "#E8505B", 0.35);
-    // Beard: a cloud of white puffs around the lower face
-    for (let i = 0; i <= 10; i++) {
-      const a = Math.PI * (0.02 + 0.96 * i / 10);
-      ellipse(Math.cos(a) * rx * 0.88, y + Math.sin(a) * ry * 0.95, r.w * 0.16, r.w * 0.16, "#FFFFFF", false);
+    // Beard: a fuller cloud of white puffs around the lower face
+    for (let i = 0; i <= 12; i++) {
+      const a = Math.PI * (0.0 + 1.0 * i / 12);
+      ellipse(Math.cos(a) * rx * 0.9, y + Math.sin(a) * ry * 0.98, r.w * 0.17, r.w * 0.17, "#FFFFFF", false);
     }
-    ellipse(0, y + ry * 0.62, rx * 0.8, ry * 0.55, "#FFFFFF", false);
+    ellipse(0, y + ry * 0.68, rx * 0.82, ry * 0.58, "#FFFFFF", false);
     drawMouth(r, r.mouth.x, r.mouth.y + r.h * 0.04, r.w * 0.1, { color: "#B4434B" });
     drawEyes(r, { size: 0.07 });
     // Bushy eyebrows lift with yours
-    for (const e of [r.eR, r.eL]) ellipse(e.x, e.y - r.w * (0.11 + 0.06 * r.brows), r.w * 0.11, r.w * 0.045, "#FFFFFF", false);
+    for (const e of [r.eR, r.eL]) ellipse(e.x, e.y - r.w * (0.11 + 0.06 * r.brows), r.w * 0.115, r.w * 0.046, "#FFFFFF", false);
     // Moustache curls up as you smile
     for (const side of [-1, 1]) {
       ctx.save();
       ctx.translate(r.nose.x + side * r.w * 0.11, r.nose.y + r.w * 0.09);
       ctx.rotate(side * (0.25 - 0.35 * r.smile));
-      ellipse(0, 0, r.w * 0.14, r.w * 0.065, "#FFFFFF", false);
+      ellipse(0, 0, r.w * 0.145, r.w * 0.068, "#FFFFFF", false);
       ctx.restore();
     }
-    ellipse(r.nose.x, r.nose.y + r.w * 0.02, r.w * 0.075, r.w * 0.065, "#E8826E", false);
+    ellipse(r.nose.x, r.nose.y + r.w * 0.02, r.w * 0.078, r.w * 0.066, "#E8826E", false);
+    ellipse(r.nose.x - r.w * 0.025, r.nose.y, r.w * 0.024, r.w * 0.018, "#FFFFFF88", false);
     floppyHat(r, { color: "#D7263D", trim: "#FFFFFF", tipColor: "#FFFFFF" });
   },
 
   reindeer(r) {
     const { rx, ry, y } = head(r);
+    // Reindeer torso with cream chest patch, festive red collar & jingle bell
+    const { top, bh } = drawTorso(r, { fill: "#8C5E3C", outline: "#6E472B" });
+    ellipse(0, top + bh * 0.55, rx * 0.72, bh * 0.44, "#E3C29F", false);
+    ctx.fillStyle = "#D7263D";
+    ctx.beginPath(); ctx.roundRect(-rx * 0.75, top - r.h * 0.02, rx * 1.5, r.h * 0.15, r.h * 0.07); ctx.fill();
+    ellipse(0, top + r.h * 0.15, r.w * 0.085, r.w * 0.085, "#F4C430", false);
+    line([[-r.w * 0.04, top + r.h * 0.18], [r.w * 0.04, top + r.h * 0.18]], "#8A6A00", Math.max(1.5, r.w * 0.012));
+
     // Antlers rise a little with your eyebrows
     const lift = r.brows * r.h * 0.08;
     for (const s of [-1, 1]) {
@@ -1797,31 +1872,41 @@ const CHARACTER = {
       ellipse(s * r.w * 0.12, 0, r.w * 0.1, r.w * 0.035, "#E9B7A0", false);
       ctx.restore();
     }
-    ellipse(0, y, rx * 0.88, ry, "#9A6B47", false);
-    ellipse(0, r.nose.y + r.h * 0.1, rx * 0.55, ry * 0.42, "#E3C29F", false);
-    drawEyes(r, { size: 0.08 });
+    ellipse(0, y, rx * 0.86, ry, "#9A6B47", false);
+    ellipse(0, y - ry * 0.32, rx * 0.68, ry * 0.45, "#8C5E3C", false);
+    ellipse(0, r.nose.y + r.h * 0.1, rx * 0.58, ry * 0.44, "#E3C29F", false);
+    drawEyes(r, { size: 0.08, browColor: "#5C3A21" });
     drawMouth(r, r.mouth.x, r.mouth.y + r.h * 0.07, r.w * 0.1);
-    ellipse(r.nose.x, r.nose.y + r.w * 0.03, r.w * 0.12, r.w * 0.085, "#3B2416", false);
-    ellipse(r.nose.x - r.w * 0.04, r.nose.y, r.w * 0.03, r.w * 0.02, "#FFFFFF88", false);
+    const glow = Math.max(r.smile, r.brows) > 0.45;
+    ellipse(r.nose.x, r.nose.y + r.w * 0.03, r.w * 0.12, r.w * 0.088, glow ? "#E62E2D" : "#3B2416", false);
+    ellipse(r.nose.x - r.w * 0.04, r.nose.y, r.w * 0.032, r.w * 0.022, "#FFFFFF99", false);
   },
 
   snowman(r) {
     const { rx, ry, y } = head(r);
+    // Round snowball body below the head with coal buttons
+    const bodyY = y + ry * 1.68, bodyRx = rx * 1.32, bodyRy = Math.min(ry, rx) * 1.28;
+    ctx.strokeStyle = "#D5E2F3"; ctx.lineWidth = Math.max(2, r.w * 0.022);
+    ellipse(0, bodyY, bodyRx, bodyRy, "#FBFDFF", true);
+    for (const k of [-0.25, 0.08, 0.4]) ellipse(0, bodyY + bodyRy * k, r.w * 0.035, r.w * 0.035, "#22222A", false);
+
     // Scarf under the chin
     ctx.fillStyle = "#C8283A";
-    ctx.beginPath(); ctx.roundRect(-rx * 0.8, y + ry * 0.78, rx * 1.6, r.h * 0.16, r.h * 0.08); ctx.fill();
-    ctx.beginPath(); ctx.roundRect(rx * 0.3, y + ry * 0.85, r.w * 0.16, r.h * 0.42, r.w * 0.05); ctx.fill();
-    ctx.strokeStyle = "#D5E2F3"; ctx.lineWidth = Math.max(2, r.w * 0.02);
+    ctx.beginPath(); ctx.roundRect(-rx * 0.82, y + ry * 0.78, rx * 1.64, r.h * 0.16, r.h * 0.08); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(rx * 0.3, y + ry * 0.85, r.w * 0.17, r.h * 0.46, r.w * 0.05); ctx.fill();
+
     ellipse(0, y, rx * 0.95, Math.min(ry, rx), "#FBFDFF", true);
-    cheeks(r, r.h * 0.1, "#F2367A", 0.12);
-    drawEyes(r, { size: 0.065, color: "#22222A" });
-    // Carrot nose
+    cheeks(r, r.h * 0.1, "#F2367A", 0.14);
+    drawEyes(r, { size: 0.068, color: "#22222A", browColor: "#5A4638" });
+    // Carrot nose with subtle ridges
     const n = r.nose;
     ctx.beginPath();
-    ctx.moveTo(n.x - r.w * 0.02, n.y - r.w * 0.045);
-    ctx.lineTo(n.x + r.w * 0.3, n.y + r.w * 0.02);
-    ctx.lineTo(n.x - r.w * 0.02, n.y + r.w * 0.045);
+    ctx.moveTo(n.x - r.w * 0.02, n.y - r.w * 0.048);
+    ctx.lineTo(n.x + r.w * 0.31, n.y + r.w * 0.02);
+    ctx.lineTo(n.x - r.w * 0.02, n.y + r.w * 0.048);
     ctx.closePath(); ctx.fillStyle = "#F28C28"; ctx.fill();
+    for (const k of [0.06, 0.14, 0.21])
+      line([[n.x + r.w * k, n.y - r.w * 0.025], [n.x + r.w * k, n.y + r.w * 0.025]], "#C96A12", Math.max(1.2, r.w * 0.008));
     // Coal mouth: dots along a smile, or a ring when your mouth opens
     const mx = r.mouth.x, my = r.mouth.y + r.h * 0.05, mw = r.w * 0.17;
     for (let i = 0; i < 6; i++) {
@@ -1829,7 +1914,7 @@ const CHARACTER = {
       const [dx, dy] = r.jaw > 0.15
         ? [Math.cos(i / 6 * Math.PI * 2) * mw * 0.45, Math.sin(i / 6 * Math.PI * 2) * r.h * 0.2 * r.jaw]
         : [k * mw, (1 - k * k) * mw * 0.35 - r.smile * r.h * 0.06 * k * k];
-      ellipse(mx + dx, my + dy, r.w * 0.022, r.w * 0.022, "#22222A", false);
+      ellipse(mx + dx, my + dy, r.w * 0.023, r.w * 0.023, "#22222A", false);
     }
     // Striped knit hat with a pompom
     const band = y - ry * 0.55;
@@ -1847,29 +1932,53 @@ const CHARACTER = {
 
   elf(r) {
     const { rx, ry, y } = head(r);
+    // Green elf tunic with red collar & gold-buckled belt
+    const { top, bw, bh } = drawTorso(r, { fill: "#2E8B57", collar: "#C8283A" });
+    ctx.fillStyle = "#4A2C18";
+    ctx.fillRect(-bw * 0.9, top + bh * 0.48, bw * 1.8, r.h * 0.14);
+    ctx.strokeStyle = "#F4C430"; ctx.lineWidth = Math.max(2.5, r.w * 0.026);
+    ctx.strokeRect(-r.w * 0.11, top + bh * 0.45, r.w * 0.22, r.h * 0.2);
+
     // Pointy ears
     for (const s of [-1, 1]) {
       ctx.beginPath();
       ctx.moveTo(s * rx * 0.8, y - ry * 0.05);
-      ctx.quadraticCurveTo(s * rx * 1.5, y - ry * 0.55, s * rx * 1.45, y - ry * 0.75);
+      ctx.quadraticCurveTo(s * rx * 1.52, y - ry * 0.58, s * rx * 1.48, y - ry * 0.78);
       ctx.quadraticCurveTo(s * rx * 1.1, y - ry * 0.2, s * rx * 0.8, y + ry * 0.25);
       ctx.fillStyle = "#F3C6A5"; ctx.fill();
     }
     ellipse(0, y, rx * 0.86, ry, "#F6CFB2", false);
+    ellipse(0, y + ry * 0.42, rx * 0.62, ry * 0.52, "#F6CFB2", false);
     cheeks(r, r.h * 0.12, "#E8505B", 0.3);
     // Freckles
     for (const s of [-1, 1]) for (const [fx, fy] of [[0.26, 0.05], [0.33, 0.1], [0.22, 0.12]])
-      ellipse(s * r.w * fx, r.h * fy, r.w * 0.012, r.w * 0.012, "#C98A64", false);
-    drawEyes(r, { size: 0.08 });
+      ellipse(s * r.w * fx, r.h * fy, r.w * 0.013, r.w * 0.013, "#C98A64", false);
+    drawEyes(r, { size: 0.082 });
     for (const e of [r.eR, r.eL])
-      line([[e.x - r.w * 0.08, e.y - r.w * (0.11 + 0.06 * r.brows)], [e.x + r.w * 0.08, e.y - r.w * (0.13 + 0.06 * r.brows)]], "#8A4B2A", Math.max(2, r.w * 0.02));
-    ellipse(r.nose.x, r.nose.y + r.w * 0.02, r.w * 0.05, r.w * 0.045, "#EBA98A", false);
+      line([[e.x - r.w * 0.085, e.y - r.w * (0.11 + 0.06 * r.brows)], [e.x + r.w * 0.085, e.y - r.w * (0.135 + 0.06 * r.brows)]], "#8A4B2A", Math.max(2, r.w * 0.02));
+    ellipse(r.nose.x, r.nose.y + r.w * 0.02, r.w * 0.052, r.w * 0.046, "#EBA98A", false);
     drawMouth(r, r.mouth.x, r.mouth.y + r.h * 0.03, r.w * 0.11);
     floppyHat(r, { color: "#2E8B57", trim: "#C8283A", tipColor: "#F4C430", tipSize: 0.08, bell: true });
   },
 
   gingerbread(r) {
     const { rx, ry, y } = head(r);
+    // Gingerbread torso with icing zigzag trim, gumdrop buttons & red bow tie
+    const { top, bw, bh } = drawTorso(r, { fill: "#C27A43", outline: "#9C5A2B" });
+    const zig = [];
+    for (let i = 0; i <= 8; i++) zig.push([-bw * 0.8 + i * bw * 1.6 / 8, top + bh * 0.72 + (i % 2 ? -1 : 1) * r.h * 0.04]);
+    line(zig, "#FFFFFF", Math.max(2, r.w * 0.02));
+    for (const [k, col] of [[0.26, "#E62E2D"], [0.48, "#2E8B57"]])
+      ellipse(0, top + bh * k, r.w * 0.055, r.w * 0.055, col, false);
+    for (const s of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(0, top + r.h * 0.04);
+      ctx.lineTo(s * r.w * 0.16, top - r.h * 0.03);
+      ctx.lineTo(s * r.w * 0.16, top + r.h * 0.11);
+      ctx.closePath(); ctx.fillStyle = "#E62E2D"; ctx.fill();
+    }
+    ellipse(0, top + r.h * 0.04, r.w * 0.04, r.w * 0.04, "#FFFFFF", false);
+
     ctx.strokeStyle = "#9C5A2B"; ctx.lineWidth = Math.max(3, r.w * 0.03);
     ellipse(0, y, rx * 0.95, ry, "#C27A43", true);
     // Icing scallops around the edge
@@ -1879,10 +1988,10 @@ const CHARACTER = {
       ctx.beginPath(); ctx.arc(x, yy, r.w * 0.04, a + Math.PI * 0.5, a + Math.PI * 1.5); ctx.stroke();
     }
     ctx.globalAlpha = 0.6 + 0.4 * r.smile;
-    for (const s of [-1, 1]) ellipse(s * r.w * 0.32, r.h * 0.12, r.w * 0.07, r.w * 0.07, "#F28CB1", false);
+    for (const s of [-1, 1]) ellipse(s * r.w * 0.32, r.h * 0.12, r.w * 0.072, r.w * 0.072, "#F28CB1", false);
     ctx.globalAlpha = 1;
-    drawEyes(r, { size: 0.07, color: "#3A1E0E", ring: "#FFFFFF" });
-    ellipse(r.nose.x, r.nose.y + r.w * 0.02, r.w * 0.035, r.w * 0.035, "#FFFFFF", false);
+    drawEyes(r, { size: 0.072, color: "#3A1E0E", ring: "#FFFFFF", browColor: "#FFFFFF" });
+    ellipse(r.nose.x, r.nose.y + r.w * 0.02, r.w * 0.036, r.w * 0.036, "#FFFFFF", false);
     drawMouth(r, r.mouth.x, r.mouth.y + r.h * 0.04, r.w * 0.14, { color: "#FFFFFF", inside: "#6B3416", stroke: 0.024 });
   }
 };
