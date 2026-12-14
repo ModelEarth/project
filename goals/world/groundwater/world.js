@@ -574,11 +574,13 @@ let dragging = false, dragged = 0, px = 0, py = 0, touchId = null;
 function controls() {
   for (const [i, n] of NAMES.entries()) { const b = document.createElement("button"); b.type = "button"; b.dataset.view = n; b.textContent = n[0].toUpperCase() + n.slice(1); b.title = `${VIEWS[n].shows} (${i + 1})`; b.addEventListener("click", () => { setTour(false); go(n); }); $("gw-viewlist").append(b); }
   const views = movable($("gw-views"), { least: () => [170, 150] }); // dragged, and resized from its sides and corners
-  const showViews = (on) => { $("gw-views").hidden = !on; $("gw-open").hidden = on; if (on) views.fit(); $(on ? "gw-close" : "gw-open").focus({ preventScroll: true }); }; // closed, a water icon opens it again
-  $("gw-close").addEventListener("click", () => showViews(false)); $("gw-open").addEventListener("click", () => {
-    if (!document.querySelector("#worldPanel.moved, #gw-views.moved")) api.panels?.hide(); // it'd be under that panel
-    showViews(true);
+  // its water icon, beside the panel's (as Heritage Grove's and the scenes' menu icons), opens it and closes it again
+  const showViews = (on, focus) => { $("gw-views").hidden = !on; $("gw-open").setAttribute("aria-expanded", String(on)); if (on) views.fit(); if (focus) $(on ? "gw-close" : "gw-open").focus({ preventScroll: true }); };
+  $("gw-close").addEventListener("click", () => showViews(false, true)); $("gw-open").addEventListener("click", () => {
+    if ($("gw-views").hidden && !document.querySelector("#worldPanel.moved, #gw-views.moved")) api.panels?.hide(); // it'd be under that panel
+    showViews($("gw-views").hidden);
   });
+  showViews(!$("gw-views").hidden);
   $("gw-more").addEventListener("click", (e) => { const all = $("gw-views").classList.toggle("all"); e.currentTarget.setAttribute("aria-expanded", String(all)); e.currentTarget.textContent = all ? "Fewer" : "All viewpoints"; });
   $("gw-depth").addEventListener("input", (e) => { setYears(false); water.to = 55 - e.target.value; showFeet(); });
   $("gw-cut").addEventListener("click", () => { closeCut = 0; setCut(!cutTo); });
