@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heritage Grove: before and after</title>
+<link rel="shortcut icon" href="data:image/x-icon;," type="image/x-icon">
+<style>
+  :root { color-scheme: dark; --bg: #15130f; --card: #1f1c17; --line: #36312a; --text: #ece6da; --dim: #a69d8e; --start: #c98b5a; --end: #7fb7a4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header, main { max-width: 1260px; margin: 0 auto; padding: 0 24px; }
+  header { padding-top: 32px; padding-bottom: 8px; }
+  h1 { margin: 0 0 8px; font-size: 28px; font-weight: 600; }
+  header p { margin: 0 0 8px; max-width: 900px; color: var(--dim); }
+  header a, footer a { color: var(--end); }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 8px; }
+  nav a { padding: 4px 10px; border: 1px solid var(--line); border-radius: 14px; color: var(--text); text-decoration: none; font-size: 14px; }
+  nav a:hover { border-color: var(--dim); }
+  section { margin: 28px 0 40px; scroll-margin-top: 16px; }
+  h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+  .note { margin: 0 0 12px; color: var(--dim); font-size: 14px; }
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 600px)); gap: 12px; }
+  figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #000; }
+  figcaption { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; font-size: 13px; color: var(--dim); }
+  .tag { font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .start .tag { color: var(--start); }
+  .end .tag { color: var(--end); }
+  footer { max-width: 1260px; margin: 0 auto; padding: 8px 24px 40px; color: var(--dim); font-size: 14px; }
+  @media (max-width: 800px) { .pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Heritage Grove: before and after</h1>
+  <p>Twelve views of the <a href="../">Heritage Grove</a> scene, each shown as first rendered during testing (Start) and in the
+    final build (End).</p>
+  <p>The Start set is the first full set of viewpoints, the one the first visual critic reviewed. Its five season and night
+    pictures were rendered a few minutes earlier. The End set comes from the build that passed the performance and
+    control checks, after six critic rounds. The scenes were rendered at 2560×1440 (the five early season and night
+    pictures at 1280×720) and are shown here 600 pixels wide.</p>
+  <nav id="toc"></nav>
+</header>
+
+<main id="pairs"></main>
+
+<footer>
+  The pictures are in the start and end folders beside this page, under the same names. The critic's final review is in
+  <a href="../report/critic-final.md">../report/critic-final.md</a>.
+</footer>
+
+<script>
+// Each pair: the file name (the same in start/ and end/), a title and a note on what changed
+const PAIRS = [
+  ['pose-1', 'Viewpoint 1: the porch across the lawn', 'The farmhouse, the solar pergola and the spider weeders on the path, autumn afternoon.'],
+  ['pose-2', 'Viewpoint 2: into the low sun', 'The blue core around the sun with a warm halo, long shadows on the lawn, the bronze hatch to the grotto.'],
+  ['pose-3', 'Viewpoint 3: the bonsai terraces', 'Footbridge, raked gravel, specimen bonsai on pedestals and the heron waterer.'],
+  ['pose-4', 'Viewpoint 4: the lake', 'The house mirrored in the lake, with the dock, rowboat and cascade. The reflection is multisampled in the End picture.'],
+  ['pose-5', 'Viewpoint 5: the carriage house', 'The moss-roofed garage and the tripod harvester. This viewpoint was reframed between Start and End.'],
+  ['pose-6', 'Viewpoint 6: the head of the stream', 'The copper-and-glass water towers and the tea house. This viewpoint was reframed between Start and End.'],
+  ['tour-strip', 'The 60-second guided tour', 'Frames taken at even steps through the fly-through.'],
+  ['spring-garden', 'Spring: the bonsai terraces', 'Blossom, petals drifting and morning mist on the lake.'],
+  ['summer-garden', 'Summer: the bonsai terraces', 'Full green canopy, with the sprinklers running in one bed.'],
+  ['night', 'Autumn night', 'Lamps, lit windows and the robots’ status lights as the main light.'],
+  ['winter-dusk', 'Winter dusk, A Christmas Carol', 'Snow, the gas lamps lit, garlands and wreaths on the porch.'],
+  ['christmas-night', 'Christmas night', 'Snowfall under a starry sky, with the house and lamps lit.'],
+];
+
+const main = document.getElementById('pairs'), toc = document.getElementById('toc');
+for (const [name, title, note] of PAIRS) {
+  const sec = document.createElement('section'); sec.id = name;
+  const h = document.createElement('h2'); h.textContent = title;
+  const p = document.createElement('p'); p.className = 'note'; p.textContent = note;
+  const pair = document.createElement('div'); pair.className = 'pair';
+  for (const side of ['start', 'end']) {
+    const src = side + '/' + name + '.jpg';
+    const fig = document.createElement('figure'); fig.className = side;
+    const img = document.createElement('img'); img.src = src; img.loading = 'lazy'; img.decoding = 'async';
+    img.width = 600; img.height = 337; img.alt = title + ', ' + side;
+    const cap = document.createElement('figcaption');
+    const tag = document.createElement('span'); tag.className = 'tag'; tag.textContent = side;
+    cap.append(tag); fig.append(img, cap); pair.append(fig);
+  }
+  sec.append(h, p, pair); main.append(sec);
+  const link = document.createElement('a'); link.href = '#' + name; link.textContent = title.replace(/:.*/, ''); toc.append(link);
+}
+</script>
+</body>
+</html>
