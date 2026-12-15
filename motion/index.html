@@ -727,6 +727,8 @@ const MODELS = "https://storage.googleapis.com/mediapipe-models/";
 const video = $("cam"), canvas = $("overlay"), ctx = canvas.getContext("2d");
 const backdrop = $("backdrop"), bctx = backdrop.getContext("2d");   // snow and drifting lights, behind the lines
 const ptrEl = $("cursor"), eyeEl = $("eyeCursor");
+// Defined before the saved settings are applied below, since a saved face close-up uses it while the page loads
+const clamp = (v, lo = -1, hi = 1) => Math.min(hi, Math.max(lo, v));
 
 let paused = false, stopped = false, lastFrame = -1, frame = 0, aspect = 4 / 3, poses = [];
 // Pink pointer circle (hands) and blue eye circle (eyes and head)
@@ -1015,7 +1017,6 @@ setupMenu($("videoBtn"), $("videoMenu"), it => {
 // ---------- Geometry ----------
 const dist = (a, b) => Math.hypot((a.x - b.x) * aspect, a.y - b.y);
 const extended = (h, tip, pip) => dist(h[0], h[tip]) > dist(h[0], h[pip]) * 1.15;
-const clamp = (v, lo = -1, hi = 1) => Math.min(hi, Math.max(lo, v));
 
 // Fires once after `active` has stayed true for `ms`, showing progress in the guide
 function held(name, active, now, ms = 1000) {
