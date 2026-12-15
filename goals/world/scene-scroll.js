@@ -25,12 +25,14 @@
   function setActive(on) {
     if (fullscreen) fullscreen.classList.toggle("scene-active", on);
   }
-  // Whether a pointer event at this target is on the scene: the scene itself, or #fullscreen where the iframe ignores the pointer.
+  // Whether a pointer event at this target is on the scene: the scene itself, or what's under the iframe where it ignores the
+  // pointer: #fullscreen, or the element around the iframe in it (the world page's #goals-scenes).
   function onScene(e) {
     const t = e.target;
     if (!fullscreen || !(t instanceof Element) || !fullscreen.contains(t)) return false;
-    return !!t.closest(SCENE) || (t === fullscreen && !!fullscreen.querySelector("iframe.goals-scene"));
+    return !!t.closest(SCENE) || under(t);
   }
+  const under = (t) => { const f = frame(); return !!f && t !== f && t.contains(f); };
   // Ahead of the scene's own wheel listeners (capturing on window, from the <head>), so the page scrolls by default.
   addEventListener("wheel", (e) => {
     if (active() || whole() || !onScene(e)) return;
@@ -65,7 +67,7 @@
     if (onScene(e)) {
       const f = frame(), was = active();
       setActive(true); if (f) give(f);
-      if (f && !was && e.target === fullscreen && e.pointerType !== "touch") { passing = true; pass(e, "pointerdown"); setTimeout(() => { passing = false; }, 1500); } // its pointerup, if it comes here and not to the iframe
+      if (f && !was && under(e.target) && e.pointerType !== "touch") { passing = true; pass(e, "pointerdown"); setTimeout(() => { passing = false; }, 1500); } // its pointerup, if it comes here and not to the iframe
     }
     else if (!fullscreen.contains(e.target)) setActive(false);
   }, true);
