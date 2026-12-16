@@ -427,6 +427,11 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
   // A new conversation sets it aside again, even when it was asked for in the last one; the turns of one conversation don't
   let talking = false;
   document.addEventListener("voice-chat:state", (e) => { const now = ["listening", "thinking", "speaking"].includes(e.detail?.state); if (now && !talking) panel.classList.remove("asked"); talking = now; }, true);
+  // The voice widget's Conversation X closed all of the conversation (voice-chat:closed): the controls come back, even if
+  // their own X had closed them, here or from the page around a scene's frame
+  const reopen = () => { panel.classList.remove("closed"); showReveal(); };
+  document.addEventListener("voice-chat:closed", reopen, true);
+  try { if (parent !== window) parent.document.addEventListener("voice-chat:closed", reopen, true); } catch { } // another site's page
 
   // Direction: steers while the pointer is over the pad or just around it (flythru.css), or held on it by touch, more the
   // farther from its middle
