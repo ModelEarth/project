@@ -1,0 +1,4 @@
+component,station,parameter,value,unit,date,source
+pond,,"Highest salinity, July 2019 to July 2025",41.9,ppt,2025-07,"Tentative Order R9-2026-0007, Table F-2, page F-11"
+pond,,"Temperature of the discharge, permit term",54.7 to 78.5,°F,2025,"Tentative Order R9-2026-0007, page F-35"
+ocean,,"Natural salinity at Scripps Pier, monthly means",33.42 to 33.66,ppt,2025-04,"Tentative Order R9-2026-0007, page H.1-62"

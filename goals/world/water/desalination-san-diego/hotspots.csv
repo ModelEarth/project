@@ -1,0 +1,10 @@
+name,short,kind,x,y,z,says
+Intake screens,Intake,to,-52,1,-16,Seawater is drawn from Agua Hedionda Lagoon through screens that keep out fish and debris.
+Intake pumps,Pumps,to,-51,4,22,These lift seawater and send it to the plant's filters.
+Pretreatment filters,Filters,to,79,9,-36,Beds of granular media catch fine particles before the membranes.
+Reverse osmosis building,Membranes,to,71,9,6,"More than 2,000 pressure vessels hold over 16,000 membranes."
+Energy recovery devices,Recovery,to,64,8,-9,144 devices pass the brine's pressure to incoming seawater.
+Product water storage and pumps,Drinking water,to,106,9,37,Finished water is stored here and pumped 10 miles inland.
+Discharge pond,Pond,to,-88,0,-8,Brine mixes with more seawater before it goes to the ocean.
+Ocean outfall,Outfall,to,-136,0,23,The diluted brine passes between two jetties to the ocean.
+Encina Generating Station (former),Encina,to,0,6,96,"The power plant here stopped generating on December 11, 2018."

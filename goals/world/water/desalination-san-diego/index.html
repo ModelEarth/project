@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A 2D map and illustrative 3D model of the Carlsbad Desalination Plant in San Diego County. Follow seawater from the lagoon to drinking water and back to the ocean.">
+<meta name="theme-color" content="#0d1d25">
+<meta name="agent-guidance" content="Educational Clean Water world. Use window.DesalinationWorld.select, view, pathway, intake, set, preset, setWeather, camera, tour and state. All actions are ordinary page controls too. Flows are MGD (million US gallons a day), salinity is ppt. A simulation, not live plant data.">
+<title>Desalination in San Diego · ModelEarth</title>
+<link rel="icon" href="../../img/icons/water.svg" type="image/svg+xml">
+<link type="text/css" rel="stylesheet" href="/localsite/css/base.css" id="/localsite/css/base.css" />
+<!-- A new number here, in every ?v=, makes browsers fetch this page's scripts and styles again instead of using saved copies. -->
+<script type="importmap">{"imports": {"./carlsbad-map.js": "./carlsbad-map.js?v=8", "./component-interactions.js": "./component-interactions.js?v=8", "./data-panels.js": "./data-panels.js?v=8", "./environment.js": "./environment.js?v=8", "./geographic-scene.js": "./geographic-scene.js?v=8", "./geometry.js": "./geometry.js?v=8", "./model.js": "./model.js?v=8", "./plant-model.js": "./plant-model.js?v=8", "./process-flow.js": "./process-flow.js?v=8", "./renderer.js": "./renderer.js?v=8", "./report-integration.js": "./report-integration.js?v=8", "./site-map.js": "./site-map.js?v=8", "./water-animation.js": "./water-animation.js?v=8", "./water-story.js": "./water-story.js?v=8", "./calculations.js": "./calculations.js?v=8", "./webgpu.js": "./webgpu.js?v=8"}}</script>
+<!-- The page scrolls over the scene until it's clicked, ahead of the scene's own listeners -->
+<script src="../../scene-scroll.js"></script>
+<script type="text/javascript" src="/localsite/js/localsite.js?showheader=false&showfooter=false&defaultlook=dark"></script>
+<!-- The Clean Energy page's styles, so the two are a set; desalination.css has what's different here. -->
+<link rel="stylesheet" href="../../panels.css"><link rel="stylesheet" href="../../../css/world-goals.css"><link rel="stylesheet" href="../../energy/energy.css"><link rel="stylesheet" href="desalination.css?v=8">
+</head>
+<body>
+<a class="skip" href="#controls">Skip to the water controls</a>
+<header class="page-head"><a class="brand" href="../../../#tab=goals"><span class="brand-mark">m<span>e</span></span> MODELEARTH <span class="divider">/</span> GOAL WORLDS</a><span class="tag">06 <span>CLEAN WATER</span></span><a class="back" href="../">Clean Water ↗</a></header>
+<div id="datascape" class="pageDatascape"></div>
+<section class="world" id="fullscreen" data-talk="../../talk-circle.yaml" data-talk-icon="lower-right" aria-label="3D model of the Carlsbad Desalination Plant">
+<canvas id="scene" data-scene tabindex="0" aria-label="3D model of the plant. Drag or use arrow keys to orbit. Use plus and minus to zoom." aria-describedby="camera-help"></canvas>
+<div id="labels" aria-label="Places in the model"></div>
+<div id="map2d" hidden></div>
+<div class="scene-top"><div class="location"><span class="live-dot"></span> CARLSBAD DESALINATION PLANT <small>San Diego County · Illustrative model</small>
+<span class="pair" role="group" aria-label="View"><button type="button" data-view="3d" aria-pressed="true">3D model</button><button type="button" data-view="2d" aria-pressed="false">2D map</button></span></div>
+<nav id="stages" aria-label="The process, step by step"></nav>
+<span class="scene-buttons"><button id="params" class="glass" type="button" aria-pressed="false" aria-label="Show the scenario controls on the scene" title="Scenario controls"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button id="full" class="glass" type="button" aria-label="Show the scene full screen" title="Full screen"><svg class="to-screen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></span></div>
+<div id="fallback" hidden role="status"></div>
+<div class="scene-caption"><span>SAN DIEGO COUNTY</span><h2>Carlsbad Desalination Plant</h2><p>Seawater comes in from the lagoon, drinking water leaves by pipeline, and the salt goes back to the ocean. Click any part or pipe to learn about it.</p></div>
+<aside id="info" aria-label="Information" aria-live="polite" hidden></aside>
+<div class="view-tools"><button class="glass only-3d" data-camera="overview">↺ Reset view</button><button class="glass only-3d" data-camera="top">Top-down</button><button class="glass only-3d" data-camera="isometric">Isometric</button><button class="glass only-3d" data-camera="plant">Plant</button><button class="glass only-3d" data-camera="coast">Coast</button><button class="glass only-3d" id="spin" aria-pressed="false">⟳ Turn</button><button class="glass only-3d" id="cutaway" aria-pressed="false">Lift the roofs</button><button class="glass only-3d" id="flight" aria-pressed="false" disabled>First person</button><button class="glass only-2d" data-camera="overview">↺ Reset map</button><button class="glass" id="tour" aria-pressed="false">▷ Follow the water</button></div>
+<div class="time-strip only-3d" role="group" aria-label="Time of day in the scene"><button type="button" id="day" class="round" aria-label="Play the day" aria-pressed="false">▶</button><output id="clock" for="time"></output><label class="sr-only" for="time">Time of day in hours</label><input id="time" type="range" min="0" max="23.99" step="0.05">
+<span class="chips"><button type="button" data-hour="6">Sunrise</button><button type="button" data-hour="12">Noon</button><button type="button" data-hour="18">Sunset</button><button type="button" data-hour="0">Midnight</button></span></div>
+<p id="flight-help" class="flight-help" hidden>WASD move · Q down / E up · Shift fast · 1–6 places · H stats · Esc exit<br>Touch: drag to look · two fingers to move</p>
+<output id="flight-stats" class="flight-stats" hidden></output>
+<p id="camera-help" class="camera-help only-3d">DRAG TO TURN · SHIFT-DRAG TO MOVE · CLICK, THEN SCROLL TO ZOOM</p>
+<div class="scene-legend"><button type="button" id="flows-toggle" aria-expanded="true">Water</button><div class="legend-body">
+<div class="chips" role="group" aria-label="Pathways"><button type="button" data-pathway="all">All</button><button type="button" data-pathway="fresh">Drinking</button><button type="button" data-pathway="brine">Brine</button></div>
+<p class="is-simulated">Simulated, MGD</p><div id="flows"></div>
+<dl id="now"><div><dt>Salt to the ocean</dt><dd id="now-salt"></dd></div><div><dt>Electric power</dt><dd id="now-energy"></dd></div><div><dt>People supplied</dt><dd id="now-people"></dd></div></dl>
+<div class="chips"><button type="button" id="play">Ⅱ Pause water</button><button type="button" id="restart" title="Start again from the intake">↺ Restart</button></div>
+<p>Intake</p><div class="chips stack" role="group" aria-label="Intake design"><button type="button" data-intake-design="pdf">2020 design (PDF)</button><button type="button" data-intake-design="built">Built in 2024</button></div>
+</div></div>
+<div class="mobile-shade"></div>
+</section>
+<section class="scenarios" aria-labelledby="scenario-title"><div><h2 id="scenario-title">Change how the plant runs</h2><p>Pick a situation and watch the water, salt and power change. <button type="button" id="own">Set your own</button></p></div><div class="scenario-buttons">
+<button data-preset="typical" aria-pressed="true"><b>Documented baseline</b><small>The permit document's 50 MGD example</small></button>
+<button data-preset="maximum" aria-pressed="false"><b>Most it can make</b><small>60 MGD, just under the salt limit</small></button>
+<button data-preset="undiluted" aria-pressed="false"><b>Too little dilution</b><small>What if: saltier than allowed</small></button>
+<button data-preset="wasteful" aria-pressed="false"><b>No energy recovery</b><small>What if: pumps do all the work</small></button></div></section>
+<main class="energy-main">
+<div class="workspace">
+<div class="intro"><div><p class="eyebrow">CARLSBAD · SAN DIEGO COUNTY</p><h1>How does the sea become <em>drinking water?</em></h1><p>Follow seawater from Agua Hedionda Lagoon through the filters and membranes, and see where the salt goes.</p>
+<p id="explanation" class="now" aria-live="polite"></p>
+<div class="story">
+<section><h2>How much water becomes drinkable?</h2><p class="is-simulated">Simulated in this scenario</p><div id="story-water"></div></section>
+<section><h2>Where does the extra salt come from?</h2><p class="is-simulated">Simulated in this scenario</p><div id="story-salt"></div>
+<p>Three things make the water going back saltier:</p><ul><li><b>Less dilution:</b> less seawater is mixed into the brine.</li><li><b>Higher recovery:</b> more drinking water is taken from the same seawater, so its salt is left in less water.</li><li><b>Saltier seawater:</b> more salt comes in to begin with.</li></ul></section>
+<section><h2>What does more salt lead to?</h2><p class="is-simulated">Simulated in this scenario</p><ul id="story-more"></ul>
+<p class="is-documented">Documented near this plant</p>
+<ul><li><b>It spreads along the seafloor.</b> Salty water is heavier than seawater, so it tends to sink. UC Santa Cruz researchers found it about 600 meters offshore, up to 2.7 units saltier than the sea around it. That was more than California's ocean rules allowed there. (<a href="https://www2.mdpi.com/2073-4441/11/2/208">Petersen et al., 2019</a>)</li>
+<li><b>No significant change in seafloor life was found.</b> The researchers put that down to the site's long industrial history, and advised keeping plants away from sensitive habitats. (<a href="https://news.ucsc.edu/2019/01/desal-brine/">UC Santa Cruz</a>)</li></ul>
+<p class="note">The study is from before the 2024 intake was built, so it doesn't describe today's discharge.</p></section>
+</div>
+</div></div>
+<aside class="controls" id="controls" aria-label="Water controls" data-words-avoid>
+<div class="control-head"><p class="eyebrow">SCENARIO</p><span class="model-tag">SIMULATED</span></div>
+<div class="weather">
+<label for="plantIntake">Seawater into the plant <output id="plantIntake-out" for="plantIntake"></output></label><input id="plantIntake" type="range" min="38" max="155" step="1">
+<label for="dilution">Seawater added to dilute the brine <output id="dilution-out" for="dilution"></output></label><input id="dilution" type="range" min="0" max="240" step="1">
+<label for="salinity">Seawater salinity <output id="salinity-out" for="salinity"></output></label><input id="salinity" type="range" min="32" max="36" step="0.1">
+<label for="recovery">Water recovery <output id="recovery-out" for="recovery"></output></label><input id="recovery" type="range" min="0.4" max="0.55" step="0.01">
+<label class="check"><input id="energyRecovery" type="checkbox"> Energy recovery devices on</label></div>
+<dl class="metrics"><div><dt>Drinking water made</dt><dd id="made"></dd></div><div><dt>Seawater taken in</dt><dd id="intake"></dd></div><div><dt>Brine from the membranes</dt><dd id="brine"></dd></div><div><dt>Brine waste <small>(with filter backwash)</small></dt><dd id="waste"></dd></div><div><dt>Returned to the ocean</dt><dd id="discharge"></dd></div><div><dt>Membrane pressure</dt><dd id="pressure"></dd></div><div><dt>Energy <small>(estimate)</small></dt><dd id="energy"></dd></div><div><dt>Electric power <small>(estimate)</small></dt><dd id="power"></dd></div><div><dt>People supplied <small>(about)</small></dt><dd id="people"></dd></div></dl>
+<div class="battery-card" id="salt-card"><div><span>SALT GOING TO THE OCEAN</span><strong id="salt"></strong></div><div class="salt-track"><span id="salt-fill"></span><i></i></div><div><small id="salt-sea"></small><small>Limit 42 ppt</small></div></div>
+<button type="button" id="how" class="reset">How these numbers are calculated</button>
+<button id="reset" class="reset">↺ Reset</button>
+</aside>
+</div>
+<details class="assumptions" id="calculations"><summary>How these numbers are calculated</summary><div id="calculations-body"></div></details>
+<section class="explore" aria-labelledby="explore-title"><div class="section-heading"><div><p class="eyebrow">STEP BY STEP</p><h2 id="explore-title">From the lagoon to the tap</h2></div></div><div id="places" class="places"></div></section>
+<details class="assumptions reference"><summary>Compare with the real site</summary><figure><img src="carlsbad-aerial.jpg" width="2048" height="1313" loading="lazy" alt="Aerial of the plant on the right, the lagoon at the top, the former power station at the bottom, and the discharge pond, Carlsbad Boulevard, beach and ocean on the left."><figcaption>USDA NAIP aerial from USGS The National Map. It was taken before the 2024 intake was built.</figcaption></figure></details>
+<details class="assumptions"><summary>What's documented and what's illustrative</summary><div>
+<p><b>Mapped:</b> the coastline, lagoon, ground heights, building outlines, discharge pond, jetties and the former power station's grounds, from © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, USGS terrain and the USDA aerial.</p>
+<p><b>From public documents:</b> which components there are, how the water moves between them, and the design flows (San Diego Water Board's <a href="https://www.waterboards.ca.gov/sandiego/board_info/agendas/2020/feb/item5/Item5_SD2_Map.pdf">2020 maps and schematic</a>); the 299 MGD intake limit, the 42 ppt salinity limit and the intake built in 2024 (<a href="https://www.waterboards.ca.gov/sandiego/board_info/agendas/2026/december/item5/item5_sd1_revised_tentative_order.pdf">draft permit R9-2026-0007</a>); the main building's height of about 35 feet, as proposed (<a href="https://documents.coastal.ca.gov/reports/2008/6/Th17a-6-2008.pdf">Coastal Commission, 2008</a>); the number of <a href="https://www.sdcwa.org/?p=950">membrane vessels</a> and <a href="https://www.pumpsandsystems.com/western-hemispheres-largest-seawater-desalination-plant-open-business">energy recovery devices</a>.</p>
+<p><b>Approximate:</b> where the intake, pumps and pipes are. The schematic isn't to scale.</p>
+<p><b>Illustrative:</b> the time of day, weather, waves, lamps and windsock, the speed of the arrows, the equipment's size, shape and arrangement, the product water tanks, other building heights, and pipes drawn above ground so you can see them.</p>
+<p><b>Simulated:</b> all changing numbers, from this page's own water, salt and energy balance. Nothing here is live data from the plant. MGD is million US gallons a day. ppt is parts per thousand of salt.</p></div></details>
+</main><footer><span>MODELEARTH / CLEAN WATER</span><span>Illustrative model, version 3</span></footer>
+<noscript><p class="noscript">Turn on JavaScript to see the model.</p></noscript>
+<script type="module" src="desalination.js?v=8"></script>
+</body></html>

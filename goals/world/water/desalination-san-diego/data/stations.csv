@@ -1,0 +1,11 @@
+# From Table E-1 of draft permit R9-2026-0007. Its coordinates are approximate, to the nearest second. Stations off this map keep theirs.
+name,lat,lon,components,about
+M-INF,,,screens intake-pumps,"Influent, before any water returns from inside the plant."
+M-001,,,ro brine,"The plant's effluent, before dilution water is added."
+M-002,,,pond discharge,"The final pond, after dilution and before the ocean."
+A-50,33.13889,-117.34083,outfall ocean,"Surf zone, 328 feet north of the discharge channel."
+A-60,33.13972,-117.34111,ocean,"Surf zone, 656 feet north of the discharge channel."
+A-70,33.14083,-117.34167,ocean,"Surf zone, 1,000 feet north of the discharge channel."
+A-80,33.13750,-117.33972,outfall ocean,"Surf zone, 328 feet south of the discharge channel."
+A-90,33.13667,-117.33917,ocean,"Surf zone, 656 feet south of the discharge channel."
+B-10/D-10,33.13722,-117.34194,ocean discharge,"656 feet (200 meters) west of the end of the discharge channel."
