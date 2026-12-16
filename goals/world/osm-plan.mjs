@@ -19,6 +19,7 @@
 //   highlight          { name, label, at: [x, z], anchor } a building outlined in gold, and its label
 //   mask               { x, z, r } darker outside this circle, around the scene's own place
 //   bar                the scale bar's length in meters
+//   credit: false      no © OpenStreetMap contributors line on the sheet (the SVG's comment still credits it)
 //   tol                outlines simplified this many times the default tolerance (1)
 //   sidewalks: false   leaves out footways mapped as sidewalks and crossings;  minPath: shorter paths left out (meters)
 //   lanes: false       leaves out parking aisles, drive-throughs and service roads under 30 m
@@ -154,7 +155,14 @@ export function drawPlan(data, o) {
         for (let i = 0; i < lines.length; i++) { const l = lines[i];
           if (l[0] === c.at(-1)) c = c.concat(l.slice(1)); else if (l.at(-1) === c[0]) c = l.concat(c.slice(1)); else continue;
           lines.splice(i, 1); grew = true; break; } }
-      out.push(c.map((id) => nodes.get(id)).filter(Boolean));
+      // A divided road's two one-way halves can chain into a line that runs out and back: split it where it turns back
+      const q = c.map((id) => nodes.get(id)).filter(Boolean);
+      let from = 0;
+      for (let i = 1; i < q.length - 1; i++) {
+        const ax = q[i][0] - q[i - 1][0], az = q[i][1] - q[i - 1][1], bx = q[i + 1][0] - q[i][0], bz = q[i + 1][1] - q[i][1];
+        if (ax * bx + az * bz < -.5 * Math.hypot(ax, az) * Math.hypot(bx, bz)) { out.push(q.slice(from, i + 1)); from = i; } // over 120°
+      }
+      out.push(q.slice(from));
     }
     return out;
   }
@@ -242,7 +250,7 @@ export function drawPlan(data, o) {
   const k = m(o.mark || 4), nx = VX + VW - 10 * k, nz = VZ + 11 * k, bx = VX + 7 * k, bz = VZ + VH - 7 * k, bar = m(o.bar || 100);
   g(`fill="none" stroke="#c9d6d9" stroke-width="${f(.6 * k)}"`, `<circle cx="${f(nx)}" cy="${f(nz)}" r="${f(5.5 * k)}"/><path d="M${f(bx)} ${f(bz - 2 * k)}v${f(2 * k)}h${f(bar)}v${f(-2 * k)}M${f(bx + bar / 2)} ${f(bz)}v${f(-1.4 * k)}"/>`);
   g(`fill="#c9d6d9" font-size="${f(3.2 * k)}"`, `<path d="M${f(nx)} ${f(nz - 5 * k)}l${f(2.2 * k)} ${f(7.4 * k)}${f(-2.2 * k)}${f(-1.8 * k)}${f(-2.2 * k)} ${f(1.8 * k)}z"/><text x="${f(nx)}" y="${f(nz - 7 * k)}" text-anchor="middle">N</text><text x="${f(bx + bar + 3.5 * k)}" y="${f(bz + .2 * k)}">${o.bar || 100} m</text>`);
-  out.push(`<text x="${f(VX + VW - 3 * k)}" y="${f(VZ + VH - 3 * k)}" text-anchor="end" font-size="${f(2.6 * k)}" fill="#c9d6d9" fill-opacity=".75">© OpenStreetMap contributors</text>`);
+  if (o.credit !== false) out.push(`<text x="${f(VX + VW - 3 * k)}" y="${f(VZ + VH - 3 * k)}" text-anchor="end" font-size="${f(2.6 * k)}" fill="#c9d6d9" fill-opacity=".75">© OpenStreetMap contributors</text>`);
   out.push('</svg>\n');
   return { svg: out.join('\n'), stats: `${buildings.length} buildings (${buildings.filter((a) => kind(a) === 'brick').length} campus), ${roads.length} road ways, ${paths.length} paths, labels: ${labels.map((l) => l.text).join(', ')}` };
 }
