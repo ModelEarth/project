@@ -1,15 +1,25 @@
 /* The icons in the upper left of a 3D world page and their panel (panels.js): this page's commands, its hotspots beside its
    floorplan, and things to add to it. The icons look as project/goals/css/goals.css .goals-tabs-icon does. */
 /* In the talk circle's upper left row (engine/css/talk-circle.css .talk-circle-topleft), which places them */
-#worldIcons { display: flex; gap: 8px; }
+/* Each icon is a 40px circle (::before) in a 50px button: the 5px around it, the first one's left side too, takes clicks.
+   No gap between them, so the circles are 10px apart. */
+#worldIcons { display: flex; gap: 0; }
 .world-icon {
-  display: grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; cursor: pointer; color: #f4f6fb; border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, .3); background: rgba(10, 12, 20, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  position: relative; display: grid; place-items: center; width: 50px; height: 50px; margin: 0; padding: 0; cursor: pointer; color: #f4f6fb;
+  border: 0; border-radius: 50%; background: none; transition: color .15s;
 }
-.world-icon:hover { background: rgba(10, 12, 20, .72); }
-.world-icon[aria-expanded=true] { border-color: #8fe6ff; color: #8fe6ff; background: rgba(10, 12, 20, .72); }
-.world-icon:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.world-icon svg { width: 20px; height: 20px; }
+.world-icon::before {
+  content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: rgba(10, 12, 20, .5);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: background-color .15s, border-color .15s, transform .15s;
+}
+/* .scene-hover: under the mouse before the scene's clicked, when the iframe it's in doesn't take the pointer (scene-scroll.js) */
+.world-icon:is(:hover, .scene-hover)::before { background: rgba(10, 12, 20, .8); border-color: rgba(255, 255, 255, .75); transform: scale(1.08); }
+.world-icon:is(:hover, .scene-hover) { color: #fff; }
+.world-icon[aria-expanded=true] { color: #8fe6ff; }
+.world-icon[aria-expanded=true]::before { border-color: #8fe6ff; background: rgba(10, 12, 20, .72); }
+.world-icon:focus-visible { outline: none; }
+.world-icon:focus-visible::before { outline: 2px solid #fff; outline-offset: 2px; }
+.world-icon svg { position: relative; width: 20px; height: 20px; }
 /* Out of the way while a panel of localsite's covers the page, or the Earth map the world */
 html:is(.beanPanelOpen, .pagetabsOpen) :is(#worldIcons, #worldPanel), #fullscreen.earthShown > .talk-circle-topleft > #worldIcons, #fullscreen.earthShown > #worldPanel, html.playMode #worldPanel:not(.wp-play) { display: none; }
 /* During a conversation (localsite's play mode) the icons stay, and a panel opened from them then stays in view too, though
@@ -194,7 +204,6 @@ html.ws-spring .wp-ep-care { display: none; }
   .wp-side, #worldPanel[data-section=assets] .wp-side { flex: 0 0 auto; overflow: visible; padding: 8px 14px 12px; }
   .wp-plan { flex: 0 0 auto; padding: 0 10px; }
   .wp-plan > svg { max-height: 46vh; }
-  #worldIcons { gap: 6px; }
   .talk-circle-topleft:has(> #worldIcons) { top: 12px; left: 12px; }
   #worldPanel.wp-big .wp-body { overflow: hidden; }
   #worldPanel.wp-big .wp-plan { flex: 1 1 0; min-height: 0; }

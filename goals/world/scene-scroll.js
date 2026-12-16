@@ -25,6 +25,7 @@
   const whole = () => !!document.fullscreenElement || document.documentElement.classList.contains("energy-full-browser");
   function setActive(on) {
     if (fullscreen) fullscreen.classList.toggle("scene-active", on);
+    if (on) hover(null);
   }
   // Whether a pointer event at this target is on the scene: the scene itself, or what's under the iframe where it ignores the
   // pointer: #fullscreen, or the element around the iframe in it (the world page's #goals-scenes).
@@ -60,6 +61,21 @@
     }
     else release(el);
   };
+  // Until the scene's active, the iframe doesn't take the pointer, so its controls get no :hover and no cursor of their own:
+  // the one under the mouse gets .scene-hover (panels.css .world-icon), and #fullscreen the pointer cursor.
+  let hovered = null;
+  function hover(el) {
+    if (el === hovered) return;
+    hovered?.classList.remove("scene-hover"); hovered = el; el?.classList.add("scene-hover");
+    if (fullscreen) fullscreen.style.cursor = el ? "pointer" : "";
+  }
+  addEventListener("pointermove", (e) => {
+    if (!fullscreen || e.pointerType === "touch") return;
+    if (active() || !(e.target instanceof Element) || !under(e.target)) return hover(null);
+    let el = null;
+    try { const f = frame(), r = f.getBoundingClientRect(); el = f.contentWindow.document.elementFromPoint(e.clientX - r.left, e.clientY - r.top)?.closest?.(CONTROL) || null; } catch { /* not ready */ }
+    hover(el);
+  }, { passive: true });
   // An SVG control (a floorplan pin, role=button) has no click(), so it gets a click event of its own window
   const release = (el) => { const control = el?.closest?.(CONTROL); if (control && control === pressed) { if (typeof control.click === "function") control.click(); else { const v = control.ownerDocument.defaultView; control.dispatchEvent(new v.MouseEvent("click", { bubbles: true, cancelable: true, view: v, detail: 1 })); } } pressed = null; };
   addEventListener("pointerup", (e) => { if (passing) { passing = false; pass(e, "pointerup"); } }, true);
@@ -104,7 +120,7 @@
     style.textContent = STYLE;
     document.head.append(style);
     // The parent page sees the pointer leave the iframe too, as it leaves #fullscreen
-    fullscreen.addEventListener("mouseleave", () => setActive(false));
+    fullscreen.addEventListener("mouseleave", () => { setActive(false); hover(null); });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
