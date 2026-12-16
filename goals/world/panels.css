@@ -83,7 +83,8 @@ html.playMode #worldPanel.wp-play { opacity: 1; visibility: visible; pointer-eve
 .wp-plan[hidden] { display: none; }
 .wp-plan > svg { display: block; width: 100%; max-height: 100%; border-radius: 12px; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; --paper: #10253a; --wall: #dcecf8; --line: #7ea3bd; --faint: #7ea3bd55; --water: #3fa9dd; --room: #0a1826; }
 .wp-pin { cursor: pointer; outline: none; }
-.wp-pin .hit { fill: transparent; }
+.wp-pin .hit, .wp-hits .hit { fill: transparent; }
+.wp-hits .hit { cursor: pointer; }
 .wp-pin .dot { fill: #ffd166; stroke: #10253a; stroke-width: 1.6; }
 .wp-pin.through .dot { fill: #7be0ad; }
 .wp-pin.asset .dot { fill: #ff8fab; }

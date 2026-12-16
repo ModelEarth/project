@@ -43,7 +43,7 @@
   const give = (f) => { try { f.focus({ preventScroll: true }); f.contentWindow.focus(); } catch { /* not ready */ } };
   // The click that makes the iframe's scene active, passed on to what's under it there
   let passing = false, pressed = null;
-  const CONTROL = "button, a[href], [role=button], [role=menuitem], [role=tab], summary, label, input, select";
+  const CONTROL = "button, a[href], [role=button], [role=menuitem], [role=tab], summary, label, input, select, [data-hit]"; // data-hit: a floorplan pin's click area (panels.js)
   const pass = (e, type) => {
     const f = frame(), w = f?.contentWindow; if (!w?.document) return;
     const r = f.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, el = w.document.elementFromPoint(x, y);
@@ -59,7 +59,8 @@
     }
     else release(el);
   };
-  const release = (el) => { const control = el?.closest?.(CONTROL); if (control && control === pressed) control.click(); pressed = null; };
+  // An SVG control (a floorplan pin, role=button) has no click(), so it gets a click event of its own window
+  const release = (el) => { const control = el?.closest?.(CONTROL); if (control && control === pressed) { if (typeof control.click === "function") control.click(); else { const v = control.ownerDocument.defaultView; control.dispatchEvent(new v.MouseEvent("click", { bubbles: true, cancelable: true, view: v, detail: 1 })); } } pressed = null; };
   addEventListener("pointerup", (e) => { if (passing) { passing = false; pass(e, "pointerup"); } }, true);
   addEventListener("pointerdown", (e) => {
     if (!fullscreen) return;

@@ -209,7 +209,7 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     hint = el("g", { class: "wp-plan-hint" }); hint.innerHTML = '<text text-anchor="end">Double-click to jump.</text>';
     chart.append(layer, eye, hint); figure.append(chart); if (open) pins();
     // A double-click anywhere but a pin jumps to the open place nearest it, and closes the panel
-    chart.addEventListener("dblclick", (e) => { if (e.target.closest?.(".wp-pin")) return; const p = planAt(e); if (!p) return; if (flight.jumpTo(p[0], p[1])) { say("Jumped there"); away(true, 0); } else say("There's no way there"); });
+    chart.addEventListener("dblclick", (e) => { if (e.target.closest?.(".wp-pin, .wp-hits")) return; const p = planAt(e); if (!p) return; if (flight.jumpTo(p[0], p[1])) { say("Jumped there"); away(true, 0); } else say("There's no way there"); });
   }).catch((e) => console.warn(world, e.message));
   const unit = () => box[2] / (chart.clientWidth || 400); // meters to a pixel of it
   const middle = (h) => h.pin || (h.at ? [h.at[0], h.at[2]] : [h.path[h.path.length >> 1][0], h.path[h.path.length >> 1][2]]);
@@ -221,11 +221,19 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     const u = unit(), focus = document.activeElement?.closest?.(".wp-pin")?.dataset.spot; layer.replaceChildren();
     hint.setAttribute("transform", `translate(${box[0] + box[2] - 12 * u} ${box[1] + box[3] - 10 * u}) scale(${u})`);
     const all = [...(open === "assets" ? [] : [...hotspots, ...found].map((h) => ({ h, at: middle(h), short: h.short, kind: h.kind }))), ...added().map((h) => ({ h, at: [h.at[0], h.at[2]], short: h.short, kind: "asset" }))];
+    for (const p of all) p.at = [max(box[0] + 8 * u, min(box[0] + box[2] - 8 * u, p.at[0])), max(box[1] + 8 * u, min(box[1] + box[3] - 8 * u, p.at[1]))]; // a pin on the edge, or past it (a view from outside), stays in view
     const taken = all.map((p) => [p.at[0] / u - 6, p.at[1] / u - 6, 12, 12]), L = box[0] / u, T = box[1] / u, R = L + box[2] / u, B = T + box[3] / u;
+    // Each pin's click area, beneath every pin's dot and name so a later pin's never covers an earlier one's, and no wider than
+    // half the way to the nearest pin, so close pins split the space between them
+    const hits = el("g", { class: "wp-hits" }); layer.append(hits);
     const over = (a, b) => max(0, min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])) * max(0, min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1]));
     for (const p of all) {
       const g = el("g", { class: "wp-pin " + p.kind, tabindex: 0, role: "button", transform: `translate(${p.at[0]} ${p.at[1]}) scale(${u})`, "aria-label": p.h.name }); g.dataset.spot = p.h.name; p.g = g;
-      g.innerHTML = `<title>${esc(p.h.name)}</title><circle class="hit" r="13"/>${p.kind === "through" ? '<path class="dot" d="M0-6.4 6.4 0 0 6.4-6.4 0z"/>' : '<circle class="dot" r="5"/>'}<text>${esc(p.short)}</text>`;
+      const near = min(...all.filter((q) => q !== p).map((q) => hypot(q.at[0] - p.at[0], q.at[1] - p.at[1]) / u)), hit = el("circle", { r: max(7, min(13, near / 2)).toFixed(1), transform: `translate(${p.at[0]} ${p.at[1]}) scale(${u})` });
+      hit.classList.add("hit");
+      if (p.kind === "asset") { hit.removeAttribute("transform"); g.append(hit); } // in its pin, which can be dragged or move by itself
+      else { hit.dataset.hit = p.h.name; goesAndCloses(hit, p.h.name); lights(hit, p.h.name); hits.append(hit); }
+      g.insertAdjacentHTML("beforeend", `<title>${esc(p.h.name)}</title>${p.kind === "through" ? '<path class="dot" d="M0-6.4 6.4 0 0 6.4-6.4 0z"/>' : '<circle class="dot" r="5"/>'}<text>${esc(p.short)}</text>`);
       goesAndCloses(g, p.h.name); lights(g, p.h.name); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); away(e.shiftKey ? jump(p.h.name) : go(p.h.name), 0); } });
       if (p.kind === "asset") drags(g, p.h);
       layer.append(g);

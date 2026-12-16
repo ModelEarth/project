@@ -108,7 +108,7 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
   const drop = () => { place = -1; left = 0; hot = -1; inHot = false; };
 
   // ---- The roadmap: the hotspots' points, and points at random in the open (others on each load), joined where it's clear
-  const nodes = [], links = [], tolls = [], route = new Int16Array(600), musts = new Uint8Array(600), cost = [], from = [], done = []; let left = 0, spots = [];
+  const nodes = [], links = [], tolls = [], route = new Int16Array(600), musts = new Uint8Array(600), cost = [], from = [], done = []; let left = 0, spots = [], posed = [];
   function between(a, b, least) { // the least clearance on the straight way between two points, or 0 when it's under what's needed
     const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], l = hypot(dx, dy, dz); let c = 9;
     for (let s = 0; s <= l;) { const d = field(a[0] + dx * s / l, a[1] + dy * s / l, a[2] + dz * s / l); if (d < least) return 0; if (d < c) c = d; s += clamp(d * .6, .4, 5); }
@@ -182,7 +182,9 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
     // what's joined to most of the rest
     let most = null; const group = new Int16Array(nodes.length).fill(-1);
     for (let i = 0; i < nodes.length; i++) if (group[i] < 0) { const q = [i]; group[i] = i; for (let k = 0; k < q.length; k++) for (const n of links[q[k]]) if (group[n] < 0) { group[n] = i; q.push(n); } if (!most || q.length > most.n) most = { i, n: q.length }; }
-    spots = spots.filter((h) => { h.stops = h.stops.filter((n) => group[n] === most.i); const ok = h.stops.length > (h.kind === "through" ? 1 : 0); if (!ok) lost.push(h.name); return ok; });
+    // A scene's viewpoint (h.view, goals/scene.js fromPose) no flight reaches, such as one high above, can still be jumped to
+    posed.length = 0;
+    spots = spots.filter((h) => { h.stops = h.stops.filter((n) => group[n] === most.i); const ok = h.stops.length > (h.kind === "through" ? 1 : 0); if (!ok) (h.view ? posed.push(h) : lost.push(h.name)); return ok; });
     return lost;
   }
   const aim = (p) => { const dx = p[0] - cam.x, dy = p[1] - cam.y, dz = p[2] - cam.z; aim.yaw = Math.atan2(dx, -dz); aim.pitch = clamp(Math.atan2(dy, hypot(dx, dz)), -1.1, 1.1); return (aim.far = hypot(dx, dy, dz)); };
@@ -537,9 +539,9 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
     map, add, remove, recheck, start, stop, step, setSpeed, setZoom, panel, openPanel, zoomTo(x) { zoom = zoomNow = x; drawZoom(); }, setStill, showSound, click,
     /** Puts the camera at a hotspot at once, looking at it. The flight goes on from there. */
     jump(name) {
-      const h = find(name); if (!h || !leap) return false;
+      const h = find(name) || posed.find((p) => p.name.toLowerCase() === String(name).toLowerCase()); if (!h || !leap) return false;
       if (h.moves) follow(h);
-      if (!h.stops.length) return false;
+      if (!h.stops.length) { if (!h.view) return false; keep(); leap(h.at.slice(), h.at, h); pause(); return true; } // posed: scene.js puts the camera at its viewpoint
       const n = nodes[h.stops[h.kind === "through" ? 0 : h.stops.length >> 1]], to = h.kind === "through" ? nodes[h.stops[1]] : h.at;
       keep(); leap(n.slice(), to, h); pause(); return true;
     },
