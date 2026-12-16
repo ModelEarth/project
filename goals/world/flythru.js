@@ -49,6 +49,25 @@ const NOTE = "M9 17.5a2.7 2.7 0 1 1-1.6-2.5V5.2l11-2.2v12.4a2.7 2.7 0 1 1-1.6-2.
 const TURNS = [0, .4, -.4, .8, -.8, 1.25, -1.25, 1.75, -1.75], TILTS = [0, .3, -.3];
 const SIDES = { north: [0, 0, -1], south: [0, 0, 1], east: [1, 0, 0], west: [-1, 0, 0], over: [0, 1, 0], under: [0, -1, 0] };
 
+// What the world plays, for the voice widget's level meter: whatever a Web Audio context sends to its speakers also goes to
+// an analyser of that context, so its music shows in red above the mic's green bars while what's said becomes text. Set
+// up as this loads, before any world makes its sound (on its first click or key)
+const TAPS = new Map(); // AudioContext -> AnalyserNode
+const AN = globalThis.AudioNode;
+if (AN && globalThis.AudioDestinationNode && !AN.prototype.connect.tapped) {
+  const connect = AN.prototype.connect;
+  AN.prototype.connect = function (to, ...rest) {
+    const r = connect.call(this, to, ...rest);
+    if (to instanceof AudioDestinationNode) try {
+      let an = TAPS.get(this.context);
+      if (!an) { an = this.context.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .5; TAPS.set(this.context, an); }
+      connect.call(this, an);
+    } catch { }
+    return r;
+  };
+  AN.prototype.connect.tapped = true;
+}
+
 // The hotspots of a world, from its .csv file
 export const loadHotspots = async (url) => hotspotsFrom(await loadCsv(url));
 
@@ -406,6 +425,9 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
     // By touch, the first tap while it plays shows the level, and the next stops it
     soundB.addEventListener("click", () => { if (pop.touch && sound.on && !pop.wasOpen) return; sound.play(!sound.on); showSound(); });
     levelI.addEventListener("input", () => { const l = levelI.value / 100; sound.level = l; try { localStorage.setItem(LEVEL, l); } catch { } if (l && !sound.on) sound.play(true); showSound(); });
+    // For the voice widget (voice-chat.js), here or in the page around a scene's frame: what the world plays, for its level
+    // meter, and a button there to stop or play it, as M does
+    window.sceneSound = { name: sound.name, get on() { return !!sound.on; }, toggle() { sound.play(!sound.on); showSound(); }, analysers: () => [...TAPS.values()] };
   }
   // The X closes the panel (the flight goes on), and the middle of the talk circle's swipe icon opens it again, even over
   // what's left of a conversation, until the next one
