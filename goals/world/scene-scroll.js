@@ -1,6 +1,6 @@
 /* The page scrolls over a goal world's scene in #fullscreen until the scene is clicked, as localsite does for the Earth map
    (localsite.js initEarthScrollCover). Then the scene takes the wheel, to zoom or move, until the pointer leaves #fullscreen
-   or something outside it is clicked. Load it in the page's <head>, before the scene's own scripts:
+   or something outside it is clicked, or it's clicked again (not dragged) without locking the pointer. Load it in the page's <head>, before the scene's own scripts:
      <script src="../scene-scroll.js"></script>
    The scene is what's marked data-scene in #fullscreen (a canvas, or the element around it), and the Goals plugin's iframe
    (iframe.goals-scene, added by the episode's script). #fullscreen has .scene-scroll, and .scene-active once it's clicked.
@@ -14,6 +14,7 @@
    that, a key pressed on the page (nothing else having the keyboard) while the scene fills the middle of the window is passed
    to it, and the keyboard with it, so its keys (T, B, W A S D...) work at once. */
 (function () {
+  const { hypot } = Math;
   const SCENE = "[data-scene], iframe.goals-scene";
   const STYLE = `
 #fullscreen.scene-scroll:not(.scene-active) iframe.goals-scene { pointer-events: none; }
@@ -62,11 +63,21 @@
   // An SVG control (a floorplan pin, role=button) has no click(), so it gets a click event of its own window
   const release = (el) => { const control = el?.closest?.(CONTROL); if (control && control === pressed) { if (typeof control.click === "function") control.click(); else { const v = control.ownerDocument.defaultView; control.dispatchEvent(new v.MouseEvent("click", { bubbles: true, cancelable: true, view: v, detail: 1 })); } } pressed = null; };
   addEventListener("pointerup", (e) => { if (passing) { passing = false; pass(e, "pointerup"); } }, true);
+  // Another click on the scene once it's active (a click, not a drag) gives the wheel back to the page, unless it locked the
+  // pointer for mouse look (flythru.js), where the wheel zooms. A scene that zooms with any wheel, such as energy/'s orbit,
+  // so lets the page be scrolled again, as a click ending mouse look does in the others.
+  let again = null;
+  addEventListener("pointerup", (e) => {
+    const p = again; again = null;
+    if (!p || e.pointerId !== p.id || hypot(e.clientX - p.x, e.clientY - p.y) > 6 || performance.now() - p.t > 600) return;
+    setTimeout(() => { if (!document.pointerLockElement && active() && !whole()) setActive(false); }, 50);
+  }, true);
   addEventListener("pointerdown", (e) => {
     if (!fullscreen) return;
-    passing = false;
+    passing = false; again = null;
     if (onScene(e)) {
       const f = frame(), was = active();
+      if (was && !under(e.target) && e.pointerType !== "touch") again = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
       setActive(true); if (f) give(f);
       if (f && !was && under(e.target) && e.pointerType !== "touch") { passing = true; pass(e, "pointerdown"); setTimeout(() => { passing = false; }, 1500); } // its pointerup, if it comes here and not to the iframe
     }
