@@ -443,7 +443,7 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
     const word = (on) => (on ? "on" : "off");
     // A world's sound can be on and still not heard: the browser holds each audio context until the page is clicked, and a
     // world's own starts it on a click or key there. Turned on by voice, its held contexts are started too, which the
-    // browser allows once the page around it has been clicked (Enable voice). held(): whether any still waits, which is
+    // browser allows once the page around it has been clicked (Enable voice input). held(): whether any still waits, which is
     // thrown, so the voice widget shows it as a notice (Claude doesn't see what a page action returns)
     const held = async () => {
       const waits = [...TAPS.keys()].filter((c) => c.state === "suspended").map((c) => c.resume().catch(() => { }));
