@@ -594,16 +594,19 @@ function hover(el, move, out) {
   el.addEventListener("pointerleave", end); el.addEventListener("pointercancel", end);
 }
 
-// Set aside (.aside, flythru.css) while the voice widget's conversation panels show (its data-conversation): the Conversation
-// box, its ⋯ menu or a past conversation. That's for a scene in a frame, whose widget is in the page around it, which this
-// page's CSS can't see. In the frame of another site's page, there's none to watch.
+// Set aside (.aside, flythru.css) while the voice widget has something open above its row (its data-open: the typing box,
+// captions, notices or settings), its conversation panels show (data-conversation: the Conversation box, its ⋯ menu or a
+// past conversation), and during a conversation (html.playMode, from "I'm listening" on), as flythru.css does when they're
+// in one page. That's for a scene in a frame, whose widget is in the page around it, which this page's CSS can't see. In
+// the frame of another site's page, there's none to watch.
 function asideFor(panel, then) {
   let outer = null; try { if (parent !== window) outer = parent.document; } catch { }
   if (!outer) return;
-  const sync = (ui) => { panel.classList.toggle("aside", ui.hasAttribute("data-conversation")); then(); };
+  const sync = (ui) => { panel.classList.toggle("aside", ui.hasAttribute("data-open") || ui.hasAttribute("data-conversation") || outer.documentElement.classList.contains("playMode")); then(); };
   const find = () => {
     const ui = outer.querySelector(".voice-chat-ui"); if (!ui) return false;
-    new MutationObserver(() => sync(ui)).observe(ui, { attributes: true, attributeFilter: ["data-conversation"] }); sync(ui);
+    new MutationObserver(() => sync(ui)).observe(ui, { attributes: true, attributeFilter: ["data-open", "data-conversation"] });
+    new MutationObserver(() => sync(ui)).observe(outer.documentElement, { attributes: true, attributeFilter: ["class"] }); sync(ui);
     return true;
   };
   if (find()) return;
@@ -636,6 +639,9 @@ function placeReveal(fullscreen, reveal) {
     for (const doc of docs) {
       const ui = doc.querySelector(".voice-chat-ui"); if (!ui?.shadowRoot?.querySelector('slot[name="talk"]')) continue;
       if (!doc.getElementById("fly-show-style")) { const st = doc.createElement("style"); st.id = "fly-show-style"; st.textContent = REVEAL; doc.head.append(st); }
+      // One from a frame that loaded before this one (its scene loaded again) is gone with it; and this one goes with this page
+      for (const old of doc.querySelectorAll("#fly-show")) if (old !== reveal) old.remove();
+      if (doc !== document) addEventListener("pagehide", () => reveal.remove(), { once: true });
       reveal.slot = "talk";
       const last = () => { const talk = [...ui.querySelectorAll(':scope > [slot="talk"]')]; if (talk.at(-1) !== reveal) ui.append(reveal); };
       last(); new MutationObserver(last).observe(ui, { childList: true });
