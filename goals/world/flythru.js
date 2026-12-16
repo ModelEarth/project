@@ -416,10 +416,11 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
   reveal.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
   reveal.addEventListener("click", () => { openPanel(); $("#fly-close").focus(); });
   // ...and while a conversation (html.playMode, localsite.js) or what's open above the widget's row has set it aside
-  const showReveal = () => reveal.classList.toggle("on", panel.classList.contains("closed") || ((document.documentElement.classList.contains("playMode") || !!panel.parentElement?.matches(".voice-chat-ui[data-open]")) && !panel.classList.contains("asked")));
+  const showReveal = () => reveal.classList.toggle("on", panel.classList.contains("closed") || ((document.documentElement.classList.contains("playMode") || panel.classList.contains("aside") || !!panel.parentElement?.matches(".voice-chat-ui[data-open]")) && !panel.classList.contains("asked")));
   new MutationObserver(showReveal).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   new MutationObserver(showReveal).observe(panel, { attributes: true, attributeFilter: ["class"] });
   new MutationObserver(showReveal).observe(fullscreen, { attributes: true, attributeFilter: ["data-open"], subtree: true });
+  asideFor(panel, showReveal);
   $("#fly-close").addEventListener("click", () => { panel.classList.add("closed"); panel.classList.remove("asked"); unsteer(); });
   fullscreen.dataset.talkCenter = "Show the fly-through controls";
   document.addEventListener("talk-circle:center", openPanel);
@@ -593,6 +594,23 @@ function hover(el, move, out) {
   el.addEventListener("pointerleave", end); el.addEventListener("pointercancel", end);
 }
 
+// Set aside (.aside, flythru.css) while the voice widget's conversation panels show (its data-conversation): the Conversation
+// box, its ⋯ menu or a past conversation. That's for a scene in a frame, whose widget is in the page around it, which this
+// page's CSS can't see. In the frame of another site's page, there's none to watch.
+function asideFor(panel, then) {
+  let outer = null; try { if (parent !== window) outer = parent.document; } catch { }
+  if (!outer) return;
+  const sync = (ui) => { panel.classList.toggle("aside", ui.hasAttribute("data-conversation")); then(); };
+  const find = () => {
+    const ui = outer.querySelector(".voice-chat-ui"); if (!ui) return false;
+    new MutationObserver(() => sync(ui)).observe(ui, { attributes: true, attributeFilter: ["data-conversation"] }); sync(ui);
+    return true;
+  };
+  if (find()) return;
+  const watch = new MutationObserver(() => { if (find()) watch.disconnect(); });
+  watch.observe(outer.body, { childList: true, subtree: true });
+  setTimeout(() => watch.disconnect(), 30000);
+}
 // Over the voice widget's row once it's on the page, if this widget has the slot
 function place_(fullscreen, panel, reveal) {
   const into = () => {
