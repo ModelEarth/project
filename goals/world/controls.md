@@ -23,8 +23,9 @@ Every goal world has the same controls, from one shared script ([controls.js](co
 
 ## For a new scene
 
-A scene made with the [Scene Builder](../../builder/) gets these controls from the shared script, instead of building its own:
+A scene made with the [Scene Builder](../../builder/) gets these controls from the shared scripts, instead of building its own:
 
+- Its default navigation is [scene-nav.js](scene-nav.js), which it loads with `<script src="/project/goals/world/scene-nav.js"></script>` and starts with `SceneNav.start({ canvas, cam, poses, keys, ... })`: W A S D and the arrows, Q and E, Shift, a click for mouse look, dragging, the wheel, a double-click to stop all motion, touch and the viewpoints. The comment at its top lists what it takes. Opened without it (from a file, say), the scene uses a small navigation of its own. In the Goals plugin, build-goals.mjs puts the file in the scene in place of its tag.
 - Its own keys read `e.code` (**KeyW**, **KeyA**...), and the arrow keys arrive as those. **T** is its tour, and **Shift T** is left for the tour of all the episodes.
 - Everything that moves is timed by the time `requestAnimationFrame` gives each frame, so "Stop all motion" can hold it.
 - It hands its camera and its parts to `window.SceneHook` where that's there. The fly-through, the click to fly toward something, the floorplan and its hotspots, and added assets then come from goals/scene.js in the Goals plugin (the worlds-plugin repo).
