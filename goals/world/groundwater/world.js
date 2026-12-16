@@ -682,7 +682,8 @@ function registerTools(panels) {
   tool("groundwater_view", "Viewpoint", "Moves the camera of the groundwater world on this page to a viewpoint: " + NAMES.map((n) => `${n} (${VIEWS[n].shows})`).join("; ") + ". Use it when the person asks to see one of these, or when what they say fits one.", { view: { type: "string", enum: NAMES } }, ["view"], ({ view } = {}) => { if (!api.view(String(view))) throw new Error("There's no viewpoint named " + view); return `The groundwater world now shows ${VIEWS[view].shows}.`; });
   tool("groundwater_level", "Water table", "Raises or lowers the water table in the groundwater world: feet from the lowland's surface down to it, from 3 (wet) to 52 (dry). It starts at 13. Deep enough, the spring and waterfall thin, the lake shrinks and the well goes dry.", { feet: { type: "number", minimum: 3, maximum: 52, default: 13 } }, ["feet"], ({ feet } = {}) => { if (!api.setWaterTable(feet)) throw new Error("feet has to be a number"); return `The water table is moving to ${Math.round(water.to)} feet below the lowland.`; });
   tool("groundwater_cutaway", "Cutaway", "Cuts the ground open along a plane to show its layers and the water table, or closes it.", { on: { type: "boolean" } }, ["on"], ({ on } = {}) => { api.cutaway(on); return `The cutaway is ${on ? "on" : "off"}.`; });
-  tool("groundwater_sound", "Sound", "Turns the groundwater world's ambient sound on or off. It's off at first.", { on: { type: "boolean" } }, ["on"], ({ on } = {}) => { api.mute(!on); return `The sound is ${on ? "on" : "off"}.`; });
+  // Its sound on or off: scene_sound, the same in every scene (flythru.js), shown in the Interaction tab too
+  for (const t of window.sceneSound?.tools || []) panels.tool(t, "Sound");
 }
 function fail(err) { root.className = "e"; $("gw-status").textContent = err.message; rejectReady(err); console.error("groundwater", err); }
 

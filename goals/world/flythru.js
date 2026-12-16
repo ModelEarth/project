@@ -21,9 +21,11 @@
                the play button offers it. The flight's own start ends it. Without it, it isn't offered
      lens      (aspect) => half the view's height a meter away (the tangent of half its field of view), with the zoom.
                Without it, .6 / zoom, as kelp and the three scenes have it
-     sound     { name, on, play(on), level }: adds a button for the world's music or sound, with its level (0 to 1) on a slider
-               while it's hovered over (or once it's tapped). The level is kept in this browser. Call showSound() when it
-               changes otherwise
+     sound     { name, on, play(on), level, music? }: adds a button for the world's music or sound, with its level (0 to 1) on
+               a slider while it's hovered over (or once it's tapped). The level is kept in this browser. Call showSound()
+               when it changes otherwise. music, { on, play(on) }, is a world's music apart from its other sounds (its N key).
+               Both are offered to Claude as page tools, scene_sound and scene_music, the same names in every world, which
+               turn them on or off as asked and say what they did (window.sceneSound.tools)
    Call click(once, first) for a click on the world, with what a single one does (mouse look), and what's done just before
    that, only for a single one (first, optional). It's done a moment later, in case it's
    a double-click, which stops everything, and the next goes on as it was, flying or not. While it flies, a click isn't mouse
@@ -66,6 +68,16 @@ if (AN && globalThis.AudioDestinationNode && !AN.prototype.connect.tapped) {
     return r;
   };
   AN.prototype.connect.tapped = true;
+}
+
+// Page tools for Claude (the voice widget, voice-chat.js): registered in the page with the widget, which is the page around
+// a scene's frame when there is one (localsite.js registerPageTool, else window.pageTools), and taken away when this page goes
+function offerTools(tools) {
+  let w = window;
+  try { if (parent !== window && parent.document) w = parent; } catch { } // another site's page
+  const add = (t) => { if (typeof w.registerPageTool === "function") w.registerPageTool(t); else w.pageTools = (Array.isArray(w.pageTools) ? w.pageTools : []).filter((x) => x.name !== t.name).concat(t); };
+  for (const t of tools) add(t);
+  if (w !== window) addEventListener("pagehide", () => { if (Array.isArray(w.pageTools)) w.pageTools = w.pageTools.filter((t) => !tools.includes(t)); }, { once: true });
 }
 
 // The hotspots of a world, from its .csv file
@@ -426,8 +438,52 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
     soundB.addEventListener("click", () => { if (pop.touch && sound.on && !pop.wasOpen) return; sound.play(!sound.on); showSound(); });
     levelI.addEventListener("input", () => { const l = levelI.value / 100; sound.level = l; try { localStorage.setItem(LEVEL, l); } catch { } if (l && !sound.on) sound.play(true); showSound(); });
     // For the voice widget (voice-chat.js), here or in the page around a scene's frame: what the world plays, for its level
-    // meter, and a button there to stop or play it, as M does
-    window.sceneSound = { name: sound.name, get on() { return !!sound.on; }, toggle() { sound.play(!sound.on); showSound(); }, analysers: () => [...TAPS.values()] };
+    // meter, and a button there to stop or play it, as M does. set(on) and music.set(on) turn them on or off as asked
+    // and say what they did, for the page tools below
+    const word = (on) => (on ? "on" : "off");
+    // A world's sound can be on and still not heard: the browser holds each audio context until the page is clicked, and a
+    // world's own starts it on a click or key there. Turned on by voice, its held contexts are started too, which the
+    // browser allows once the page around it has been clicked (Enable voice). held(): whether any still waits, which is
+    // thrown, so the voice widget shows it as a notice (Claude doesn't see what a page action returns)
+    const held = async () => {
+      const waits = [...TAPS.keys()].filter((c) => c.state === "suspended").map((c) => c.resume().catch(() => { }));
+      if (!waits.length) return false;
+      await Promise.race([Promise.all(waits), new Promise((r) => setTimeout(r, 500))]);
+      return [...TAPS.keys()].some((c) => c.state === "suspended");
+    };
+    const HELD = " but the browser is holding it until the scene is clicked once";
+    const set = async (on) => {
+      on = !!on; const name = sound.name[0].toUpperCase() + sound.name.slice(1), was = !!sound.on === on;
+      if (!was) { sound.play(on); showSound(); }
+      if (!!sound.on !== on) return `${name} couldn't be turned ${word(on)}`;
+      if (on && await held()) throw new Error(`${name} is ${was ? "already " : ""}on,${HELD}`);
+      return `${name} ${was ? "was already" : "is now"} ${word(on)}`;
+    };
+    const music = sound.music && {
+      get on() { return !!sound.music.on; },
+      async set(on) {
+        on = !!on;
+        const all = on && !sound.on ? (sound.play(true), showSound(), " (all the sound was off, so it's on now too)") : "", was = !!sound.music.on === on;
+        if (!was) sound.music.play(on);
+        if (!!sound.music.on !== on) return `Music couldn't be turned ${word(on)}`;
+        if (on && await held()) throw new Error(`Music is ${was ? "already " : ""}on${all},${HELD}`);
+        return `Music ${was ? "was already" : "is now"} ${word(on)}${all}`;
+      },
+    };
+    const tools = [{
+      name: "scene_sound",
+      description: `Turns the 3D scene's ${music ? "sound, all of it," : sound.name === "music" ? "music" : "sound, its music included,"} on or off, as asked: on: true to play, false to stop (its M key). It says what it did, and whether it was already so.`,
+      inputSchema: { type: "object", properties: { on: { type: "boolean" } }, required: ["on"] },
+      execute: ({ on }) => set(on),
+    }];
+    if (music) tools.push({
+      name: "scene_music",
+      description: "Turns the 3D scene's music on or off, as asked, leaving its other sounds as they are: on: true to play, false to stop (its N key). Turning it on turns the sound on too if it was off. It says what it did, and whether it was already so.",
+      inputSchema: { type: "object", properties: { on: { type: "boolean" } }, required: ["on"] },
+      execute: ({ on }) => music.set(on),
+    });
+    window.sceneSound = { name: sound.name, get on() { return !!sound.on; }, toggle() { sound.play(!sound.on); showSound(); }, set, music, tools, analysers: () => [...TAPS.values()] };
+    offerTools(tools);
   }
   // The X closes the panel (the flight goes on), and the middle of the talk circle's swipe icon opens it again, even over
   // what's left of a conversation, until the next one
