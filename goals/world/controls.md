@@ -16,6 +16,7 @@ Every goal world has the same controls, from one shared script ([controls.js](co
 | **1** to **0** | Viewpoints. |
 | **[** and **]** | The previous and next episodes. |
 | **P** · **G** | The episodes · the goals. |
+| **O** | Overview: the map and plans. Press it twice to fill the view with the map. |
 | **M** | Sound on or off. |
 | **Esc** | The world's menu. |
 | **Touch** | One finger looks, two fingers move. |

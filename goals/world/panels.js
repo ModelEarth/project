@@ -8,7 +8,8 @@
                     (assets.refine, from added.js, on this computer with the talk circle), or deletes it (assets.drop)
    The ⤢ button left of the X grows a floorplan to fill the world's view (#fullscreen), and a second click makes that view fill
    the computer screen. A double-click, Esc, or a third click returns it to its place. Closing the panel, flying from a pin,
-   or a scene's tour hiding it, leaves the screen filled with the scene.
+   or a scene's tour hiding it, leaves the screen filled with the scene. O opens the floorplan, OO fills the view with it and
+   OOO the screen. The page's hash says map=open or map=full while it's open (and opens it so), with no history.
    One section is open at a time. The floorplan is the world's own file (floorplan.svg), with its viewBox in the world's
    meters (east across, south down), so a pin goes where its hotspot is.
 
@@ -75,10 +76,10 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     open = n; panel.hidden = false; panel.dataset.section = n; $("h2").textContent = HEAD[n]; sayEl.textContent = ""; figure.hidden = n === "commands"; if (n === "commands") grow(0, true);
     if (n === "commands") { side.setAttribute("role", "tabpanel"); side.setAttribute("aria-labelledby", "wp-tab-" + tab); panel.dataset.tab = tab; } else { for (const a of ["role", "aria-labelledby"]) side.removeAttribute(a); delete panel.dataset.tab; }
     for (const b of tabs) { const on = b.dataset.tab === tab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
-    watch(); label(); draw(); place(); side.scrollTop = 0;
+    watch(); label(); draw(); place(); side.scrollTop = 0; mapHash();
     clearInterval(timer); timer = setInterval(track, 100); track();
   }
-  function hide() { if (!open) return; grow(0, true); closeMenu(); const b = btn(open), focus = panel.contains(document.activeElement); open = ""; panel.hidden = true; panel.classList.remove("wp-play"); clearInterval(timer); label(); if (focus) b.focus(); }
+  function hide() { if (!open) return; grow(0, true); closeMenu(); const b = btn(open), focus = panel.contains(document.activeElement); open = ""; panel.hidden = true; mapHash(); panel.classList.remove("wp-play"); clearInterval(timer); label(); if (focus) b.focus(); }
   for (const n of has) btn(n).addEventListener("click", () => (open === n ? hide() : show(n)));
   $("#worldPanel-close").addEventListener("click", hide);
   for (const b of tabs) {
@@ -92,7 +93,7 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
   // panel fades, as it does for a scene's tour (its cinematic mode) or a conversation. In a scene's frame (the Goals plugin's,
   // economy's), it's the page's #fullscreen that the frame is in.
   // A click goes to the next, and from the screen back to its place. A double-click returns it, so a first click waits to see.
-  let big = 0, growT = 0;
+  let big = 0, growT = 0, mapReady = false; // mapReady: once the hash has been read (below)
   const stage = (() => { let s = fullscreen; try { for (let w = window; w.frameElement; w = w.parent) s = w.frameElement.closest("#fullscreen") || w.frameElement; } catch { /* another site's page */ } return s; })();
   const sdoc = stage.ownerDocument, grower = $("#worldPanel-expand");
   const canFill = !!(stage.requestFullscreen || stage.webkitRequestFullscreen) && (sdoc.fullscreenEnabled ?? sdoc.webkitFullscreenEnabled ?? true);
@@ -107,6 +108,7 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     const t = n === 0 ? "Expand the floorplan" : n === 1 && canFill ? "Fill the screen with the floorplan. Double-click to reduce" : "Reduce the floorplan";
     grower.title = t; grower.setAttribute("aria-label", t); grower.setAttribute("aria-pressed", String(n > 0)); grower.innerHTML = n === 2 || (n === 1 && !canFill) ? SHRINK : GROW;
     requestAnimationFrame(() => { if (!open) return; place(); pins(); });
+    mapHash();
   }
   grower.addEventListener("click", (e) => {
     clearTimeout(growT);
@@ -115,7 +117,47 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     if (e.detail === 0 || big === 0) next(); else growT = setTimeout(next, 260); // the keyboard's, or the first, at once
   });
   for (const t of ["fullscreenchange", "webkitfullscreenchange"]) sdoc.addEventListener(t, () => { if (big === 2 && !filling()) grow(1); }); // Esc leaves the screen for the view
+  const startMap = mapAsked(); // read before grow(0) sets the hash from the panel
   grow(0);
+
+  // ---- The floorplan in the page's hash: map=open while it's open in its place, map=full while it fills the view or the
+  // screen, and neither once it's closed. Each change replaces the hash, so Back doesn't step through them. A page loaded
+  // with map=open opens it, and with map=full it fills the view (not the screen, which only a click or key can ask for).
+  // open=map and open=full are read the same way. In a scene's frame, it's the page around it whose hash this is.
+  function hashWin() { let w = window; try { while (w.parent !== w && w.parent.document) w = w.parent; } catch { /* another site's */ } return w; } // a srcdoc frame's origin reads "null", so it's tried
+  function mapAsked() {
+    const h = Object.fromEntries(hashWin().location.hash.slice(1).split("&").filter(Boolean).map((kv) => kv.split("=").map(decodeURIComponent)));
+    return h.map === "full" || h.open === "full" ? "full" : h.map === "open" || h.open === "map" ? "open" : "";
+  }
+  function mapHash() {
+    if (!mapReady) return;
+    const v = open && open !== "commands" ? (big ? "full" : "open") : "", w = hashWin(), was = w.location.hash.slice(1).split("&").filter(Boolean);
+    const alias = was.some((kv) => /^open=(map|full)$/.test(kv)), parts = was.filter((kv) => !/^map=/.test(kv) && !/^open=(map|full)$/.test(kv));
+    if (v) parts.push("map=" + v);
+    if (parts.join("&") === was.join("&")) return;
+    const drop = [v ? "" : "map", alias ? "open" : ""].filter(Boolean).join(",");
+    if (typeof w.goHashQuiet === "function") w.goHashQuiet(v ? { map: v } : {}, drop || undefined); // localsite.js: no history, and its priorHash knows
+    else w.history.replaceState(w.history.state, "", w.location.pathname + w.location.search + (parts.length ? "#" + parts.join("&") : ""));
+  }
+  function askMap(v) { // from the hash
+    if (v === "full") { if (open !== "hotspots" && open !== "assets") show("hotspots"); if (!big) grow(1); }
+    else if (v === "open") { if (open !== "hotspots" && open !== "assets") show("hotspots"); if (big) grow(0); }
+    else if (open && open !== "commands") hide();
+  }
+  setTimeout(() => { if (startMap) askMap(startMap); mapReady = true; mapHash(); }); // once the panel's made
+  try { hashWin().addEventListener("hashchange", () => { const v = mapAsked(), now = open && open !== "commands" ? (big ? "full" : "open") : ""; if (v !== now) askMap(v); }); } catch { /* another site's */ }
+
+  // ---- O: Overview, the map and plans. Once opens the floorplan (or closes it), twice fills the view with it, and a third time
+  // fills the screen (the guides list O only)
+  let oCount = 0, oLast = 0;
+  addEventListener("keydown", (e) => {
+    if (e.code !== "KeyO" || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.target?.closest?.("input, select, textarea, [contenteditable]")) return;
+    const now = performance.now(); oCount = now - oLast < 450 ? oCount + 1 : 1; oLast = now;
+    const shown = open === "hotspots" || open === "assets";
+    if (oCount === 1) { if (shown) hide(); else show("hotspots"); }
+    else if (oCount === 2) { if (!shown) show("hotspots"); grow(1); }
+    else if (oCount === 3) grow(2);
+  });
   for (const el of [icons, panel]) for (const t of ["pointerdown", "wheel", "touchstart"]) el.addEventListener(t, (e) => e.stopPropagation(), { passive: true }); // not the world's
   label();
   // Beside the talk circle's icon when that's in the upper left too, and over the agents' column there
