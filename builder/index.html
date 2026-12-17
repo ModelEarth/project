@@ -463,7 +463,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
     <div class="main card">
       <div class="filters">
         <label class="field grow"><span>Choose location</span>
-          <select name="location"><option value="georgia" selected>Georgia</option><option value="atlanta">Atlanta</option><option value="mediterranean">Mediterranean</option><option value="other">Other</option><option value="none">No specific location</option></select>
+          <select name="location"><option value="georgia" selected>Georgia</option><option value="atlanta">Atlanta</option><option value="carlsbad">Carlsbad Desalination Plant, California</option><option value="mediterranean">Mediterranean</option><option value="other">Other</option><option value="none">No specific location</option></select>
         </label>
         <label class="field grow" id="locNameField" hidden><span>Location name</span><input type="text" name="locName" placeholder="e.g. Kyoto, Japan" maxlength="80"></label>
       </div>
@@ -478,6 +478,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
             <label><input type="checkbox" name="item" value="silkroad">Ancient SilkRoad Network</label>
             <label><input type="checkbox" name="item" value="hanukkah">Ancient Hanukkah World</label>
             <label><input type="checkbox" name="item" value="snowball">Snowball Fight Land</label>
+            <label><input type="checkbox" name="item" value="carlsbad">Carlsbad Desalination Plant</label>
             <label><input type="checkbox" name="item" value="garden">Garden Planning</label>
           </div>
         </div>
@@ -1230,6 +1231,7 @@ const ITEMS = {
   reflective:{ name: 'World Citizen Reflective', themes: ['ancient'], kind: 'scene', bots: ['caretakers'], folder: 'world-citizen-reflective' },
   apollo:    { name: 'Ancient Apollo+Michael Network', themes: ['ancient'], kind: 'scene', bots: ['caretakers'], folder: 'apollo-michael-network' },
   silkroad:  { name: 'Ancient SilkRoad Network', themes: ['ancient'], kind: 'scene', bots: ['caretakers'], folder: 'silkroad-network' },
+  carlsbad:  { name: 'Claude “Bud” Lewis Carlsbad Desalination Plant', themes: ['cities'], kind: 'scene', bots: [], folder: 'carlsbad-desalination' },
   garden:    { name: 'Garden Planning', themes: ['gardens'], kind: 'scene', bots: ['caretakers'], folder: 'garden-planning' }
 };
 // Holiday celebrations only apply when the Winter Holidays theme is checked.
@@ -1609,7 +1611,16 @@ function shortSummary(v) {
     `Built with ${RENDERER[v.renderer || 'webgpu'].name} as ${v.files === 'multi' ? 'individual files' : 'one self-contained page'}${v.mockups ? ', starting with small mockups for your review' : ''}.`;
   return `<div class="tscene"><span>${it.kind === 'asset' ? 'Asset' : 'Scene'}</span><b>${esc(it.name)}</b></div><p>${esc(text)}</p>`;
 }
-const locLabel = v => ({ georgia: 'Georgia', atlanta: 'Atlanta', mediterranean: 'Mediterranean' }[v.location] || (v.location === 'other' ? (v.locName.trim() || 'Other location') : 'None'));
+T.carlsbad = () => `## Carlsbad Desalination Plant
+Model the Claude “Bud” Lewis plant on Agua Hedionda Lagoon. For Carlsbad only, the procedural-only rule allows one locally bundled or embedded, properly attributed aerial tile for the terrain. Use the engineering plan for equipment placement, and OpenStreetMap or the aerial reference for roads. Show the continuous road crossing above the channel from the discharge pond toward the Pacific outfall. Keep intake, drinking water delivery and concentrate discharge visually distinct. Treat historic plans and permitted modifications as separate phases.
+
+- [Regulatory site layout, Figure 3](https://www.waterboards.ca.gov/sandiego/water_issues/programs/regulatory/docs/2015-09-04_AROWD.pdf#page=43)
+- [Engineering plant configuration, Figure 4](https://www.waterboards.ca.gov/sandiego/water_issues/programs/regulatory/docs/2015-09-04_AROWD.pdf#page=44)
+- [2026 permit process-flow schematic](https://www.waterboards.ca.gov/sandiego/board_decisions/adopted_orders/2026/r9_2026_0007.pdf#page=53)
+- [Clean Water scene for visual reference](https://model.earth/project/goals/world/water/desalination-san-diego/)
+
+Lead with the finished exterior and one action, “Show water flow.” Reveal intake, pretreatment, reverse osmosis, product water and concentrate in a simple cutaway. Use medium, readable body text in #places panels and .scenario-buttons. For the first preview, compare two readable styles using the same layout and interaction. Keep the geometry light and aim for 5–20 minutes.`;
+const locLabel = v => ({ georgia: 'Georgia', atlanta: 'Atlanta', mediterranean: 'Mediterranean', carlsbad: 'Carlsbad Desalination Plant, California' }[v.location] || (v.location === 'other' ? (v.locName.trim() || 'Other location') : 'None'));
 // The Hajj sites are only described when the scene is set in the region: the Mediterranean, or an Other location in the Middle East.
 const ME_PLACES = /\b(mecca|makkah|saudi|arabia|jeddah|medina|madinah|middle east|jordan|amman|israel|palestin\w*|jerusalem|lebanon|beirut|syria|damascus|iraq|baghdad|iran|tehran|kuwait|qatar|doha|bahrain|emirates|uae|dubai|abu dhabi|oman|muscat|yemen|egypt|cairo|turkey|t\u00fcrkiye|istanbul)\b/i;
 const hajjRegion = v => v.location === 'mediterranean' || (v.location === 'other' && ME_PLACES.test(v.locName || ''));
@@ -1719,7 +1730,7 @@ T.mockups = v => {
   const focus = { layout: 'the general layout', light: 'the lighting and mood', camera: 'the camera paths and viewpoints' }[v.mockFocus];
   const isGlobe = v.item.includes('snowglobe');
   return `## Mockups first
-Mockups are the first thing you deliver. Do only the minimum setup they need: no full-scene detail, critic rounds, benchmarks or size work until ${v.mockStop ? 'I pick' : 'they are done'}. Aim to have them ready within about 30 minutes. If they will take longer, tell me why before you continue.
+Mockups are the first thing you deliver. Do only the minimum setup they need: no full-scene detail, critic rounds, benchmarks or size work until ${v.mockStop ? 'I pick' : 'they are done'}. Aim to have them ready within ${v.location === 'carlsbad' ? '5–20 minutes' : 'about 30 minutes'}. If they will take longer, tell me why before you continue.
 Before the full build, make a collection of ${v.mockCount} small mockups (${v.mockSize}) that explore ${focus}${isGlobe ? ' of the Snow Globe: how the landscape sits on the globe floor, the base style, and the path the camera takes into the dome' : ' of ' + buildName(v)}.
 - Each mockup is a tiny, flat-shaded procedural WebGPU render that uses the same code path as the final build, at under 15 KB each.
 - Vary one big decision per mockup (arrangement, scale, focal point, color balance) and label each one with what it tests.
@@ -1847,14 +1858,15 @@ function fullPrompt(v) {
   if (blend) parts.push(`## Theme: ${themeTitle(v.theme)}\n${blend}`);
   if (inc.has('scene')) parts.push(T.scene(v));
   // The full Georgia landscape lives on the snow globe floor; other builds get light Georgia touches.
-  if (inc.has('georgia') && v.location === 'other') parts.push(T.other(v));
+  if (inc.has('georgia') && v.location === 'carlsbad') parts.push(T.carlsbad());
+  else if (inc.has('georgia') && v.location === 'other') parts.push(T.other(v));
   else if (inc.has('georgia') && v.location === 'atlanta') parts.push(T.atlanta(v));
   else if (inc.has('georgia') && v.location === 'mediterranean') parts.push(T.mediterranean(v));
   else if (inc.has('georgia') && v.location === 'georgia' && v.item.includes('snowglobe')) parts.push(T.georgia(v));
   else if (inc.has('georgia') && v.location === 'georgia') parts.push('## Location: Georgia\nAdd small Georgia touches where they fit: magnolias, peaches and Spanish moss.');
   if (inc.has('scene') && T.city(v)) parts.push(T.city(v));
   if (inc.has('globe') && v.item.includes('snowglobe')) parts.push(T.globe(v));
-  if (inc.has('bots')) parts.push(T.bots(v));
+  if (inc.has('bots') && v.location !== 'carlsbad') parts.push(T.bots(v));
   if (inc.has('light')) parts.push(T.light(v));
   if (inc.has('mockups') && v.mockups) parts.push(T.mockups(v));
   if (inc.has('tech')) parts.push(T.tech(v)); if (inc.has('tech') && sacredOn(v)) parts.push(T.sacred(v));
@@ -2032,7 +2044,8 @@ function render() {
 
   show($('#o-generate'), T.generate(v));
   show($('#o-scene'), [T.scene(v), T.city(v), T.light(v)].filter(Boolean).join('\n\n'));
-  if (v.location === 'georgia') show($('#o-georgia'), T.georgia(v));
+  if (v.location === 'carlsbad') show($('#o-georgia'), T.carlsbad());
+  else if (v.location === 'georgia') show($('#o-georgia'), T.georgia(v));
   else if (v.location === 'atlanta') show($('#o-georgia'), T.atlanta(v));
   else if (v.location === 'other') show($('#o-georgia'), T.other(v));
   else if (v.location === 'mediterranean') show($('#o-georgia'), T.mediterranean(v));
@@ -2076,7 +2089,19 @@ form.addEventListener('input', e => {
   if (t.id === 'full') return;
   if (edited) toast('Your choices changed, so My Prompt was rebuilt');
   edited = false; // a settings change rebuilds My Prompt
-  if (t.name === 'item' && t.checked) applyItem(t.value);
+  if ((t.name === 'location' && t.value === 'carlsbad') ||
+      (t.name === 'item' && t.value === 'carlsbad' && t.checked)) {
+    form.elements.location.value = 'carlsbad';
+    $$('[name="item"]').forEach(item => { item.checked = item.value === 'carlsbad'; });
+    applyItem('carlsbad');
+    form.elements.mockups.checked = true;
+    form.elements.mockStop.checked = true;
+    form.elements.mockCount.value = 2;
+    form.elements.mockSize.value = '320x180';
+    form.elements.detail.value = 'lean';
+    $$('[name="light"]').forEach(option => { option.checked = option.value === 'day'; });
+    $$('[name="season"]').forEach(option => { option.checked = option.value === 'summer'; });
+  } else if (t.name === 'item' && t.checked) applyItem(t.value);
   render();
 });
 // #sceneFrame shows a scene for the most recently selected theme, beside the title and Themes.
@@ -2299,9 +2324,9 @@ function waitTick() {
   const more = +((text.match(/Run (\d+) more visual critic round/) || [])[1] || 0);
   const final = wait.final || more > 0 || /\[bridge\] The mockups are reviewed/.test(text);
   const preview = !final && cfg.mockups && cfg.mockStop;
-  const est = more ? 15 * more : preview ? 30 : final ? full : (cfg.mockups ? 30 : 0) + full;
+  const est = more ? 15 * more : preview ? (cfg.location === 'carlsbad' ? 20 : 30) : final ? full : (cfg.mockups ? 30 : 0) + full;
   const what = more ? `${more} more critic round${more > 1 ? 's' : ''} often take${more > 1 ? '' : 's'} about ${fmtMin(est)}`
-    : preview ? 'Mockups usually take about 30 minutes' : `The ${final ? 'full render' : 'build'} with ${n} critic round${n > 1 ? 's' : ''} often runs about ${fmtMin(est)} or more`;
+    : preview ? (cfg.location === 'carlsbad' ? 'The Carlsbad mockup target is 5–20 minutes' : 'Mockups usually take about 30 minutes') : `The ${final ? 'full render' : 'build'} with ${n} critic round${n > 1 ? 's' : ''} often runs about ${fmtMin(est)} or more`;
   const over = spent > est;
   let h = `<b>Claude Code is working. Leave it running: there is nothing to approve.</b>` +
     `<p>Running ${fmtMin(spent)} (started ${clockAt(start)}). ${what}, so expect it around <b>${clockAt(start + est * 60000)}</b>.` +
