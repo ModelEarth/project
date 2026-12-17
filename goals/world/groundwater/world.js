@@ -4,6 +4,7 @@
    For checking: GroundwaterWorld.sheet() puts all nine viewpoints in one picture, and bench() returns GPU times. */
 import * as W from "./shaders.js";
 import { flyThru, loadHotspots, center as toMiddle } from "../flythru.js";
+import { fast, FAST } from "../controls.js"; // Shift held speeds up the tour, as in every world
 import { worldPanels } from "../panels.js";
 import { frame as movable } from "../frame.js";
 import { worldAssets, worldTools } from "../assets.js";
@@ -420,7 +421,7 @@ function step(dt) {
   const at = going && fade < .06;
   if (at) { place(going); if (going === "cross-section") flight.zoomTo(1); going = null; fadeTo = 1; if (flyFrom) { flyFrom = false; takeOff(); } }
   const wide = VIEWS[current]?.fov || (flight.on ? 1.22 : 1); if (!flight.still) lens += (wide - lens) * (1 - exp(-dt * .8)); else if (at) lens = wide;
-  if (touring && w) { tourT += dt; if (tourT > 10) { tourT = 0; const n = NAMES[(NAMES.indexOf(current) + 1) % NAMES.length]; go(n); } }
+  if (touring && w) { tourT += dt * (fast() ? FAST : 1); if (tourT > 10) { tourT = 0; const n = NAMES[(NAMES.indexOf(current) + 1) % NAMES.length]; go(n); } }
   // the camera
   const cp = cos(cam.pitch), fx = sin(cam.yaw) * cp, fy = sin(cam.pitch), fz = -cos(cam.yaw) * cp, rx = cos(cam.yaw), rz = sin(cam.yaw);
   const f = keys[0] - keys[1], r = keys[3] - keys[2], v = keys[4] - keys[5], sp = keys[6] ? 34 : 12, k = 1 - exp(-dt * 5);
@@ -573,11 +574,13 @@ let dragging = false, dragged = 0, px = 0, py = 0, touchId = null;
 function controls() {
   for (const [i, n] of NAMES.entries()) { const b = document.createElement("button"); b.type = "button"; b.dataset.view = n; b.textContent = n[0].toUpperCase() + n.slice(1); b.title = `${VIEWS[n].shows} (${i + 1})`; b.addEventListener("click", () => { setTour(false); go(n); }); $("gw-viewlist").append(b); }
   const views = movable($("gw-views"), { least: () => [170, 150] }); // dragged, and resized from its sides and corners
-  const showViews = (on) => { $("gw-views").hidden = !on; $("gw-open").hidden = on; if (on) views.fit(); $(on ? "gw-close" : "gw-open").focus({ preventScroll: true }); }; // closed, a water icon opens it again
-  $("gw-close").addEventListener("click", () => showViews(false)); $("gw-open").addEventListener("click", () => {
-    if (!document.querySelector("#worldPanel.moved, #gw-views.moved")) api.panels?.hide(); // it'd be under that panel
-    showViews(true);
+  // its water icon, beside the panel's (as Heritage Grove's and the scenes' menu icons), opens it and closes it again
+  const showViews = (on, focus) => { $("gw-views").hidden = !on; $("gw-open").setAttribute("aria-expanded", String(on)); if (on) views.fit(); if (focus) $(on ? "gw-close" : "gw-open").focus({ preventScroll: true }); };
+  $("gw-close").addEventListener("click", () => showViews(false, true)); $("gw-open").addEventListener("click", () => {
+    if ($("gw-views").hidden && !document.querySelector("#worldPanel.moved, #gw-views.moved")) api.panels?.hide(); // it'd be under that panel
+    showViews($("gw-views").hidden);
   });
+  showViews(!$("gw-views").hidden);
   $("gw-more").addEventListener("click", (e) => { const all = $("gw-views").classList.toggle("all"); e.currentTarget.setAttribute("aria-expanded", String(all)); e.currentTarget.textContent = all ? "Fewer" : "All viewpoints"; });
   $("gw-depth").addEventListener("input", (e) => { setYears(false); water.to = 55 - e.target.value; showFeet(); });
   $("gw-cut").addEventListener("click", () => { closeCut = 0; setCut(!cutTo); });
@@ -679,7 +682,8 @@ function registerTools(panels) {
   tool("groundwater_view", "Viewpoint", "Moves the camera of the groundwater world on this page to a viewpoint: " + NAMES.map((n) => `${n} (${VIEWS[n].shows})`).join("; ") + ". Use it when the person asks to see one of these, or when what they say fits one.", { view: { type: "string", enum: NAMES } }, ["view"], ({ view } = {}) => { if (!api.view(String(view))) throw new Error("There's no viewpoint named " + view); return `The groundwater world now shows ${VIEWS[view].shows}.`; });
   tool("groundwater_level", "Water table", "Raises or lowers the water table in the groundwater world: feet from the lowland's surface down to it, from 3 (wet) to 52 (dry). It starts at 13. Deep enough, the spring and waterfall thin, the lake shrinks and the well goes dry.", { feet: { type: "number", minimum: 3, maximum: 52, default: 13 } }, ["feet"], ({ feet } = {}) => { if (!api.setWaterTable(feet)) throw new Error("feet has to be a number"); return `The water table is moving to ${Math.round(water.to)} feet below the lowland.`; });
   tool("groundwater_cutaway", "Cutaway", "Cuts the ground open along a plane to show its layers and the water table, or closes it.", { on: { type: "boolean" } }, ["on"], ({ on } = {}) => { api.cutaway(on); return `The cutaway is ${on ? "on" : "off"}.`; });
-  tool("groundwater_sound", "Sound", "Turns the groundwater world's ambient sound on or off. It's off at first.", { on: { type: "boolean" } }, ["on"], ({ on } = {}) => { api.mute(!on); return `The sound is ${on ? "on" : "off"}.`; });
+  // Its sound on or off: scene_sound, the same in every scene (flythru.js), shown in the Interaction tab too
+  for (const t of window.sceneSound?.tools || []) panels.tool(t, "Sound");
 }
 function fail(err) { root.className = "e"; $("gw-status").textContent = err.message; rejectReady(err); console.error("groundwater", err); }
 

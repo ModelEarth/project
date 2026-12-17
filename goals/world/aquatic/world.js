@@ -101,16 +101,8 @@ SOFTWARE.
         return `The underwater world now shows ${VIEWS[view].shows}.`;
       },
     }, "Viewpoint");
-    tool({
-      name: "aquatic_sound",
-      description: "Turns the underwater world's ambient sound on or off. It's off at first.",
-      inputSchema: { type: "object", properties: { on: { type: "boolean" } }, required: ["on"], additionalProperties: false },
-      execute: ({ on } = {}) => {
-        if (!world) throw new Error("The underwater world isn't running here");
-        world.mute(!on);
-        return `The underwater sound is ${on ? "on" : "off"}.`;
-      },
-    }, "Sound");
+    // Its music on or off: scene_sound, the same in every scene (flythru.js), shown in the Interaction tab too
+    for (const t of window.sceneSound?.tools || []) tool(t, "Sound");
   }
   ready.then(async () => {
     const f = await flightJs, tools = await f?.begin({ root, fullscreen, views: VIEWS, api: window.AbyssWorld, inner: world.inner, keysElsewhere });

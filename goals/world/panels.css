@@ -1,15 +1,25 @@
 /* The icons in the upper left of a 3D world page and their panel (panels.js): this page's commands, its hotspots beside its
    floorplan, and things to add to it. The icons look as project/goals/css/goals.css .goals-tabs-icon does. */
 /* In the talk circle's upper left row (engine/css/talk-circle.css .talk-circle-topleft), which places them */
-#worldIcons { display: flex; gap: 8px; }
+/* Each icon is a 40px circle (::before) in a 50px button: the 5px around it, the first one's left side too, takes clicks.
+   No gap between them, so the circles are 10px apart. */
+#worldIcons { display: flex; gap: 0; }
 .world-icon {
-  display: grid; place-items: center; width: 40px; height: 40px; margin: 0; padding: 0; cursor: pointer; color: #f4f6fb; border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, .3); background: rgba(10, 12, 20, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  position: relative; display: grid; place-items: center; width: 50px; height: 50px; margin: 0; padding: 0; cursor: pointer; color: #f4f6fb;
+  border: 0; border-radius: 50%; background: none; transition: color .15s;
 }
-.world-icon:hover { background: rgba(10, 12, 20, .72); }
-.world-icon[aria-expanded=true] { border-color: #8fe6ff; color: #8fe6ff; background: rgba(10, 12, 20, .72); }
-.world-icon:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.world-icon svg { width: 20px; height: 20px; }
+.world-icon::before {
+  content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: rgba(10, 12, 20, .5);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: background-color .15s, border-color .15s, transform .15s;
+}
+/* .scene-hover: under the mouse before the scene's clicked, when the iframe it's in doesn't take the pointer (scene-scroll.js) */
+.world-icon:is(:hover, .scene-hover)::before { background: rgba(10, 12, 20, .8); border-color: rgba(255, 255, 255, .75); transform: scale(1.08); }
+.world-icon:is(:hover, .scene-hover) { color: #fff; }
+.world-icon[aria-expanded=true] { color: #8fe6ff; }
+.world-icon[aria-expanded=true]::before { border-color: #8fe6ff; background: rgba(10, 12, 20, .72); }
+.world-icon:focus-visible { outline: none; }
+.world-icon:focus-visible::before { outline: 2px solid #fff; outline-offset: 2px; }
+.world-icon svg { position: relative; width: 20px; height: 20px; }
 /* Out of the way while a panel of localsite's covers the page, or the Earth map the world */
 html:is(.beanPanelOpen, .pagetabsOpen) :is(#worldIcons, #worldPanel), #fullscreen.earthShown > .talk-circle-topleft > #worldIcons, #fullscreen.earthShown > #worldPanel, html.playMode #worldPanel:not(.wp-play) { display: none; }
 /* During a conversation (localsite's play mode) the icons stay, and a panel opened from them then stays in view too, though
@@ -51,6 +61,17 @@ html.playMode #worldPanel.wp-play { opacity: 1; visibility: visible; pointer-eve
 #worldPanel-close { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; opacity: .75; }
 #worldPanel-close:hover { opacity: 1; background: #ffffff24; }
 #worldPanel-close svg { width: 11px; height: 11px; }
+/* Left of the X: grows the floorplan to fill the world's view, then the screen (panels.js grow) */
+#worldPanel #worldPanel-expand { display: grid; place-items: center; width: 28px; height: 28px; margin: 0 2px 0 auto; padding: 0; border: 0; border-radius: 50%; background: none; opacity: .75; }
+#worldPanel-expand:hover { opacity: 1; background: #ffffff24; }
+#worldPanel-expand[aria-pressed=true] { color: #8fe6ff; opacity: 1; }
+#worldPanel-expand svg { width: 14px; height: 14px; }
+#worldPanel[data-section=commands] #worldPanel-expand { display: none; }
+/* Filling the world's view, which can then fill the screen, where its own drag and resize rest */
+#worldPanel.wp-big { inset: 0 !important; z-index: 1000; width: auto !important; height: auto !important; max-height: none !important; border: 0; border-radius: 0; }
+#worldPanel.wp-big > header { cursor: default; padding-right: 52px; } /* its ⤢ and X left of the page's ⋯ menu in that corner */
+#worldPanel.wp-big .wp-plan { padding-bottom: 58px; } /* clear of the voice widget's row, which stays over it (frame.js FOOT) */
+#worldPanel.wp-big .wp-plan > svg { max-height: none; }
 .wp-body { display: flex; min-height: 0; flex: 1 1 auto; }
 .wp-side { flex: 0 0 236px; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 12px 18px; box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #ffffff40 transparent; }
 #worldPanel[data-section=assets] .wp-side { flex-basis: 268px; }
@@ -72,7 +93,8 @@ html.playMode #worldPanel.wp-play { opacity: 1; visibility: visible; pointer-eve
 .wp-plan[hidden] { display: none; }
 .wp-plan > svg { display: block; width: 100%; max-height: 100%; border-radius: 12px; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; --paper: #10253a; --wall: #dcecf8; --line: #7ea3bd; --faint: #7ea3bd55; --water: #3fa9dd; --room: #0a1826; }
 .wp-pin { cursor: pointer; outline: none; }
-.wp-pin .hit { fill: transparent; }
+.wp-pin .hit, .wp-hits .hit { fill: transparent; }
+.wp-hits .hit { cursor: pointer; }
 .wp-pin .dot { fill: #ffd166; stroke: #10253a; stroke-width: 1.6; }
 .wp-pin.through .dot { fill: #7be0ad; }
 .wp-pin.asset .dot { fill: #ff8fab; }
@@ -182,8 +204,10 @@ html.ws-spring .wp-ep-care { display: none; }
   .wp-side, #worldPanel[data-section=assets] .wp-side { flex: 0 0 auto; overflow: visible; padding: 8px 14px 12px; }
   .wp-plan { flex: 0 0 auto; padding: 0 10px; }
   .wp-plan > svg { max-height: 46vh; }
-  #worldIcons { gap: 6px; }
   .talk-circle-topleft:has(> #worldIcons) { top: 12px; left: 12px; }
+  #worldPanel.wp-big .wp-body { overflow: hidden; }
+  #worldPanel.wp-big .wp-plan { flex: 1 1 0; min-height: 0; }
+  #worldPanel.wp-big .wp-side { max-height: 32%; overflow-y: auto; }
 }
 
 /* A found thing's card (found.js): what it is, and a link to its episode, low in the middle */

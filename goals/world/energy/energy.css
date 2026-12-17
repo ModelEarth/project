@@ -102,7 +102,12 @@ button:disabled {
   color:var(--muted);
   letter-spacing:.5px
 }
-main {
+/* Once the search filters' toggle loads navigation.js, localsite wraps the page in its own <main id="main-layout">
+   (.flexmain), and gives each section in it a 120px space above (.flexmain section::before, base.css) that keeps a linked
+   section clear of the site's header. The header stays hidden here, and in a grid like .scenarios that space takes a
+   cell, so it's left out. The page's own <main> is .energy-main. */
+html .flexmain section::before { content: none; }
+main.energy-main {
   max-width:1600px;
   margin:auto;
   padding:0 4vw
@@ -706,7 +711,7 @@ footer {
     font-size:8px;
     letter-spacing:1px
   }
-  main {
+  main.energy-main {
     padding:0 5vw
   }
   .intro {
@@ -828,24 +833,23 @@ footer {
   .world { min-height: 520px; height: min(68vh, 650px); }
 }
 
-/* The scene fills the window below the page head, fixed behind the page (index.html, #fullscreen.fullscreen-fixed in
-   localsite/css/base.css), as on project/care, with the talk circle over it. The page head stays at the top, and the rest
-   of the page scrolls up over the scene. */
+/* The scene fills the window below the page head, in the page's flow (index.html, #fullscreen), with the talk circle over
+   it and the four scenarios just below it, so the two fill the first screen (--energy-scenarios-h, from energy.js), below
+   whatever is above the scene when the page opens (--fullscreen-height, localsite.js). The page
+   head stays at the top as the page scrolls. The scene's isolation (.world) keeps the talk circle and the controls in it
+   under the head. */
 .page-head { position: sticky; top: 0; z-index: 5; background: var(--bg); }
-html #fullscreen.world.fullscreen-fixed { top: 77px; min-height: 0; height: auto; border: 0; border-radius: 0; }
-.over-fullscreen { min-height: calc(100vh - 77px); }
-main.after-fullscreen { background: var(--bg); border-radius: 16px 16px 0 0; }
+html #fullscreen.world { height: calc(var(--fullscreen-height, calc(100vh - 77px)) - var(--energy-scenarios-h, 0px)); min-height: 360px; border: 0; border-radius: 0; }
 footer { position: relative; background: var(--bg); }
-/* The intro beside the controls, in the scene's place before it went behind the page. */
+/* The intro beside the controls, in the scene's place on the original page. */
 .workspace { padding-top: 40px; }
 .workspace > .intro { align-items: flex-start; padding: 0; }
 /* Clear of the talk circle's icons and agents in the upper left, and localsite's icons in the lower left. */
-#fullscreen.fullscreen-fixed .scene-top { top: 72px; left: 76px; }
-#fullscreen.fullscreen-fixed .camera-help { left: 96px; }
-#fullscreen.fullscreen-fixed .scene-legend { top: 130px; }
+#fullscreen.world .scene-top { top: 72px; left: 76px; }
+#fullscreen.world .camera-help { left: 96px; }
+#fullscreen.world .scene-legend { top: 130px; }
 @media (max-width: 700px) {
-  html #fullscreen.world.fullscreen-fixed { top: 65px; }
-  .over-fullscreen { min-height: calc(100vh - 65px); }
+  html #fullscreen.world { height: calc(var(--fullscreen-height, calc(100vh - 65px)) - var(--energy-scenarios-h, 0px)); }
 }
 /* Headings as on the original page, without localsite's (base.css): its fonts, colors, padding and the line under h2.
    The scenarios' left side is clear of localsite's icons in the window's lower left. */
@@ -857,33 +861,29 @@ h2 { padding: 0; border-bottom: 0; }
 /* The expand button's icon: where the next click goes (energy.js setView). */
 #full svg { width: 18px; height: 18px; display: none; margin: auto; }
 #full:not([data-view]) .to-screen, #full[data-view="context"] .to-screen, #full[data-view="screen"] .to-browser, #full[data-view="browser"] .to-context { display: block; }
-/* Full browser: the scene fills the window, over the page head, the talk circle, the controls and the scenarios, and the
-   page holds still beneath it. */
+/* Full browser: the scene fills the window, over the page head and the scenarios, and the page holds still beneath it. */
 html.energy-full-browser, html.energy-full-browser body { overflow: hidden; }
-html.energy-full-browser #fullscreen.world.fullscreen-fixed { top: 0; bottom: 0; z-index: 1000; }
+html.energy-full-browser #fullscreen.world { position: fixed; inset: 0; height: auto; z-index: 1000; }
 #params svg { width: 18px; height: 18px; display: block; margin: auto; }
 #params[aria-pressed="true"] { background: #2b4a3a; border-color: var(--lime); color: var(--lime); }
 /* The controls on the right side of the scene (#params, energy.js showControls), below its buttons and above the voice
    widget's controls in the lower right, scrolling within that when they're taller. The legend they'd cover steps aside. */
-.over-fullscreen > .controls.on-scene {
-  position: absolute; top: 116px; right: 18px; width: 320px; max-height: calc(100% - 116px - 76px - var(--energy-scenarios-h, 0px)); overflow-y: auto;
+#fullscreen > .controls.on-scene {
+  position: absolute; top: 116px; right: 18px; width: 320px; max-height: calc(100% - 116px - 76px); overflow-y: auto;
   z-index: 102; background: #17262cf0; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
-/* The four scenarios at the bottom of the first screen, below the scene, as on the original page. The scene ends above them
-   (--energy-scenarios-h, from energy.js), so its captions and buttons, the voice widget's controls and localsite's icons in
-   its lower corners stay clear of them. */
-.over-fullscreen > .scenarios { padding: 16px 4vw 16px max(4vw, 90px); background: var(--bg); border-top: 1px solid var(--line); border-bottom: 0; }
-html #fullscreen.world.fullscreen-fixed { bottom: var(--energy-scenarios-h, 0px); }
+/* The four scenarios just below the scene, as on the original page. */
+#fullscreen + .scenarios { padding: 16px 4vw 16px max(4vw, 90px); background: var(--bg); border-top: 1px solid var(--line); border-bottom: 0; }
 @media (max-width: 1000px) {
-  .over-fullscreen > .scenarios > div:first-child { display: none; }
+  #fullscreen + .scenarios > div:first-child { display: none; }
 }
 @media (max-width: 700px) {
-  .over-fullscreen > .scenarios { padding: 10px 12px 10px 84px; }
-  .over-fullscreen > .scenarios .scenario-buttons { grid-template-columns: repeat(4, 1fr); gap: 6px; }
-  .over-fullscreen > .scenarios .scenario-buttons button { min-height: 0; padding: 8px 6px; }
-  .over-fullscreen > .scenarios .scenario-buttons small { display: none; }
+  #fullscreen + .scenarios { padding: 10px 12px 10px 84px; }
+  #fullscreen + .scenarios .scenario-buttons { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #fullscreen + .scenarios .scenario-buttons button { min-height: 0; padding: 8px 6px; }
+  #fullscreen + .scenarios .scenario-buttons small { display: none; }
 }
 html.energy-controls-on #fullscreen .scene-legend { display: none; }
 @media (max-width: 700px) {
-  .over-fullscreen > .controls.on-scene { left: 12px; right: 12px; width: auto; }
+  #fullscreen > .controls.on-scene { left: 12px; right: 12px; width: auto; }
 }

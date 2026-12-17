@@ -8,8 +8,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <link type="text/css" rel="stylesheet" href="/localsite/css/base.css" id="/localsite/css/base.css" />
-<link type="text/css" rel="stylesheet" href="/engine/css/talk-circle.css" />
-<script type="text/javascript" src="/engine/js/talk-circle.js"></script>
 <script type="text/javascript" src="/localsite/js/localsite.js?showheader=true&defaultlook=dark"></script>
 
 <script>
@@ -17,6 +15,8 @@ loadMarkdown("index.md", "readmeDiv", "_parent");
 </script>
 
 <style>
+/* #fullscreen: positioned, for the voice widget's layers and the talk circle in it */
+#fullscreen { position: relative; }
 </style>
 </head>
 
@@ -28,16 +28,13 @@ if (location.host.indexOf('localhost') < 0) {
 }
 </script>
 
-<!-- #fullscreen.fullscreen-fixed (localsite/css/base.css): fixed behind the header and page, as on project/care. Since it's
-     here, localsite.js adds the voice widget, whose canvas and floating words fill it. -->
-<div id="fullscreen" class="fullscreen-fixed"></div>
-<!-- The first screen, over #fullscreen: the talk circle (engine/js/talk-circle.js), centered, with the questions in
-     ../talk-circle.yaml, as on project/care. -->
-<div class="over-fullscreen">
-  <div data-talk-circle="../talk-circle.yaml"></div>
-</div>
-<!-- After the first screen: the page, scrolling up over #fullscreen. -->
-<div class="after-fullscreen content contentpadding">
+<!-- #fullscreen (localsite/css/base.css): the first screen, in the page's flow, as on profile/trade/advantage.
+     localsite.js adds the voice widget, whose canvas and floating words fill it. data-talk adds the talk circle
+     (engine/js/talk-circle.js, localsite.js initFullscreenTalk) with the questions in ../talk-circle.yaml, starting as a small talk icon in the lower right
+     (data-talk-icon). A tap on it, or "Enable voice input", opens it. -->
+<div id="fullscreen" data-talk="../talk-circle.yaml" data-talk-icon="lower-right"></div>
+<!-- Below #fullscreen: the README -->
+<div class="content contentpadding">
   <div class="card">
     <div id="readmeDiv"></div>
 

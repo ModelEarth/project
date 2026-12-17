@@ -89,9 +89,9 @@ addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&view===
 // Esc leaves the full browser window, except while first person (flight.js) or mouse look takes it.
 document.addEventListener('keydown',(e)=>{if(e.code==='Escape'&&view==='browser'&&!document.pointerLockElement&&$('#flight')?.getAttribute('aria-pressed')!=='true')setView('context');},true);
 setView('context');
-// The controls on the right side of the scene, as beside it on the original page (#params): moved into the first screen
-// over the scene (.over-fullscreen) and back beside the intro, as last chosen in this browser.
-const controls=$('#controls'),controlsHome=controls.parentElement,onScene=$('.over-fullscreen'),paramsButton=$('#params');
+// The controls on the right side of the scene, as beside it on the original page (#params): moved into the scene
+// (#fullscreen) and back beside the intro, as last chosen in this browser.
+const controls=$('#controls'),controlsHome=controls.parentElement,onScene=$('#fullscreen'),paramsButton=$('#params');
 function showControls(on){
  if(!onScene)return;
  (on?onScene:controlsHome).append(controls);
@@ -105,7 +105,7 @@ paramsButton.addEventListener('click',()=>showControls(!controls.classList.conta
 let placed=null;try{placed=localStorage.getItem('energy-controls');}catch{}
 if(placed==='scene'||(placed!=='page'&&matchMedia('(min-width: 1001px)').matches))showControls(true);
 // The scene ends above the scenarios at the bottom of the first screen (energy.css --energy-scenarios-h).
-const scenarios=$('.over-fullscreen > .scenarios');
+const scenarios=$('#fullscreen + .scenarios');
 if(scenarios&&window.ResizeObserver)new ResizeObserver(()=>document.documentElement.style.setProperty('--energy-scenarios-h',`${scenarios.offsetHeight}px`)).observe(scenarios);
 document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){pause();stopTour();}});
 const flightButton=$('#flight');
