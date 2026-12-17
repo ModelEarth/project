@@ -37,6 +37,22 @@ export function addGeography(land, part, plantBuildings) {
     }
   for (const [id, ring] of buildings) if (!plantBuildings.has(id)) { const b = baseOf(ring); land.extrude(ring, b - 2, b + (id === 501513141 ? 2.6 : 1.7), '#bcb9ae', '#dfe0dc'); }
 
+  // Trace the bridge deck over the discharge channel from the north-up NAIP tile.
+  // Coordinates are normalized image positions from the two bridge approaches.
+  const toMap = ([u, v]) => [west + (east - west) * u, north + (south - north) * v];
+  const a = toMap([.404, .474]), b = toMap([.451, .598]);
+  const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const halfWidth = 4.5; // about 18 metres overall, estimated from the aerial
+  const dx = (b[1] - a[1]) / length * halfWidth, dz = (a[0] - b[0]) / length * halfWidth;
+  const deckY = Math.max(2.5, surfaceAt(...a), surfaceAt(...b)) + .08;
+  const edge = (p, side, y = deckY) => [p[0] + side * dx, y, p[1] + side * dz];
+  land.quad(edge(a, -1), edge(b, -1), edge(b, 1), edge(a, 1), '#464c50');
+  for (const side of [-1, 1]) {
+    land.quad(edge(a, side, deckY - .45), edge(b, side, deckY - .45), edge(b, side), edge(a, side), '#979695');
+    land.rod(edge(a, side, deckY + .25), edge(b, side, deckY + .25), .09, '#d1d0ca', 4);
+  }
+  land.rod(edge(a, 0, deckY + .035), edge(b, 0, deckY + .035), .055, '#e6c66f', 4);
+
   // The jetties, raised a little over their mapped outline
   for (const ring of jetties) part('outfall').extrude(ring, -1.5, 1.25, '#857d70', '#9b9385', 0, -6);
   // Dashes along a line, above whatever is under it
