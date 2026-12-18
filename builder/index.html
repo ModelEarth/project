@@ -277,6 +277,47 @@ textarea.full:focus{border-top-color:var(--accent)}
 .mmenu{position:fixed;z-index:60;min-width:170px;padding:5px;background:#1d2030;border:1px solid var(--line2);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .mmenu button{display:block;width:100%;padding:8px 11px;border:0;border-radius:7px;background:none;color:var(--text);font:500 14px var(--display);text-align:left;cursor:pointer}
 .mmenu button:hover,.mmenu button:focus-visible{background:rgba(255,255,255,.08);outline:none}
+.composer{position:relative;margin-top:14px;padding:12px 12px 8px 16px;background:#2b2c31;border:0;border-radius:18px}
+.composer.drop{box-shadow:0 0 0 2px var(--accent)}
+.composer textarea{display:block;width:100%;box-sizing:border-box;margin:0;padding:2px 4px 4px 0;border:0;outline:0;background:transparent;color:var(--text);font:400 15px/1.5 var(--display);resize:none;min-height:calc(2 * 1.5em + 6px);max-height:calc(8 * 1.5em + 6px);overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(242,241,238,.3) transparent}
+.composer textarea::placeholder{color:var(--dim)}
+.composer textarea::-webkit-scrollbar{width:8px}
+.composer textarea::-webkit-scrollbar-thumb{background:rgba(242,241,238,.25);border-radius:8px}
+.cmpbar{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+.cmpgrow{flex:1}
+.cmpbtn{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+.cmpbtn:hover,.cmpbtn[aria-expanded=true]{background:rgba(242,241,238,.1);color:var(--text)}
+.cmpplus{font:300 24px/1 var(--display);margin-left:-6px}
+.cmpdots{font:700 13px/1 var(--display);letter-spacing:1px;border-radius:9px;width:36px}
+.cmprounds{display:flex;align-items:center;gap:6px;color:var(--muted);font:500 13px var(--display)}
+.cmprounds select{padding:4px 8px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--text);font:500 13px var(--display)}
+.cmpfiles{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.cmpfiles span{display:inline-flex;align-items:center;gap:6px;max-width:240px;padding:4px 6px 4px 10px;border-radius:9px;background:rgba(242,241,238,.08);color:var(--text);font:500 12.5px var(--display)}
+.cmpfiles span i{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmpfiles span small{color:var(--dim)}
+.cmpfiles button{border:0;background:none;color:var(--muted);font:400 16px/1 var(--display);cursor:pointer;padding:0 2px}
+.cmpfiles button:hover{color:var(--text)}
+.cmd2{white-space:pre-wrap;word-break:break-all}
+.cmpsend{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:9px;background:#c6613f;color:#fff;cursor:pointer}
+.cmpsend:hover:not(:disabled){background:#d4704d}
+.cmpsend:disabled{background:rgba(242,241,238,.14);color:var(--dim);cursor:not-allowed}
+.mocksum{cursor:pointer;margin-top:18px;list-style:none;display:flex;align-items:center;gap:8px}
+.mocksum::-webkit-details-marker{display:none}
+.ways .mocksum:after,.ways details[open] .mocksum:after{content:none}
+.mocksum::before{content:"▸";color:var(--dim);font-size:12px;transition:transform .15s}
+details[open]>.mocksum::before{transform:rotate(90deg)}
+.mocksum{flex-wrap:wrap;row-gap:12px;padding:10px 0}
+.mocksum h3{margin:0!important;font:600 15.5px/1.35 var(--display)!important;letter-spacing:0!important;text-transform:none!important;color:var(--text)!important}
+.mocktog{margin-left:auto}
+.mockthumbs{flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fill,80px);gap:8px;padding-left:20px}
+.mockthumbs:empty,details[open]>.mocksum .mockthumbs{display:none}
+.mockthumbs img{cursor:zoom-in;width:80px;aspect-ratio:16/9;object-fit:cover;border-radius:5px;border:1px solid var(--line);background:#0c0d10;display:block}
+.mockthumbs img.used{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#mockDetails[open]>.mocksum{margin-bottom:14px}
+.morehead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px}
+.morehead h3{margin:0}
+.acct{color:var(--muted);font:500 13px var(--display)}
+.acct b{color:var(--text);font-weight:600}
 .lightbox{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:28px;background:rgba(6,7,10,.9)}
 .lightbox[hidden]{display:none}
 .lightbox figure{margin:0;max-width:100%;max-height:100%;display:flex;flex-direction:column;gap:10px}
@@ -300,9 +341,32 @@ textarea.full:focus{border-top-color:var(--accent)}
 .offprompt p{margin:6px 0 0}
 .offprompt b,.offprompt code{color:var(--text)}
 /* A command to copy: gray border, a thick blue edge on the left (as .codetext in localsite/css/base.css), a slightly lighter background */
-.genset{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin:0 0 18px}
-.genset h3{margin:0 0 4px}
-@media (max-width:760px){.genset{grid-template-columns:1fr;gap:18px}}
+.genset{margin:0 0 18px}
+.gengrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 28px;align-items:center}
+.gengrid .field{margin:0}
+.gengrid .mockmode{grid-column:span 2}
+.mockseg{margin:6px 0 6px;align-self:flex-start}
+.folderpath{margin:0;overflow-wrap:anywhere}
+.shothead{margin-top:26px}
+#shotPaths{background:var(--track);color:var(--text);border:0;border-radius:14px;padding:10px 14px;font:500 13.5px/1.5 var(--mono);resize:vertical;min-height:70px;outline:none;width:100%;box-sizing:border-box}
+#shotPaths:focus{box-shadow:0 0 0 2px var(--accent)}
+#shotGo{align-self:flex-start;margin-top:10px}
+.shotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:10px}
+.shotgrid figure{margin:0;min-width:0}
+.shotgrid img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;cursor:zoom-in;background:var(--track)}
+.shotgrid figcaption{font:500 11px var(--mono);color:var(--dim);margin-top:4px;overflow-wrap:anywhere}
+.shotgrid .shoterr{color:var(--bad)}
+.mockseg label{padding:7px 14px;font-size:14.5px;gap:8px}
+.mockseg input{position:static;opacity:1;color:inherit;pointer-events:none;appearance:none;-webkit-appearance:none;flex:none;width:15px;height:15px;margin:0;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center}
+.mockseg input:checked::after{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.dark .mockseg input{color:#fff}
+.mmnote{display:block;color:var(--dim);font:400 12.5px var(--sans)}
+.gengrid .slidefield{justify-self:start;width:max-content;max-width:100%}
+.gengrid .slidefield>span{font:600 15px var(--display);letter-spacing:0;text-transform:none;color:var(--text)}
+.gengrid .slidefield .rangeval{font:600 15px var(--display)}
+.genset #iterNote{margin:16px 0 0}
+@media (max-width:1100px){.gengrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.gengrid{grid-template-columns:minmax(0,1fr)}.gengrid .mockmode{grid-column:auto}}
 .askrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0 4px;padding:11px 12px 11px 15px;background:rgba(242,241,238,.06);border:1px solid var(--line2);border-left:4px solid #137AD1;border-radius:4px}
 .askrow code{font:500 15px/1.55 var(--mono);color:var(--text)}
 .asktitle{margin:14px 0 0;font-weight:700;font-size:14.5px;color:var(--text)}
@@ -575,7 +639,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
             <label><input type="checkbox" name="holiday" value="hanukkah">Hanukkah Lights</label>
           </div>
         </div>
-        <label class="field"><span>Project / output folder name</span><input type="text" name="folder" value="georgia-snow-globe" maxlength="60"></label>
+        <label class="field"><span>Project / output folder name</span><input type="text" name="folder" value="georgia-snow-globe" maxlength="60"><small class="note folderpath">Saved in <code id="folderPath">scenes/new/georgia-snow-globe</code><span id="folderFetch"></span></small></label>
       </div>
     </aside>
   </div>
@@ -680,14 +744,14 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <p>One it has at hand: builds may read the finished scenes in <code>goals/world</code>, and the Energy scene there (<code>goals/world/energy/</code>) models Tech Square. Its <code>tech-square-map.js</code> has street centerlines, building outlines with modeled heights, the parking deck, and the stairs and walkway, taken from public mapping data, and <code>tech-square-aerial.jpg</code> is an aerial photo of the area. Its README lists the references. The Studio Square scene's buildings (<code>builder/atlanta-city-holiday-celebrations-scene</code>) came from there.</p>
         <p>Elevation isn't given anywhere: the map has building heights but no ground levels. That scene set its lower road and slopes by hand, guided by where the stairs are. For true ground levels, the prompt would have to name an elevation source.</p>
       </div>
-      <!-- Carlsbad: the Desalination Plant project, with the aerial from the Desalination in San Diego scene -->
+      <!-- Carlsbad: the Desalination Plant project. Its facts, map data and aerial are in builder/config/carlsbad -->
       <figure class="locphoto cbd-only">
-        <img id="cbdAerial" alt="Aerial photo of the Carlsbad Desalination Plant beside Agua Hedionda Lagoon" loading="lazy" width="2048" height="1313">
-        <figcaption>Desalination Plant, Carlsbad: aerial from USDA NAIP, in <code>goals/world/water/desalination-san-diego</code></figcaption>
+        <img id="cbdAerial" onerror="this.closest('figure').hidden=true" alt="Aerial photo of the Carlsbad Desalination Plant beside Agua Hedionda Lagoon" loading="lazy" width="2048" height="1313">
+        <figcaption>Desalination Plant, Carlsbad: aerial from USDA NAIP, in <code>builder/config/carlsbad</code></figcaption>
       </figure>
       <div class="offprompt cbd-only" role="note" aria-label="Not included in the prompt">
         <span class="offtag">Note · not included in the prompt</span>
-        <b>Where the build finds its facts and positions.</b> The prompt sends the build to the <b>Facts for Scene Builds</b> section of <code>goals/world/water/desalination-san-diego/AGENTS.md</code>: the plant's parts in order, the water's flows, the permit's figures and limits, measurements, a water, salt and energy balance, and sources. From that folder it also uses the map data: <code>carlsbad-map.js</code> has the plant's boundary, the coastline, jetties and building outlines (OpenStreetMap) and measured ground heights (USGS 3DEP), and <code>carlsbad-aerial.jpg</code> is the aerial above. It doesn't read the scene's own code, so the layout comes from the prompt. Builds reach these files through <code>--add-dir ../../goals/world</code>.
+        <b>Where the build finds its facts and positions.</b> The prompt sends the build to the <b>Facts for Scene Builds</b> section of <code>builder/config/carlsbad/README.md</code>: the plant's parts in order, the water's flows, the permit's figures and limits, measurements, a water, salt and energy balance, and sources. Beside it is the map data: <code>carlsbad-map.js</code> has the plant's boundary, the coastline, jetties and building outlines (OpenStreetMap) and measured ground heights (USGS 3DEP), and <code>carlsbad-aerial.jpg</code> is the aerial above. The layout comes from the prompt. Every build reads these same files, and Claude Code can read that folder through <code>--add-dir</code>. The scene is built in <code>scenes/water/carlsbad-desalination-plant</code>. Regenerate Scene moves the build there to <code>scenes/archive/water</code> with the next number, and the new build first copies the data it fetched and its tools from it.
         <p><b>On load the scene shows</b> the terrain, buildings raised to their heights, and the roads and rail line, with the aerial draped over the ground. The prompt has the build fetch the roads from OpenStreetMap, since the map file has none, and estimate building heights, since OpenStreetMap has none here. It also has the build check the aerial against the OpenStreetMap roads and outlines, and turn it to true north if they don't line up.</p>
       </div>
     </div>
@@ -900,17 +964,20 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   <div class="phead"><span class="num">09</span><h2>Generate 3D <span id="genKind">Scene</span></h2><span class="tag">Pick one way</span></div>
   <!-- Before generating: review images first, and how many critic rounds -->
   <div class="card genset">
-    <div class="rows">
-      <h3>Review images</h3>
-      <label class="tog"><span>Review small mockups first<small>Small designs to pick from, usually in about 30 minutes, before the full render</small></span><span class="sw"><input type="checkbox" name="mockups" id="mockupsChk" checked><i></i></span></label>
-      <label class="tog"><span>Stop for my review<small>Wait for your pick before the full render</small></span><span class="sw"><input type="checkbox" name="mockStop" checked><i></i></span></label>
-      <label class="field"><span>Number of mockups <span class="rangeval" data-for="mockCount"></span></span><input type="range" name="mockCount" min="2" max="9" value="4"></label>
+    <div class="gengrid">
+      <div class="field mockmode"><span>Mockups</span>
+        <div class="seg mockseg" id="mockMode" role="radiogroup" aria-label="Mockups">
+          <label><input type="radio" name="mockMode" value="me" checked>Provide mockups for review</label>
+          <label><input type="radio" name="mockMode" value="claude">Claude reviews without me</label>
+          <label><input type="radio" name="mockMode" value="none">No mockups</label>
+        </div>
+        <small class="mmnote" id="mockModeNote"></small>
+        <input type="checkbox" name="mockups" id="mockupsChk" checked hidden><input type="checkbox" name="mockStop" checked hidden>
+      </div>
+      <label class="field slidefield" id="mockCountField"><span>Number of mockups <span class="rangeval" data-for="mockCount"></span></span><input type="range" name="mockCount" min="2" max="9" value="4"></label>
+      <label class="field slidefield"><span id="roundsLab">Choose critic rounds</span><input type="range" name="critRounds" aria-label="Critic rounds" min="1" max="6" step="1" value="2"></label>
     </div>
-    <div class="rows">
-      <h3>Critic rounds</h3>
-      <label class="field"><span id="roundsLab">Choose critic rounds</span><input type="range" name="critRounds" aria-label="Critic rounds" min="1" max="6" step="1" value="2"></label>
-      <p class="note" id="iterNote"></p>
-    </div>
+    <p class="note" id="iterNote"></p>
   </div>
   <div class="tabs"><button type="button" data-tab="main" class="on">Run</button><button type="button" data-tab="side">Config</button></div>
   <div class="grid">
@@ -926,7 +993,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       <details name="way" data-way="cli">
         <summary><span class="n">2</span><span><b>Run in a terminal</b><small>Claude Code CLI or another coding agent</small></span></summary>
         <div class="wbody">
-          <p class="note">Make a folder named <b id="cliFolder">builder/&lt;folder&gt;</b>, save the prompt there as prompt.md, and run these commands from that folder. The build uses your computer's GPU, so renders and frame times are real.</p>
+          <p class="note">Make a folder named <b id="cliFolder">scenes/&lt;topic&gt;/&lt;folder&gt;</b>, save the prompt there as prompt.md, and run these commands from that folder. The build uses your computer's GPU, so renders and frame times are real.</p>
           <div class="filters"><button class="btn sm primary" type="button" id="dlPrompt">Download prompt.md</button></div>
           <div class="out"><button class="btn sm copy" type="button" data-copy="o-cli">Copy</button><div class="lines" id="o-cli"></div></div>
           <p class="note" style="margin-top:10px">Other coding agents, such as Codex CLI or Gemini CLI, work the same way: start one in that folder and ask it to build what prompt.md describes. Allow it to run node, npx and npm, and to read the other scenes in goals/world.</p>
@@ -942,28 +1009,21 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       <div class="filters">
         <span class="stat"><span class="okdot" id="bridgeDot"></span><span id="bridgeStatus">Bridge not checked</span></span>
         <button class="btn sm" type="button" id="checkBridge">Check connection</button>
-        <button class="btn sm primary" type="button" id="sendClaude" title="Starts the build in Claude Code: mockups first if they're on, then the full render and its critic rounds" disabled>✦ Generate <span id="sendKind">Scene</span></button>
+        <button class="btn sm primary" type="button" id="sendClaude" title="Starts the build in Claude Code: mockups first if they're on, then the full render and its critic rounds" disabled>✦ <span id="sendVerb">Generate</span> <span id="sendKind">Scene</span></button>
         <button class="btn sm ghost" type="button" id="stopClaude" disabled>Stop</button>
         <a class="btn sm ghost" id="openBuild" href="#" target="_blank" rel="noopener" hidden>Open result</a>
       </div>
       <p class="note" id="genWhat" style="margin-top:10px"></p>
       <div id="mockPick" hidden>
-        <h3 style="margin-top:18px">Pick mockups</h3>
+        <details id="mockDetails" open>
+        <summary class="mocksum"><h3 id="mockSum">Pick mockups</h3><span class="btn sm mocktog" id="mockTog" aria-hidden="true">Hide mockups</span><span class="mockthumbs" id="mockThumbs"></span></summary>
         <p class="note">Pick one or more. With several, the first one you pick sets the layout and the others add what they explore. The numbers show your order. Once one is picked, you can describe any changes or additions.</p>
         <div class="mockgrid" id="mockGrid"></div>
         <div class="filters" style="margin-top:12px">
           <label class="field grow" id="changesField" hidden><span>Describe Changes</span><textarea id="mockNote" rows="3" maxlength="4000" placeholder="Describe any additions or changes for the full render, e.g. add a lantern-lit footbridge over the stream and make the evening sky warmer"></textarea></label>
           <button class="btn sm primary" type="button" id="buildFromMock" disabled>Build full render from selected</button>
         </div>
-      </div>
-      <div id="morePick" hidden>
-        <h3 style="margin-top:18px">More critic rounds</h3>
-        <p class="note">Refine the finished full render for more realism. Each round renders the poses and the fly-through strip, a fresh critic reviews only those images, and Claude Code makes one pass of fixes. It starts with what the last review left open. Rounds often take about 15 minutes each and use a lot of your Claude plan's usage.</p>
-        <div class="filters" style="margin-top:12px">
-          <label class="field grow"><span>Changes to make</span><textarea id="moreNote" rows="3" maxlength="4000" placeholder="Optional, e.g. drape the solar tarps over the cars like fitted covers and give the cars wheels and windshields"></textarea></label>
-          <label class="field"><span>Rounds</span><select id="moreCount"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
-          <button class="btn sm primary" type="button" id="moreRounds" disabled>Run more critic rounds</button>
-        </div>
+        </details>
       </div>
       <div class="fullbusy" id="fullBusy" hidden>
         <svg class="gear" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="12" cy="12" r="8" stroke-width="4" stroke-dasharray="3.14 3.14"/><circle cx="12" cy="12" r="5.2" stroke-width="2.4"/></g></svg>
@@ -972,6 +1032,27 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       </div>
       <div class="log" id="claudeLog">To use this, ask Claude Code to "Start the builder bridge", or save bridge.mjs in your builder folder next to this index.html and run "node bridge.mjs". Then open http://localhost:8787, or this page on your own localhost site with the bridge address set to http://localhost:8787. Claude Code CLI must be installed and signed in.</div>
       <div class="waitnote" id="buildWait" hidden></div>
+      <div id="morePick" hidden style="margin-bottom:20px">
+        <div class="morehead"><h3>More critic rounds</h3><span class="acct" id="moreAcct" hidden></span></div>
+        <p class="note">Refine the finished full render for more realism. Each round renders the poses and the fly-through strip, a fresh critic reviews only those images, and Claude Code makes one pass of fixes. It starts with what the last review left open. Rounds often take about 15 minutes each and use a lot of your Claude plan's usage.</p>
+        <div class="composer" id="moreComposer">
+          <div class="cmpfiles" id="moreFiles" hidden></div>
+          <textarea id="moreNote" rows="2" maxlength="4000" aria-label="Changes to make" placeholder="Changes to make (optional), e.g. drape the solar tarps over the cars like fitted covers and give the cars wheels and windshields"></textarea>
+          <div class="cmpbar">
+            <button class="cmpbtn cmpplus" type="button" id="moreAttach" aria-label="Attach files" title="Attach files for Claude Code: images, PDFs or notes">+</button>
+            <input type="file" id="moreFileInput" multiple hidden>
+            <span class="cmpgrow"></span>
+            <label class="cmprounds">Rounds <select id="moreCount"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+            <button class="cmpbtn cmpdots" type="button" id="moreDots" aria-label="More options" aria-haspopup="menu" aria-expanded="false">•••</button>
+            <button class="cmpsend" type="button" id="moreRounds" aria-label="Run more critic rounds" title="Run more critic rounds" disabled><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </div>
+        </div>
+        <div id="termCmdBox" hidden>
+          <p class="asktitle">Continue this build's Claude Code session in a terminal</p>
+          <div class="askrow"><code id="termCmd" class="cmd2"></code><button class="btn sm" type="button" data-copy="termCmd">Copy</button></div>
+          <p class="note" id="termNote">This picks up the same conversation, with everything it knows about the build. Don’t run both at once, since progress from the terminal doesn’t show on this page.</p>
+        </div>
+      </div>
         </div>
       </details>
     </div>
@@ -983,7 +1064,14 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <label class="field"><span>Model</span><select name="ccModel"><option value="" selected>Claude Code default</option><option value="opus">Opus</option><option value="sonnet">Sonnet</option><option value="haiku">Haiku</option></select></label>
         <label class="field"><span>Permissions</span><select name="ccPerm"><option value="acceptEdits" selected>Accept file edits</option><option value="plan">Plan only, no changes</option></select></label>
         <button class="btn sm" type="button" id="dlBridge">Download bridge.mjs</button>
-        <p class="note">The bridge only listens on this computer and only accepts pages on localhost or *.localhost. Builds are written to <b>builder/&lt;folder&gt;</b>, and Claude Code can read the other scenes in <b>goals/world</b>. Builds may run node, npx and npm. A build keeps running if you close this page.</p>
+        <p class="note">The bridge only listens on this computer and only accepts pages on localhost or *.localhost. Builds are written to <b>scenes/&lt;topic&gt;/&lt;folder&gt;</b> in the webroot, and a new build moves the one before it to <b>scenes/archive</b>. Claude Code can read the other scenes in <b>goals/world</b>. Builds may run node, npx and npm. A build keeps running if you close this page.</p>
+      </div>
+      <h3 class="shothead">Scene screenshots</h3>
+      <div class="rows">
+        <label class="field"><span>Scene paths or URLs, one per line</span><textarea name="shotPaths" id="shotPaths" rows="3" spellcheck="false" placeholder="/project/goals/world/water/&#10;carlsbad-desalination-plant"></textarea></label>
+        <button class="btn sm" type="button" id="shotGo">Take screenshots</button>
+        <p class="note" id="shotNote">Opens each page in Chrome on this computer through the bridge, waits 8 seconds and saves a 1600 × 900 picture in <b>builder/screenshots</b>. Paths are from the webroot, or a scene's folder name in scenes. In a terminal: <code>node builder/tools/scene-shots.mjs &lt;path&gt;</code></p>
+        <div class="shotgrid" id="shotList"></div>
       </div>
     </aside>
   </div>
@@ -999,6 +1087,9 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   <button type="button" role="menuitem" data-act="img">Download image</button>
   <button type="button" role="menuitem" data-act="txt">Download text</button>
 </div>
+<div class="mmenu" id="moreMenu" role="menu" hidden>
+  <button type="button" role="menuitem" data-act="term">Run in terminal</button>
+</div>
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Mockup image" hidden>
   <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
   <button class="lbclose" type="button" id="lbClose" aria-label="Close">×</button>
@@ -1011,22 +1102,29 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
 // Needs Node 18+ and Claude Code CLI ("claude") installed and signed in.
 //
 // Settings (optional environment variables):
-//   OUT_DIR        where builds are written. Default: this folder if it is named "builder", otherwise ../builder
+//   OUT_DIR        the scenes folder builds are written to, as <topic>/<name>, with earlier builds in archive/.
+//                  Default: the webroot's scenes folder (../../scenes from project/builder), otherwise ./scenes
 //   WORLD_DIR      other scenes Claude Code may read and reuse. Default: ../goals/world
+//   SCENES_REPO    where the scenes folder comes from when it or a scene isn't here. Default: https://github.com/ModelEarth/scenes.git
 //   ALLOWED_TOOLS  commands a build may run without asking, separated by commas. Default: node, npx and npm
 //   PORT           default 8787
 //   CLAUDE_BIN     path to the claude command. Default: claude
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { readFile, mkdir, writeFile, stat, readdir } from 'node:fs/promises';
+import { readFile, mkdir, writeFile, stat, readdir, rename } from 'node:fs/promises';
 import { existsSync, createWriteStream, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
-const OUT = path.resolve(process.env.OUT_DIR || (path.basename(HERE) === 'builder' ? HERE : path.join(HERE, '..', 'builder')));
+const OUT = path.resolve(process.env.OUT_DIR || (path.basename(HERE) === 'builder' ? path.join(HERE, '..', '..', 'scenes') : path.join(HERE, 'scenes')));
+const ARCHIVE = path.join(OUT, 'archive');
+const SHOTS = path.join(HERE, 'screenshots');
+const SCENES_REPO = process.env.SCENES_REPO || 'https://github.com/ModelEarth/scenes.git';
 const WORLD = path.resolve(process.env.WORLD_DIR || path.join(HERE, '..', 'goals', 'world'));
+const CONFIG = path.join(HERE, 'config');
 const TOOLS = (process.env.ALLOWED_TOOLS || 'Bash(node *),Bash(npx *),Bash(npm *)').split(',').map(s => s.trim()).filter(Boolean);
 const CLAUDE = process.env.CLAUDE_BIN || 'claude';
 const WIN = process.platform === 'win32';
@@ -1081,17 +1179,35 @@ function fmt(ev, run = {}) {
   return '';
 }
 
+// build.jsonl keeps Claude Code's stream for checking a build later, without the pictures: each image Claude reads
+// (the critic screenshots) would be there twice as base64, and the whole file before each edit, which took logs past
+// 60 MB. The Read call before each one still names the file, and the pictures stay in the build's own folders.
+function slimEvent(ev) {
+  const walk = o => {
+    if (Array.isArray(o)) { o.forEach(walk); return; }
+    if (!o || typeof o !== 'object') return;
+    if (o.type === 'base64') delete o.data;
+    for (const v of Object.values(o)) walk(v);
+  };
+  walk(ev.message);
+  const r = ev.tool_use_result;
+  if (r && typeof r === 'object') { if (r.file) delete r.file.base64; delete r.originalFile; }
+  return ev;
+}
 // Starts Claude Code in the build folder. A follow-up (after mockups are picked) resumes the same session.
 function startJob(name, dir, stdinText, job, followUp = null) {
   const worldOk = existsSync(WORLD);
   const instruction = followUp ? followUp.instruction : 'Build what prompt.md describes, in this folder. The same text is on stdin and the form settings are in config.json.' +
-    (worldOk ? ` Other finished scenes are in ${WORLD}: read them for ideas and reusable modules, but do not change anything there.` : '');
+    (worldOk ? ` Other finished scenes are in ${WORLD}: read them for ideas and reusable modules, but do not change anything there.` : '') +
+    ` The other scenes made with the builder, and earlier builds in archive, are in ${OUT}: read them for ideas and reusable modules too, but change only this folder.`;
   const args = ['-p', instruction, '--output-format', 'stream-json', '--verbose',
     '--permission-mode', MODES.has(job.permissionMode) ? job.permissionMode : 'acceptEdits'];
   if (followUp) args.push(...(followUp.session ? ['--resume', followUp.session] : ['--continue']));
   if (/^[a-z0-9.-]+$/i.test(job.model || '')) args.push('--model', job.model);
   if (TOOLS.length) args.push('--allowedTools', ...TOOLS);
   if (worldOk) args.push('--add-dir', WORLD);
+  args.push('--add-dir', OUT); // the scenes folder: other builds and the archive, including the build this one follows
+  if (existsSync(CONFIG)) args.push('--add-dir', CONFIG); // each location's facts and data, builder/config/<location>
 
   const flags = followUp ? 'a' : 'w';
   const file = createWriteStream(path.join(dir, 'build.log'), { flags });
@@ -1103,7 +1219,7 @@ function startJob(name, dir, stdinText, job, followUp = null) {
   const started = Date.now();
   const phase = followUp ? followUp.phase || 'final' : job.config && job.config.mockups && job.config.mockStop ? 'preview' : 'build';
   jobs.set(name, state);
-  out(`${followUp ? '\n' : ''}[bridge] folder: ${dir}\n[bridge] ${worldOk ? 'can read: ' + WORLD : 'no world folder found at ' + WORLD}\n[bridge] claude ${args.slice(2).join(' ')}\n${followUp ? '[bridge] ' + instruction + '\n' : ''}\n`);
+  out(`${followUp ? '\n' : ''}${job.archived && !followUp ? `[bridge] Moved the previous build to ${job.archived}. The new build starts in ${name}.\n` : ''}[bridge] folder: ${dir}\n[bridge] can read: ${OUT}${worldOk ? ', ' + WORLD : ' (no world folder found at ' + WORLD + ')'}\n[bridge] claude ${args.slice(2).join(' ')}\n${followUp ? '[bridge] ' + instruction + '\n' : ''}\n`);
 
   const child = state.child = run(args, { cwd: dir });
   let buf = '';
@@ -1113,12 +1229,12 @@ function startJob(name, dir, stdinText, job, followUp = null) {
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
       if (!line) continue;
-      raw.write(line + '\n');
       let ev = null;
-      try { ev = JSON.parse(line); } catch { out(line + '\n'); continue; }
+      try { ev = JSON.parse(line); } catch { raw.write(line + '\n'); out(line + '\n'); continue; }
       // Remember the session so a follow-up can resume it.
       if (ev.type === 'system' && ev.subtype === 'init' && ev.session_id) writeFile(path.join(dir, 'session.txt'), String(ev.session_id)).catch(() => {});
       out(fmt(ev, state));
+      raw.write(JSON.stringify(slimEvent(ev)) + '\n');
     }
   });
   child.stderr.on('data', d => out(String(d)));
@@ -1164,7 +1280,78 @@ function duration(ms) {
   const t = Math.round(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = t % 60;
   return h ? `${h} h ${m} min` : m ? `${m} min ${sec} s` : `${sec} s`;
 }
-const folderName = s => String(s || 'scene').replace(/[^a-z0-9_-]/gi, '-').slice(0, 60) || 'scene';
+// The Claude account the builds run as: the one signed in to the config folder claude uses (CLAUDE_CONFIG_DIR, or the default).
+async function account() {
+  const dir = process.env.CLAUDE_CONFIG_DIR;
+  try {
+    const a = JSON.parse(await readFile(dir ? path.join(dir, '.claude.json') : path.join(homedir(), '.claude.json'), 'utf8')).oauthAccount || {};
+    return a.emailAddress ? { email: String(a.emailAddress), name: String(a.displayName || a.fullName || ''), config: dir || '~/.claude' } : null;
+  } catch { return null; }
+}
+// A build's folder is <topic>/<name> in the scenes folder: the topic is the location's goal (water) or the theme
+// (ancient, garden, city, holiday, or new), and the name has no number. Earlier builds move to archive/<topic>/<name><n>.
+const part = s => String(s || '').replace(/[^a-z0-9_-]/gi, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+const folderName = s => {
+  const parts = String(s || '').split('/').map(part).filter(Boolean).slice(-2);
+  if (parts.length < 2) parts.unshift('new');
+  return parts.join('/');
+};
+// The next archive number for a scene: name1 the first time, then name2 and so on.
+async function archiveName(name) {
+  const [topic, base] = name.split('/'), dir = path.join(ARCHIVE, topic);
+  const re = new RegExp('^' + base + '(\\d+)$');
+  let top = 0;
+  try { for (const d of await readdir(dir)) { const m = re.exec(d); if (m) top = Math.max(top, Number(m[1])); } } catch {}
+  return 'archive/' + topic + '/' + base + (top + 1);
+}
+// A scene chosen on the page that isn't here comes from GitHub: the scenes folder is cloned when it's missing, or
+// pulled when it's a clone. Only fast-forward pulls, so nothing local is overwritten. One fetch runs at a time.
+function git(args, cwd) {
+  return new Promise(done => {
+    const c = spawn('git', args, { cwd, shell: WIN });
+    let o = '';
+    c.stdout.on('data', d => (o += d)); c.stderr.on('data', d => (o += d));
+    c.on('error', e => done({ code: -1, out: String(e.message) }));
+    c.on('close', code => done({ code, out: o.trim() }));
+  });
+}
+let fetching = null;
+async function fetchScenes() {
+  if (!existsSync(OUT) || !(await readdir(OUT)).length) {
+    await mkdir(path.dirname(OUT), { recursive: true });
+    const r = await git(['clone', SCENES_REPO, OUT], path.dirname(OUT));
+    return { how: 'cloned', ok: r.code === 0, out: r.out };
+  }
+  if (!existsSync(path.join(OUT, '.git'))) return { how: 'none', ok: false, out: OUT + ' is not a clone of ' + SCENES_REPO };
+  const r = await git(['pull', '--ff-only'], OUT);
+  return { how: 'pulled', ok: r.code === 0, out: r.out };
+}
+
+// A new build's first step: copy what it reuses from the build it follows, which stays as it is.
+const priorStep = prior => `## Start from the previous build
+
+The previous build of this scene was moved to ${prior}. Before anything else, copy what this build reuses from there into this folder: the source files it was given (such as map data and photos), the data it fetched or prepared (data/), and its tools/ without node_modules. Copy with node (fs.cpSync), and run npm install in tools/ if it has a package.json. Leave out its finished page and src/, mockups, screenshots, report, tests, logs, prompt.md, config.json, session.txt and attachments: this build makes its own from the prompt below. Where a copied tool names a folder by path, check it still points to the right place from this folder. Don't change or remove anything in ${prior}. Then follow the prompt below.
+
+`;
+// Files attached on the page ({ name, data: base64 }, up to 8 and 7 MB in all) are saved in the build's attachments folder.
+async function saveAttachments(dir, files) {
+  if (!Array.isArray(files) || !files.length) return [];
+  await mkdir(path.join(dir, 'attachments'), { recursive: true });
+  const saved = []; let total = 0;
+  for (const f of files.slice(0, 8)) {
+    const buf = Buffer.from(String(f && f.data || ''), 'base64');
+    total += buf.length;
+    if (!buf.length || total > 7 * 1024 * 1024) continue;
+    const base = path.basename(String(f.name || 'file')).replace(/[^\w.\- ]/g, '-').replace(/^\.+/, '').slice(-80) || 'file';
+    const ext = path.extname(base), stem = base.slice(0, base.length - ext.length);
+    let name = base;
+    for (let i = 2; existsSync(path.join(dir, 'attachments', name)); i++) name = `${stem}-${i}${ext}`;
+    await writeFile(path.join(dir, 'attachments', name), buf);
+    saved.push('attachments/' + name);
+  }
+  return saved;
+}
+const attachedText = list => list.length ? ` I attached ${list.length > 1 ? 'these files' : 'this file'}: ${list.join(', ')}. Open and look at ${list.length > 1 ? 'each one' : 'it'}, and use ${list.length > 1 ? 'them' : 'it'} for the changes.` : '';
 
 http.createServer(async (req, res) => {
   try {
@@ -1185,6 +1372,12 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && p.startsWith('/project/goals/world/')) {
       const f = path.resolve(WORLD, '.' + p.slice('/project/goals/world'.length));
       if (!f.startsWith(WORLD + path.sep)) return send(res, 403, { error: 'forbidden' });
+      try { return send(res, 200, await readFile(f), TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream'); }
+      catch { return send(res, 404, { error: 'not found' }); }
+    }
+    if (req.method === 'GET' && p.startsWith('/screenshots/')) {
+      const f = path.resolve(SHOTS, '.' + p.slice('/screenshots'.length));
+      if (!f.startsWith(SHOTS + path.sep)) return send(res, 403, { error: 'forbidden' });
       try { return send(res, 200, await readFile(f), TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream'); }
       catch { return send(res, 404, { error: 'not found' }); }
     }
@@ -1213,10 +1406,25 @@ http.createServer(async (req, res) => {
       }
       if (req.headers['x-scene-builder'] !== '1') return send(res, 403, { error: 'missing header' });
     }
+    if (req.method === 'GET' && p === '/api/folders') {
+      // Whether <topic>/<name> has a build, and the archive folder it would move to: { built, archive }.
+      const name = folderName(url.searchParams.get('folder'));
+      return send(res, 200, { folder: name, exists: existsSync(path.join(OUT, name)), built: existsSync(path.join(OUT, name, 'prompt.md')), repo: existsSync(path.join(OUT, '.git')), archive: await archiveName(name) });
+    }
+    if (req.method === 'POST' && p === '/api/fetch-scene') {
+      // Gets a scene that isn't here from GitHub (see fetchScenes): { folder, found, how, ok, out }.
+      let name;
+      try { name = folderName(JSON.parse((await readBody(req)) || '{}').folder); } catch { return send(res, 400, { error: 'bad json' }); }
+      if (existsSync(path.join(OUT, name))) return send(res, 200, { folder: name, found: true, how: 'here', ok: true });
+      if ([...jobs.values()].some(j => !j.done)) return send(res, 409, { error: 'a build is running: try again when it ends' });
+      const r = await (fetching = fetching || fetchScenes().finally(() => { fetching = null; }));
+      return send(res, 200, { folder: name, found: existsSync(path.join(OUT, name)), ...r });
+    }
     if (req.method === 'GET' && p === '/api/health') {
       let out = '';
       const c = run(['--version'], {});
-      const reply = v => { if (!res.headersSent) send(res, 200, { ok: true, claude: v, out: OUT, world: existsSync(WORLD) ? WORLD : null, running: [...jobs].filter(([, j]) => !j.done).map(([n]) => n) }); };
+      const acct = account();
+      const reply = async v => { const who = await acct; if (!res.headersSent) send(res, 200, { ok: true, claude: v, account: who, out: OUT, world: existsSync(WORLD) ? WORLD : null, running: [...jobs].filter(([, j]) => !j.done).map(([n]) => n) }); };
       c.stdout.on('data', d => (out += d));
       c.on('error', () => reply(null));
       c.on('close', code => reply(code === 0 ? out.trim() : null));
@@ -1252,6 +1460,7 @@ http.createServer(async (req, res) => {
       let session = '';
       try { session = (await readFile(path.join(dir, 'session.txt'), 'utf8')).trim(); } catch {}
       if (!/^[\w-]{8,80}$/.test(session)) session = '';
+      const att = await saveAttachments(dir, job.files);
       // More critic rounds on a finished full render: { folder, moreRounds: 1-8, note }.
       const more = Math.round(Number(job.moreRounds) || 0);
       if (more) {
@@ -1260,7 +1469,7 @@ http.createServer(async (req, res) => {
         let next = 1;
         try { for (const d of await readdir(path.join(dir, 'report'))) { const m = /^round(\d+)$/.exec(d); if (m) next = Math.max(next, +m[1] + 1); } } catch {}
         const last = next + more - 1;
-        const instruction = `The full render is done, and its critic reviews are in the report folder (critic-round*.md and critic-final.md). Run ${more} more visual critic round${more > 1 ? 's' : ''} to add realism, the way prompt.md describes: each round renders the poses and the fly-through strip, a fresh critic subagent reviews ONLY those images, and you make one pass of fixes from its review. Start by fixing what report/critic-final.md left open. Number the new rounds ${more > 1 ? `${next} to ${last}` : next}: save each round's images in report/round<N> and its review as report/critic-round<N>.md. After the last round, refresh report/final, report/critic-final.md and the performance, memory, controls and size checks.${note ? ' Also make these changes: ' + note : ''} Follow prompt.md for everything else.`;
+        const instruction = `The full render is done, and its critic reviews are in the report folder (critic-round*.md and critic-final.md). Run ${more} more visual critic round${more > 1 ? 's' : ''} to add realism, the way prompt.md describes: each round renders the poses and the fly-through strip, a fresh critic subagent reviews ONLY those images, and you make one pass of fixes from its review. Start by fixing what report/critic-final.md left open. Number the new rounds ${more > 1 ? `${next} to ${last}` : next}: save each round's images in report/round<N> and its review as report/critic-round<N>.md. After the last round, refresh report/final, report/critic-final.md and the performance, memory, controls and size checks.${note ? ' Also make these changes: ' + note : ''}${attachedText(att)} Follow prompt.md for everything else.`;
         await writeFile(path.join(dir, `prompt-rounds-${next}-${last}.md`), `# More critic rounds (${next} to ${last})\n\n${instruction}\n` + (note ? '\n## Described changes\n\n' + String(job.note).slice(0, 4000).trim() + '\n' : ''));
         return follow(res, startJob(name, dir, '', job, { instruction, session, phase: 'rounds' }), name);
       }
@@ -1268,9 +1477,35 @@ http.createServer(async (req, res) => {
       if (!ids.length) return send(res, 400, { error: 'pick at least one mockup' });
       const instruction = `The mockups are reviewed. Build the full version now from mockup ${ids[0]}` +
         (ids.length > 1 ? `, keeping its layout, and bring in what mockups ${ids.slice(1).join(', ')} explore (see mockups/mockups.json)` : '') +
-        `.${note ? ' Also make these changes and additions from the review: ' + note : ''} Follow prompt.md for everything else.`;
+        `.${note ? ' Also make these changes and additions from the review: ' + note : ''}${attachedText(att)} Follow prompt.md for everything else.`;
       await writeFile(path.join(dir, 'prompt-final.md'), '# Final render instruction\n\n' + instruction + '\n\nSelected mockups, in order: ' + ids.join(', ') + '\n' + (note ? '\n## Described changes\n\n' + String(job.note).slice(0, 4000).trim() + '\n' : ''));
       return follow(res, startJob(name, dir, '', job, { instruction, session }), name);
+    }
+    // Screenshots of scenes, from paths or URLs pasted on the page: tools/scene-shots.mjs saves them in screenshots/<date and time>.
+    if (req.method === 'POST' && p === '/api/shots') {
+      const body = await readBody(req);
+      if (body === null) return send(res, 413, { error: 'too large (10 MB limit)' });
+      let job;
+      try { job = JSON.parse(body); } catch { return send(res, 400, { error: 'bad json' }); }
+      const paths = (Array.isArray(job.paths) ? job.paths : []).map(x => String(x).trim().replace(/^-+/, '')).filter(Boolean).slice(0, 12);
+      if (!paths.length) return send(res, 400, { error: 'Paste one or more scene paths or URLs first.' });
+      const tool = path.join(HERE, 'tools', 'scene-shots.mjs');
+      if (!existsSync(tool)) return send(res, 404, { error: 'tools/scene-shots.mjs is missing beside bridge.mjs' });
+      const folder = 'screenshots/' + new Date().toISOString().slice(0, 19).replace('T', '-').replace(/:/g, '');
+      const num = (x, d) => String(Number(x) || d);
+      const a = [tool, ...paths, '--out', path.join(SHOTS, folder.slice('screenshots/'.length)), '--json', '--w', num(job.w, 1600), '--h', num(job.h, 900), '--wait', num(job.wait, 8)];
+      const r = await new Promise(done => {
+        const c = spawn(process.execPath, a, { cwd: HERE });
+        let o = '', e = '';
+        c.stdout.on('data', d => (o += d)); c.stderr.on('data', d => (e += d));
+        const t = setTimeout(() => c.kill(), 5 * 60000);
+        c.on('close', code => { clearTimeout(t); done({ code, o, e }); });
+      });
+      let result;
+      try { result = JSON.parse(r.o.trim().split('\n').pop()); }
+      catch { return send(res, 500, { error: (r.e || r.o || 'The screenshots failed.').trim().slice(0, 400) }); }
+      const shots = result.shots.map(x => ({ input: x.input, url: x.url, errors: x.errors, src: x.file ? '/screenshots/' + path.relative(SHOTS, x.file).split(path.sep).join('/') : null }));
+      return send(res, 200, { folder, shots });
     }
     if (req.method === 'POST' && p === '/api/build') {
       const body = await readBody(req);
@@ -1278,14 +1513,21 @@ http.createServer(async (req, res) => {
       let job;
       try { job = JSON.parse(body); } catch { return send(res, 400, { error: 'bad json' }); }
       const name = folderName(job.folder);
+      if (name.startsWith('archive/')) return send(res, 400, { error: 'archive holds earlier builds: choose a topic folder' });
       if (jobs.get(name) && !jobs.get(name).done) return send(res, 409, { error: 'a build is already running in ' + name });
       const dir = path.join(OUT, name);
       // Never write into a folder that exists for another reason (only empty folders or earlier builds).
       if (existsSync(dir) && (await stat(dir)).isDirectory() && !existsSync(path.join(dir, 'prompt.md'))) {
         if ((await readdir(dir)).length) return send(res, 409, { error: name + ' already exists and is not a build folder. Choose another folder name.' });
       }
+      // A new build of a scene moves the previous one to archive/<topic>/<name><n>, and starts by copying what it reuses from there.
+      if (existsSync(path.join(dir, 'prompt.md'))) {
+        job.archived = await archiveName(name);
+        await mkdir(path.dirname(path.join(OUT, job.archived)), { recursive: true });
+        await rename(dir, path.join(OUT, job.archived));
+      }
       await mkdir(dir, { recursive: true });
-      const prompt = String(job.prompt || '');
+      const prompt = (job.archived ? priorStep('../../' + job.archived) : '') + String(job.prompt || '');
       await writeFile(path.join(dir, 'prompt.md'), prompt);
       await writeFile(path.join(dir, 'config.json'), JSON.stringify(job.config || {}, null, 2));
       return follow(res, startJob(name, dir, prompt, job), name);
@@ -1542,7 +1784,7 @@ T.generate = v => {
   ];
   if (v.item.includes('snowglobe')) lines.push(`Snow-globe asset: ${v.miniBuild ? 'yes, created after the scene so other scenes can add it later' : 'no'}`);
   lines.push(`Critic rounds: ${rounds(v)} (the full critic setup runs up to ${MAX_ROUNDS})`);
-  lines.push(`Output folder: ${v.folder}`);
+  lines.push(`Output folder: scenes/${scenePath(v)}`);
   return lines.join('\n');
 };
 
@@ -1717,7 +1959,8 @@ An interactive technical study of ${subj}: a procedural 3D model${map ? ' with a
 - Time of day, wind and cloud change how the scene looks (light, sky, water, lamps). They change the simulation only where the subject really depends on them, such as solar or wind power, and the panels say which.`);
   out.push(`Where numbers come from:
 - Every number is marked with its kind by a small colored square: purple for simulated or calculated, yellow for documented, green for measured, red for a permitted limit, and a dashed gray outline for assumed. A setting is documented while it holds the documented value, and becomes assumed once the viewer changes it.
-- Nothing is shown as live data unless it is. Shapes, sizes and routes that no source gives are called illustrative.`);
+- Nothing is shown as live data unless it is. Shapes, sizes and routes that no source gives are called illustrative.
+- A Sources list, reached from the information panel or the calculations, links every resource the scene used, including each one in the Sources of the facts it was given, with a few words on what each was used for. Links open in a new tab.`);
   out.push(`One source of truth: a single list of parts and flows that every view reads. A part has its id, name, color, stage and step, where its name tag goes, the camera's view of it, whether its roof lifts, its basis, its documented specifications with sources, and which simulated values it shows. A flow also has its from and to, its path points, and the model value that sets its width and speed. The 3D model${map ? ', the 2D map' : ''}, the panels, the legend, the places grid and the tour all read this list and share one selection.`);
   out.push(`Style: dark, calm and technical. Deep blue-green backgrounds, frosted glass buttons and panels over the scene, thin hairlines, a bright lime accent and a distinct color for each flow. A sans-serif for the interface, a serif for titles and the italic headline words, capitals with wide letter spacing for eyebrows and tags, and tabular figures for numbers. Text over the scene keeps a soft shade behind it so it stays readable.`);
   out.push(`Type sizes: use a medium font size, about 15 to 16 px, in the places panels (the cards in #places), the scenario buttons (.scenario-buttons) and the controls panel where the sliders are, for their labels, values, outputs and notes. Titles in them are about 17 to 18 px, and nothing in them is smaller than 13 px, eyebrows and tags included.`);
@@ -1789,10 +2032,12 @@ The building on the north side of the square (the Centergy One Building) has one
   out.push('The tour ends on 5th Street, turning to face north into Tech Square toward its centerpiece.');
   return out.join('\n');
 };
-// A place's facts for new builds live in its folder's AGENTS.md, under a section with this title. Every folder uses the
-// same title, so prompts can point to it by name. Keep it in step with the AGENTS.md files.
+// A location's facts for new builds are in config/<location>/README.md, under a section with this title. Every location
+// uses the same title, so prompts can point to it by name (see builder/AGENTS.md).
 const FACTS_SECTION = 'Facts for Scene Builds';
-const factsFrom = (dir, data) => `Facts: before you start, read the "${FACTS_SECTION}" section of ${dir}/AGENTS.md and follow it for the place's parts, processes, figures, limits and sources. From that folder, use only ${data}. Don't read or copy its other files: the layout and style come from this prompt.`;
+// A location's facts are in project/builder/config/<location>/README.md. Builds are in the webroot's scenes/<topic>/<name>,
+// three folders below the webroot, so the facts are ../../../project/builder/config/<location> from there.
+const factsFrom = (loc, data) => `Facts: before you start, read the "${FACTS_SECTION}" section of ../../../project/builder/config/${loc}/README.md and follow it for the place's parts, processes, figures, limits and sources. From that folder, use ${data}. Read those files where they are rather than copying them. The layout and style come from this prompt.`;
 // An aerial photo in the 3D scene, for any location whose prompt provides one. Photos often aren't aligned with true
 // north, and the map data from OpenStreetMap will be, so the photo is turned to fit the map, never the map to fit the photo.
 const aerialSpec = (file, fit) => `Aerial photo in the scene: drape ${file} over the ground as its base texture, so the land, water and paving match the real site, and also show it in the 2D map and a "Compare with the real site" view. Show it from the start.
@@ -1805,7 +2050,7 @@ T.carlsbad = v => {
   const f = new Set(v.cbd || []);
   const out = [`## Location: Carlsbad, CA, Desalination Plant
 Set the scene at the Claude "Bud" Lewis Carlsbad Desalination Plant in Carlsbad, San Diego County, on the Pacific coast beside Agua Hedionda Lagoon, on a site it shares with the former Encina Generating Station.
-${factsFrom('goals/world/water/desalination-san-diego', 'its map data: carlsbad-map.js, with the plant\'s boundary, the coastline, jetties, building outlines and measured ground heights (origin 33.1388° N, 117.33695° W, 1 unit = 2 m, +X east and +Z south), and carlsbad-aerial.jpg, an aerial photo of the site with north up')}
+${factsFrom('carlsbad', 'the map data: carlsbad-map.js, with the plant\'s boundary, the coastline, jetties, building outlines and measured ground heights (origin 33.1388° N, 117.33695° W, 1 unit = 2 m, +X east and +Z south), and carlsbad-aerial.jpg, an aerial photo of the site with north up')}
 Keep true placement and proportions. The scene itself stays fully procedural.`];
   out.push(`Shown on load, with no clicks: the measured ground heights as the terrain, the coastline, lagoon, discharge pond and jetties, every mapped building raised to its height, and the roads and rail line.
 - Roads from OpenStreetMap: carlsbad-map.js has no roads, so fetch them at build time from the OpenStreetMap API for the map's extents and save them with the scene's data (the finished page makes no network requests). Draw Carlsbad Boulevard, its link road, the service roads, footways and paths at their mapped widths and classes, and the rail line (the San Diego Subdivision). Name Carlsbad Boulevard. Credit © OpenStreetMap contributors.
@@ -1939,7 +2184,7 @@ Skip this check when you are running in Claude Code on my own computer, for exam
 // The bridge runs Claude Code locally, so it never needs the environment check.
 const stripEnv = s => s.replace(/(#+ *)?Before you start: environment check\n[\s\S]*?through the DreamStudio bridge\.\n*/, '');
 T.mockups = v => {
-  if (!v.mockups) return '(Mockups are off. Turn on "Review small mockups first" in Generate 3D Scene.)';
+  if (!v.mockups) return '(Mockups are off. Choose Provide mockups for review or Claude reviews without me under Mockups in Generate 3D Scene.)';
   const focus = { layout: 'the general layout', light: 'the lighting and mood', camera: 'the camera paths and viewpoints' }[v.mockFocus];
   const isGlobe = v.item.includes('snowglobe');
   return `## Mockups first
@@ -2007,7 +2252,7 @@ ${snd}
 
 Verification
 - Visual critic: ${r} round${r > 1 ? 's' : ''}. Each round renders the poses and a fly-through strip, a fresh critic subagent reviews ONLY those images, and you make one pass of fixes from its review. ${r === 1 ? 'Round 1 reviews the first full render, and the fixed version is not reviewed again.' : `Round 1 reviews the first full render, and each later round reviews the version fixed in the round before. The version fixed after round ${r} is not reviewed again.`} The full critic setup allows up to ${MAX_ROUNDS} rounds.
-- Controls: check them with scene-nav.js loaded and once without it (the fallback). A local test server rooted at the build folder also answers /project/goals/world/ from the project's goals/world folder (two folders up from the build folder), so the page finds it.
+- Controls: check them with scene-nav.js loaded and once without it (the fallback). A local test server rooted at the build folder also answers /project/goals/world/ from the webroot's project/goals/world folder (../../../project/goals/world from the build folder), so the page finds it.
 - Performance: GPU timestamp queries and a frame-time log from the scripted fly-through (average, p99, max), --bench --headed.
 - Speed-ups:
 ${sp.map(s => '  - ' + s).join('\n')}`;
@@ -2091,12 +2336,12 @@ function fullPrompt(v) {
 
 function cliText(v) {
   const m = v.ccModel ? ` --model ${v.ccModel}` : '';
-  const flags = `--permission-mode ${v.ccPerm || 'acceptEdits'}${m} --allowedTools "Bash(node *)" "Bash(npx *)" "Bash(npm *)" --add-dir ../../goals/world`;
+  const flags = `--permission-mode ${v.ccPerm || 'acceptEdits'}${m} --allowedTools "Bash(node *)" "Bash(npx *)" "Bash(npm *)" --add-dir ../.. ../../../project/goals/world ../../../project/builder/config`;
   return `# Build from prompt.md without stopping:
 claude -p "Build what prompt.md describes, in this folder." ${flags} < prompt.md
 
 # Or start an interactive session and paste the prompt:
-claude${m} --add-dir ../../goals/world`;
+claude${m} --add-dir ../.. ../../../project/goals/world ../../../project/builder/config`;
 }
 
 /* ---------- Render ---------- */
@@ -2155,19 +2400,53 @@ function syncItems(v) {
 const slug = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 // Carlsbad is the Desalination Plant project.
 const CBD_FOLDER = 'carlsbad-desalination-plant';
+// Atlanta with StudioSquare Creative District on is the StudioSquare project, in scenes/location/studiosquare.
+const STUDIO_FOLDER = 'studiosquare';
 function autoFolder(v) {
   if (v.location === 'carlsbad') return CBD_FOLDER;
+  if (v.location === 'atlanta' && v.studioSquare) return STUDIO_FOLDER;
   const loc = v.location === 'other' ? slug(v.locName || '') : noLoc(v) ? '' : v.location;
   const base = v.item.length ? ITEMS[v.item[0]].folder.replace(/^georgia-/, '') : slug(themeTitle(v.theme) || 'original') + '-' + kindOf(v);
   return [loc, base].filter(Boolean).join('-');
 }
-let lastAutoFolder = '';
-const isAutoFolder = f => !f || f === lastAutoFolder || f === 'georgia-snow-globe' || f === CBD_FOLDER || Object.values(ITEMS).some(it => it.folder === f) || /-(scene|asset)$/.test(f);
+let lastAutoFolder = '', lastScenePath = '';
+const isAutoName = f => !f || f === lastAutoFolder || f === 'georgia-snow-globe' || f === CBD_FOLDER || f === STUDIO_FOLDER || Object.values(ITEMS).some(it => it.folder === f) || /-(scene|asset)$/.test(f);
+// Names from when builds were numbered (name1, name2) still count as automatic, and lose the number.
+const isAutoFolder = f => isAutoName(f) || isAutoName(String(f).replace(/\d+$/, ''));
+// A scene is built in scenes/<topic>/<name>: the topic is the location's goal, or else the theme (ancient, garden,
+// city, holiday, in that order when several are checked), or new with no theme. Earlier builds move to
+// scenes/archive/<topic>/<name><n>, so only the archive has numbers.
+const LOC_GOAL = { carlsbad: 'water', atlanta: 'location' };
+const THEME_TOPIC = [['ancient', 'ancient'], ['gardens', 'garden'], ['cities', 'city'], ['holidays', 'holiday']];
+const topicOf = v => LOC_GOAL[v.location] || (THEME_TOPIC.find(([th]) => v.theme.includes(th)) || [, 'new'])[1];
+const sceneName = f => String(f || '').replace(/[^a-z0-9_-]/gi, '-').replace(/^-+|-+$/g, '') || 'scene';
+const scenePath = v => topicOf(v) + '/' + sceneName(v.folder);
+const bpath = f => String(f).split('/').map(encodeURIComponent).join('/');
+// A chosen scene that isn't in the scenes folder here comes from GitHub (the bridge clones or pulls the scenes repo),
+// once per scene each visit. Then its mockups and finished build load as usual.
+const fetchedScenes = new Set();
+async function findScene(sp) {
+  const say = t => { if (lastScenePath === sp) $('#folderFetch').textContent = t; };
+  try {
+    const j = await (await fetch(bridgeBase() + '/api/folders?folder=' + encodeURIComponent(sp), { headers: { 'X-Scene-Builder': '1' } })).json();
+    if (!j.exists && !fetchedScenes.has(sp) && !running) {
+      fetchedScenes.add(sp);
+      say(j.repo ? ' · not here, checking GitHub…' : ' · getting the scenes repo from GitHub…');
+      const r = await fetch(bridgeBase() + '/api/fetch-scene', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Scene-Builder': '1' }, body: JSON.stringify({ folder: sp }) });
+      const f = await r.json();
+      say(f.found ? ' · fetched from GitHub' : !r.ok || !f.ok ? ` · couldn't get it from GitHub: ${String(f.error || f.out || '').split('\n').pop().slice(0, 140)}` : ' · not on GitHub yet, so Generate starts it here');
+    } else if (!j.exists) say(' · new, Generate starts it here');
+  } catch {}
+  if (lastScenePath === sp) loadMockups(sp);
+}
 function syncFolder(v) {
   const fld = $('input[name=folder]'), name = autoFolder(v);
-  if (fld.value === name || !isAutoFolder(fld.value)) return false;
-  fld.value = lastAutoFolder = name;
-  return true;
+  let changed = false;
+  if (fld.value !== name && isAutoFolder(fld.value)) { fld.value = lastAutoFolder = name; changed = true; }
+  const sp = topicOf(v) + '/' + sceneName(fld.value);
+  $('#folderPath').textContent = 'scenes/' + sp;
+  if (sp !== lastScenePath) { lastScenePath = sp; $('#folderFetch').textContent = ''; if (bridgeOk) setTimeout(() => findScene(sp), 0); }
+  return changed;
 }
 // One link per visible section below Full prompt: its heading, then the first sentence of its text.
 // Choices and Generate have no text of their own, so they get a summary here. Before a theme is picked,
@@ -2219,7 +2498,7 @@ function render() {
   $$('.atl-only').forEach(el => (el.hidden = v.location !== 'atlanta'));
   $$('.cbd-only').forEach(el => (el.hidden = v.location !== 'carlsbad'));
   // The aerial loads only once Carlsbad is chosen
-  if (v.location === 'carlsbad' && !$('#cbdAerial').getAttribute('src')) $('#cbdAerial').src = SCENE_BASE + 'water/desalination-san-diego/carlsbad-aerial.jpg';
+  if (v.location === 'carlsbad' && !$('#cbdAerial').getAttribute('src')) $('#cbdAerial').src = 'config/carlsbad/carlsbad-aerial.jpg';
   $('#s-globe').hidden = !v.item.includes('snowglobe');
   $('#s-mockups').hidden = !v.mockups;
   // Themes: big tiles until one is picked, then a checkbox menu. Theme-specific parts stay hidden until then.
@@ -2252,7 +2531,7 @@ function render() {
   $$('.rangeval').forEach(el => { const val = v[el.dataset.for]; el.textContent = el.dataset.for === 'miniRatio' ? '1/' + val : /Pct|Density|Amt|Scale/.test(el.dataset.for) ? val + '%' : el.dataset.for === 'miniSS' ? val + 'x' : val; });
   const r = rounds(v);
   $('#roundsLab').textContent = `Choose ${r} critic round${r > 1 ? 's' : ''}${r >= MAX_ROUNDS ? ' for higher quality' : ''}`;
-  $('#iterNote').innerHTML = `Fewer rounds finish sooner. The original Heritage Grove prompt runs up to <b>${MAX_ROUNDS} rounds</b> of a fresh visual critic, each viewing 6 poses at 2560 × 1440 plus a 60 s fly-through.`;
+  $('#iterNote').innerHTML = `To steer between rounds, choose 1 here, then after the render run More critic rounds one at a time with your notes. Fewer rounds finish sooner. About <b>${MAX_ROUNDS} rounds</b> delivers better quality. Each round reviews 6 poses at 2560 × 1440 plus a 60 second fly-through.`;
 
   // Under the summary paragraph. The theme is the title above and the scene name heads the summary, so they are not repeated here.
   $('#brief').innerHTML = [
@@ -2277,8 +2556,10 @@ function render() {
   show($('#o-tech'), T.tech(v) + (v.techView ? '\n\n' + T.techView(v) : '') + (sacredOn(v) ? '\n\n' + T.sacred(v) : ''));
   $('#tvFlows').hidden = !v.techView;
   show($('#o-cli'), cliText(v), true);
-  $('#cliFolder').textContent = 'builder/' + v.folder;
+  $('#cliFolder').textContent = 'scenes/' + scenePath(v);
   $('#genKind').textContent = $('#sendKind').textContent = it.kind === 'asset' ? 'Asset' : 'Scene';
+  syncRegen(v);
+  syncMockMode();
   $('#genWhat').innerHTML = genWhat(v, it.kind === 'asset' ? 'Asset' : 'Scene');
   if (!edited) $('#full').value = fullPrompt(v);
   showDiff(v);
@@ -2495,7 +2776,7 @@ $('#resetBtn').onclick = () => { write(DEFAULTS); edited = false; render(); toas
 $('#narrowBtn').onclick = () => { const on = $('#app').classList.toggle('narrow'); $('#narrowBtn').textContent = on ? 'Full width' : 'Narrow preview'; };
 
 /* ---------- Claude Code bridge (optional) ---------- */
-let bridgeOk = false, running = null;
+let bridgeOk = false, running = null, bridgeOut = '';
 const log = $('#claudeLog');
 const bridgeBase = () => (read().ccUrl || 'http://localhost:8787').replace(/\/+$/, '');
 function setStatus(ok, text) { $('#bridgeDot').className = 'okdot ' + (ok ? 'ok' : 'bad'); $('#bridgeStatus').textContent = text; }
@@ -2504,10 +2785,14 @@ async function checkBridge() {
     const r = await fetch(bridgeBase() + '/api/health', { headers: { 'X-Scene-Builder': '1' } });
     const j = await r.json();
     bridgeOk = !!j.claude;
+    bridgeOut = j.out || '';
+    const a = j.account;
+    $('#moreAcct').hidden = !a;
+    if (a) { $('#moreAcct').innerHTML = `Claude account: <b>${esc(a.name || a.email)}</b>${a.name ? ' · ' + esc(a.email) : ''}`; $('#moreAcct').title = `Builds run as this account: the one signed in to ${a.config}`; }
     setStatus(bridgeOk, j.claude ? 'Connected · Claude Code ' + j.claude + (j.out ? ' · builds go to ' + j.out : '') : 'Bridge running, but the claude command was not found');
-    const f = read().folder;
+    const f = scenePath(read());
     if (bridgeOk && !running && (j.running || []).includes(f)) { log.textContent = ''; streamBuild('/api/attach?folder=' + encodeURIComponent(f), { method: 'GET' }, f); loadMockups(f); }
-    else if (bridgeOk) loadMockups(f);
+    else if (bridgeOk) findScene(f);
   } catch {
     bridgeOk = false;
     setStatus(false, location.protocol === 'file:' ? 'Open this page from the bridge (http://localhost:8787) or your localhost site' : 'Bridge not reachable. Ask Claude Code to "Start the builder bridge"');
@@ -2545,10 +2830,14 @@ function fullTick(spent, est, start, title = 'Full render') {
 }
 // What Generate Scene starts and when there's something to look at, with the same rough times as the wait notice below.
 function genWhat(v, kind) {
+  if (sceneDone(v)) return `<b>This starts over.</b> scenes/${esc(scenePath(v))} already has a finished ${kind.toLowerCase()}. Regenerate ${kind} moves it to scenes/archive/${esc(topicOf(v))} with the next number, and starts a new build in its place. ` + genWhatNew(v, kind).replace(/\bGenerate /g, 'Regenerate ') + ` To change the current ${kind.toLowerCase()} instead, use More critic rounds below.`;
+  return genWhatNew(v, kind);
+}
+function genWhatNew(v, kind) {
   const n = rounds(v), full = fmtMin(90 + 30 * n), cr = `${n} critic round${n > 1 ? 's' : ''}`;
   if (v.mockups && v.mockStop) return `<b>Review images come first.</b> Generate ${kind} starts with ${v.mockCount} small mockups (${v.mockSize}) that appear here for you to pick from, usually in about 30 minutes. Once you pick, the full render with ${cr} follows, often about ${full} or more.`;
-  if (v.mockups) return `<b>Mockups first, without a stop.</b> Generate ${kind} makes ${v.mockCount} small mockups in about 30 minutes and shows them here, but Claude Code picks the strongest itself and goes straight on to the full render with ${cr}, often about ${full} or more. Turn on Stop for my review above to pick them yourself.`;
-  return `<b>No review images first.</b> Generate ${kind} goes straight to the full render with ${cr}, often about ${full} or more, so the finished ${kind.toLowerCase()} is the first thing to look at. Turn on Review small mockups first above to see designs in about 30 minutes.`;
+  if (v.mockups) return `<b>Mockups first, without a stop.</b> Generate ${kind} makes ${v.mockCount} small mockups in about 30 minutes and shows them here, but Claude Code picks the strongest itself and goes straight on to the full render with ${cr}, often about ${full} or more. Choose Provide mockups for review above to pick them yourself.`;
+  return `<b>No review images first.</b> Generate ${kind} goes straight to the full render with ${cr}, often about ${full} or more, so the finished ${kind.toLowerCase()} is the first thing to look at. Choose Provide mockups for review above to see designs in about 30 minutes.`;
 }
 function waitTick() {
   const el = $('#buildWait');
@@ -2579,7 +2868,7 @@ async function startWait(folder, final) {
   wait.cfg = null; wait.len = wait.from = log.textContent.length; wait.t0 = wait.quietSince = Date.now(); wait.final = final;
   clearInterval(wait.timer); wait.timer = setInterval(waitTick, 5000); waitTick();
   // The settings this build was sent with, which may differ from the form now.
-  try { const r = await fetch(bridgeBase() + '/builds/' + encodeURIComponent(folder) + '/config.json'); if (r.ok) wait.cfg = await r.json(); } catch {}
+  try { const r = await fetch(bridgeBase() + '/builds/' + bpath(folder) + '/config.json'); if (r.ok) wait.cfg = await r.json(); } catch {}
   waitTick();
 }
 function stopWait() { clearInterval(wait.timer); $('#buildWait').hidden = $('#fullBusy').hidden = true; }
@@ -2605,43 +2894,158 @@ async function streamBuild(url, opts, folder) {
   running = null; stopWait(); $('#stopClaude').disabled = true; render();
   loadMockups(folder);
 }
-$('#sendClaude').onclick = () => {
-  const v = read();
+$('#sendClaude').onclick = async () => {
+  const v = read(), regenerate = sceneDone(v), sp = scenePath(v);
+  if (regenerate) {
+    let to = `scenes/archive/${topicOf(v)}/${sceneName(v.folder)} with the next number`;
+    try { const j = await (await fetch(bridgeBase() + '/api/folders?folder=' + encodeURIComponent(sp), { headers: { 'X-Scene-Builder': '1' } })).json(); if (j.archive) to = 'scenes/' + j.archive; } catch {}
+    if (!confirm(`Regenerate moves the finished build in scenes/${sp} to ${to} | The new build starts in scenes/${sp} | To change the current scene instead, use More critic rounds`)) return;
+  }
+  hasScene = false; syncRegen(v);
   log.textContent = `Starting your ${$('#sendKind').textContent.toLowerCase()} in Claude Code...\n`;
   $('#mockPick').hidden = $('#morePick').hidden = true;
-  streamBuild('/api/build', { method: 'POST', body: JSON.stringify({ prompt: stripEnv($('#full').value), config: v, folder: v.folder, model: v.ccModel, permissionMode: v.ccPerm }) }, v.folder);
+  streamBuild('/api/build', { method: 'POST', body: JSON.stringify({ prompt: stripEnv($('#full').value), config: v, folder: sp, regenerate, model: v.ccModel, permissionMode: v.ccPerm }) }, sp);
 };
 $('#stopClaude').onclick = async () => {
-  try { await fetch(bridgeBase() + '/api/stop', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Scene-Builder': '1' }, body: JSON.stringify({ folder: activeFolder || read().folder }) }); } catch {}
+  try { await fetch(bridgeBase() + '/api/stop', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Scene-Builder': '1' }, body: JSON.stringify({ folder: activeFolder || scenePath(read()) }) }); } catch {}
 };
 
 // More critic rounds: offered once the folder has a full render (its index.html).
 async function loadMore(folder) {
   const tok = loadMore.tok = (loadMore.tok || 0) + 1; // only the latest check counts, if an earlier one answers late
   let ok = false;
-  try { ok = (await fetch(bridgeBase() + '/builds/' + encodeURIComponent(folder) + '/index.html', { cache: 'no-store' })).ok; } catch {}
+  try { ok = (await fetch(bridgeBase() + '/builds/' + bpath(folder) + '/index.html', { cache: 'no-store' })).ok; } catch {}
+  let used = '';
+  if (ok) try { const r = await fetch(bridgeBase() + '/builds/' + bpath(folder) + '/prompt-final.md', { cache: 'no-store' }); if (r.ok) used = ((await r.text()).match(/Selected mockups, in order: ([^\n]+)/) || [])[1] || ''; } catch {}
   if (tok !== loadMore.tok) return;
   $('#morePick').hidden = !ok;
   $('#moreRounds').disabled = !ok || !!running;
+  hasScene = ok; sceneFolder = folder; usedMockups = used.trim();
+  syncRegen(read());
 }
-$('#moreRounds').onclick = () => {
-  const v = read(), n = Number($('#moreCount').value) || 1;
-  log.textContent += `\nRunning ${n} more critic round${n > 1 ? 's' : ''} on the full render...\n`;
-  streamBuild('/api/continue', { method: 'POST', body: JSON.stringify({ folder: v.folder, moreRounds: n, note: $('#moreNote').value, model: v.ccModel, permissionMode: v.ccPerm }) }, v.folder);
+// A folder with a finished scene: Generate becomes Regenerate, and the mockups it was built from fold away.
+$('#mockDetails').addEventListener('toggle', e => { $('#mockTog').textContent = e.target.open ? 'Hide mockups' : 'View mockups'; });
+// Mockups: None, Claude picks or I pick. The page and the prompt read the two settings behind it, mockups and mockStop.
+const MOCK_NOTES = {
+  none: 'Straight to the full render.',
+  claude: 'Claude Code makes small mockups and picks the strongest itself, without stopping.',
+  me: 'You pick from small mockups, usually ready in about 30 minutes, before the full render.'
 };
+function syncMockMode() {
+  const m = !$('#mockupsChk').checked ? 'none' : $('input[name=mockStop]').checked ? 'me' : 'claude';
+  $$('input[name=mockMode]').forEach(r => (r.checked = r.value === m));
+  $('#mockModeNote').textContent = MOCK_NOTES[m];
+  $('#mockCountField').hidden = m === 'none';
+}
+$('#mockMode').addEventListener('input', e => { // runs before the form's own input handler renders
+  const m = e.target.value;
+  $('#mockupsChk').checked = m !== 'none';
+  if (m !== 'none') $('input[name=mockStop]').checked = m === 'me';
+}, true);
+var hasScene = false, sceneFolder = '', usedMockups = '';
+// Thumbnails of the mockups the full render was built from get the accent border.
+function markUsed() { const ids = usedMockups.split(/\s*,\s*/); $$('#mockThumbs img').forEach(im => im.classList.toggle('used', ids.includes(im.dataset.id))); } // var: render() reads these before this line runs
+const sceneDone = v => hasScene && sceneFolder === scenePath(v);
+function syncRegen(v) {
+  const done = sceneDone(v), kind = $('#sendKind').textContent;
+  if ($('#sendVerb').textContent !== (done ? 'Regenerate' : 'Generate')) {
+    $('#sendVerb').textContent = done ? 'Regenerate' : 'Generate';
+    $('#mockDetails').open = !done;
+  }
+  $('#sendClaude').title = done ? `Starts over: moves the finished build in scenes/${scenePath(v)} to scenes/archive and starts a new one` : 'Starts the build in Claude Code: mockups first if they\'re on, then the full render and its critic rounds';
+  $('#mockSum').textContent = done ? (usedMockups ? `Mockups (already built from ${usedMockups})` : 'Mockups (already used for the full render)') : 'Pick mockups';
+  markUsed();
+  $('#genWhat').innerHTML = genWhat(v, kind);
+}
+// The rounds box works like a chat composer: the text grows to 8 lines, then scrolls; + attaches files.
+const moreNote = $('#moreNote');
+function fitNote() {
+  moreNote.style.height = 'auto';
+  const max = parseFloat(getComputedStyle(moreNote).maxHeight);
+  moreNote.style.height = Math.min(moreNote.scrollHeight, max) + 'px';
+  moreNote.style.overflowY = moreNote.scrollHeight > max ? 'auto' : 'hidden';
+}
+moreNote.addEventListener('input', fitNote);
+const MAX_ATTACH = 7 * 1024 * 1024, MAX_FILES = 8; // the bridge takes up to 10 MB a request, and files grow a third as base64
+let attached = [];
+const kb = n => n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+function showFiles() {
+  $('#moreFiles').hidden = !attached.length;
+  $('#moreFiles').innerHTML = attached.map((f, i) => `<span title="${esc(f.name)}"><i>${esc(f.name)}</i><small>${kb(f.size)}</small><button type="button" data-rm="${i}" aria-label="Remove ${esc(f.name)}">×</button></span>`).join('');
+}
+function addFiles(list) {
+  for (const f of list) {
+    if (attached.length >= MAX_FILES) { toast(`Up to ${MAX_FILES} files`); break; }
+    if (attached.reduce((n, x) => n + x.size, 0) + f.size > MAX_ATTACH) { toast(`${f.name} is too large: up to 7 MB in all`); continue; }
+    attached.push(f);
+  }
+  showFiles();
+}
+$('#moreAttach').onclick = () => $('#moreFileInput').click();
+$('#moreFileInput').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+$('#moreFiles').addEventListener('click', e => { const i = e.target.dataset.rm; if (i != null) { attached.splice(+i, 1); showFiles(); } });
+const comp = $('#moreComposer');
+comp.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); comp.classList.add('drop'); } });
+comp.addEventListener('dragleave', e => { if (!comp.contains(e.relatedTarget)) comp.classList.remove('drop'); });
+comp.addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); comp.classList.remove('drop'); addFiles(e.dataTransfer.files); });
+moreNote.addEventListener('paste', e => { const fs = [...(e.clipboardData.files || [])]; if (fs.length) { e.preventDefault(); addFiles(fs.map((f, i) => f.name && f.name !== 'image.png' ? f : new File([f], `pasted-${Date.now()}-${i + 1}.${(f.type.split('/')[1] || 'png').replace(/\W/g, '')}`, { type: f.type }))); } });
+const asBase64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(f); });
+$('#moreRounds').onclick = async () => {
+  const v = read(), n = Number($('#moreCount').value) || 1;
+  let files = [];
+  try { files = await Promise.all(attached.map(async f => ({ name: f.name, data: await asBase64(f) }))); }
+  catch { return toast('Could not read the attached files'); }
+  log.textContent += `\nRunning ${n} more critic round${n > 1 ? 's' : ''} on the full render${files.length ? ` with ${files.length} attached file${files.length > 1 ? 's' : ''}` : ''}...\n`;
+  attached = []; showFiles();
+  streamBuild('/api/continue', { method: 'POST', body: JSON.stringify({ folder: scenePath(v), moreRounds: n, note: moreNote.value, files, model: v.ccModel, permissionMode: v.ccPerm }) }, scenePath(v));
+};
+// The composer's three-dot menu: Run in terminal shows the command that resumes this build's session.
+$('#moreDots').onclick = e => {
+  e.stopPropagation();
+  const m = $('#moreMenu'), b = $('#moreDots');
+  if (!m.hidden) { m.hidden = true; b.setAttribute('aria-expanded', 'false'); return; }
+  m.hidden = false; b.setAttribute('aria-expanded', 'true');
+  const r = b.getBoundingClientRect();
+  m.style.top = (r.top - m.offsetHeight - 6 > 8 ? r.top - m.offsetHeight - 6 : r.bottom + 6) + 'px';
+  m.style.left = Math.max(8, r.right - m.offsetWidth) + 'px';
+  closeMoreMenu.y = scrollY;
+  $('button', m).focus({ preventScroll: true });
+};
+const closeMoreMenu = () => { $('#moreMenu').hidden = true; $('#moreDots').setAttribute('aria-expanded', 'false'); };
+document.addEventListener('click', e => { if (!$('#moreMenu').hidden && !e.target.closest('#moreMenu, #moreDots')) closeMoreMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMoreMenu(); });
+addEventListener('scroll', () => { if (Math.abs(scrollY - (closeMoreMenu.y || 0)) > 40) closeMoreMenu(); }, { passive: true }); // a real scroll, not the page settling
+$('#moreMenu').addEventListener('click', async e => {
+  if (e.target.dataset.act !== 'term') return;
+  closeMoreMenu();
+  const folder = scenePath(read());
+  let session = '';
+  try { const r = await fetch(bridgeBase() + '/builds/' + bpath(folder) + '/session.txt', { cache: 'no-store' }); if (r.ok) session = (await r.text()).trim(); } catch {}
+  if (!/^[\w-]{8,80}$/.test(session)) session = '';
+  const dir = (bridgeOut || '<your scenes folder>') + '/' + folder;
+  $('#termCmd').textContent = `cd ${/\s/.test(dir) ? JSON.stringify(dir) : dir}\nclaude ${session ? '--resume ' + session : '--continue'}`;
+  $('#termNote').textContent = session
+    ? 'This picks up the same conversation, with everything it knows about the build. Don\u2019t run both at once, since progress from the terminal doesn\u2019t show on this page.'
+    : 'No session id was found for this build, so this continues the most recent Claude Code conversation in its folder. Don\u2019t run both at once, since progress from the terminal doesn\u2019t show on this page.';
+  $('#termCmdBox').hidden = false;
+  $('#termCmdBox').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+});
 
 // Mockup previews: pick one or more, then build the full render from them.
 let picks = [], mockList = [], mockBase = '', mockFolder = '';
 async function loadMockups(folder) {
   loadMore(folder);
   try {
-    const r = await fetch(bridgeBase() + '/builds/' + encodeURIComponent(folder) + '/mockups/mockups.json', { cache: 'no-store' });
+    const r = await fetch(bridgeBase() + '/builds/' + bpath(folder) + '/mockups/mockups.json', { cache: 'no-store' });
     if (!r.ok) throw new Error();
     const list = (await r.json()).filter(m => m && m.id != null && m.file);
     if (!list.length) throw new Error();
     picks = []; mockList = list; mockFolder = folder;
-    const base = mockBase = bridgeBase() + '/builds/' + encodeURIComponent(folder) + '/mockups/';
+    const base = mockBase = bridgeBase() + '/builds/' + bpath(folder) + '/mockups/';
     $('#mockGrid').innerHTML = list.map(m => `<label class="mock" data-id="${esc(String(m.id))}"><input type="checkbox" value="${esc(String(m.id))}"><i class="ord"></i><button class="mdots" type="button" aria-label="Image options" aria-haspopup="menu" aria-expanded="false" data-mid="${esc(String(m.id))}">•••</button><img loading="lazy" alt="" src="${base + encodeURIComponent(String(m.file).split('/').pop())}"><b>${esc(String(m.id))}. ${esc(String(m.title || 'Mockup'))}</b><small>${esc(String(m.tests || ''))}</small></label>`).join('');
+    // Small thumbnails for the folded line: the same images, shown 80px wide
+    $('#mockThumbs').innerHTML = list.map(m => `<img alt="${esc(String(m.id))}. ${esc(String(m.title || 'Mockup'))}" title="${esc(String(m.id))}. ${esc(String(m.title || 'Mockup'))}" data-id="${esc(String(m.id))}" src="${base + encodeURIComponent(String(m.file).split('/').pop())}">`).join('');
+    markUsed();
     $('#mockPick').hidden = false;
     syncPicks();
   } catch { $('#mockPick').hidden = true; }
@@ -2680,23 +3084,60 @@ $('#mockGrid').addEventListener('click', e => {
   m.dataset.mid = b.dataset.mid; m.hidden = false; menuFor = b; b.setAttribute('aria-expanded', 'true');
   m.style.top = Math.min(r.bottom + 6, innerHeight - m.offsetHeight - 8) + 'px';
   m.style.left = Math.max(8, r.right - m.offsetWidth) + 'px';
-  $('button', m).focus();
+  closeMockMenu.y = scrollY;
+  $('button', m).focus({ preventScroll: true });
 });
 $('#mockMenu').addEventListener('click', async e => {
   const act = e.target.dataset.act, m = mockOf($('#mockMenu').dataset.mid);
   if (!act || !m) return;
   const back = menuFor; closeMockMenu();
-  if (act === 'view') {
-    $('#lbImg').src = mockSrc(m);
-    $('#lbCap').innerHTML = `<b>${esc(String(m.id))}. ${esc(String(m.title || 'Mockup'))}</b><small>${esc(String(m.tests || ''))}</small>`;
-    $('#lightbox').hidden = false; $('#lbClose').focus(); $('#lightbox').back = back;
-  } else if (act === 'img') {
+  if (act === 'view') viewMockup(m, back);
+  else if (act === 'img') {
     try {
       const r = await fetch(mockSrc(m), { cache: 'no-store' });
       if (!r.ok) throw new Error(r.status);
       saveBlob(await r.blob(), `${mockFolder}-${String(m.file).split('/').pop()}`);
     } catch { toast('Could not download the image'); }
   } else saveBlob(new Blob([mockText(m)], { type: 'text/plain;charset=utf-8' }), `${mockFolder}-mockup-${m.id}.txt`);
+});
+// The close-up view, from View image in a mockup's menu or a click on its thumbnail.
+function viewMockup(m, back) {
+  $('#lbImg').src = mockSrc(m);
+  $('#lbCap').innerHTML = `<b>${esc(String(m.id))}. ${esc(String(m.title || 'Mockup'))}</b><small>${esc(String(m.tests || ''))}</small>`;
+  $('#lightbox').hidden = false; $('#lbClose').focus(); $('#lightbox').back = back;
+}
+// A thumbnail on the folded mockups line opens its close-up, without unfolding the grid.
+$('#mockThumbs').addEventListener('click', e => {
+  const im = e.target.closest('img'), m = im && mockOf(im.dataset.id);
+  if (!m) return;
+  e.preventDefault();
+  viewMockup(m, $('.mocksum'));
+});
+// Scene screenshots: the bridge runs tools/scene-shots.mjs on the pasted paths, and each picture opens in the close-up.
+$('#shotGo').addEventListener('click', async () => {
+  const paths = $('#shotPaths').value.split('\n').map(s => s.trim()).filter(Boolean);
+  const note = $('#shotNote'), list = $('#shotList'), btn = $('#shotGo');
+  if (!paths.length) { $('#shotPaths').focus(); return; }
+  if (!read().ccOn) { list.innerHTML = '<p class="note shoterr">Turn on Enable Claude Code above and start the builder bridge first.</p>'; return; }
+  btn.disabled = true; btn.textContent = `Taking ${paths.length} screenshot${paths.length > 1 ? 's' : ''}…`;
+  list.innerHTML = '';
+  try {
+    const r = await fetch(bridgeBase() + '/api/shots', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Scene-Builder': '1' }, body: JSON.stringify({ paths }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    list.innerHTML = j.shots.map((s, i) => `<figure>${s.src ? `<img src="${esc(bridgeBase() + s.src)}" alt="Screenshot of ${esc(s.input)}" data-i="${i}">` : ''}<figcaption>${esc(s.input)}${s.errors.length ? `<br><span class="shoterr">${esc(s.src ? s.errors.length + ' error' + (s.errors.length > 1 ? 's' : '') + ' on the page' : s.errors[0])}</span>` : ''}</figcaption></figure>`).join('');
+    list.shots = j.shots;
+  } catch (e) {
+    list.innerHTML = `<p class="note shoterr">${esc(String(e.message || e))}</p>`;
+  }
+  btn.disabled = false; btn.textContent = 'Take screenshots';
+});
+$('#shotList').addEventListener('click', e => {
+  const im = e.target.closest('img'), s = im && $('#shotList').shots[im.dataset.i];
+  if (!s) return;
+  $('#lbImg').src = im.src;
+  $('#lbCap').innerHTML = `<b>${esc(s.input)}</b><small>${esc(s.errors.join(' | '))}</small>`;
+  $('#lightbox').hidden = false; $('#lbClose').focus(); $('#lightbox').back = im;
 });
 function closeLightbox() {
   if ($('#lightbox').hidden) return;
@@ -2706,11 +3147,11 @@ function closeLightbox() {
 $('#lightbox').addEventListener('click', e => { if (e.target.id !== 'lbCap' && !e.target.closest('figcaption')) closeLightbox(); });
 document.addEventListener('click', e => { if (menuFor && !e.target.closest('#mockMenu, .mdots')) closeMockMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMockMenu(); closeLightbox(); } });
-addEventListener('scroll', closeMockMenu, { passive: true });
+addEventListener('scroll', () => { if (menuFor && Math.abs(scrollY - (closeMockMenu.y || 0)) > 40) closeMockMenu(); }, { passive: true });
 $('#buildFromMock').onclick = () => {
   const v = read();
   log.textContent += '\nBuilding the full render from mockup' + (picks.length > 1 ? 's ' : ' ') + picks.join(', ') + '...\n';
-  streamBuild('/api/continue', { method: 'POST', body: JSON.stringify({ folder: v.folder, selected: picks, note: $('#mockNote').value, model: v.ccModel, permissionMode: v.ccPerm }) }, v.folder);
+  streamBuild('/api/continue', { method: 'POST', body: JSON.stringify({ folder: scenePath(v), selected: picks, note: $('#mockNote').value, model: v.ccModel, permissionMode: v.ccPerm }) }, scenePath(v));
 };
 
 /* ---------- Init ---------- */

@@ -5,22 +5,29 @@
 // Needs Node 18+ and Claude Code CLI ("claude") installed and signed in.
 //
 // Settings (optional environment variables):
-//   OUT_DIR        where builds are written. Default: this folder if it is named "builder", otherwise ../builder
+//   OUT_DIR        the scenes folder builds are written to, as <topic>/<name>, with earlier builds in archive/.
+//                  Default: the webroot's scenes folder (../../scenes from project/builder), otherwise ./scenes
 //   WORLD_DIR      other scenes Claude Code may read and reuse. Default: ../goals/world
+//   SCENES_REPO    where the scenes folder comes from when it or a scene isn't here. Default: https://github.com/ModelEarth/scenes.git
 //   ALLOWED_TOOLS  commands a build may run without asking, separated by commas. Default: node, npx and npm
 //   PORT           default 8787
 //   CLAUDE_BIN     path to the claude command. Default: claude
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { readFile, mkdir, writeFile, stat, readdir } from 'node:fs/promises';
+import { readFile, mkdir, writeFile, stat, readdir, rename } from 'node:fs/promises';
 import { existsSync, createWriteStream, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8787);
-const OUT = path.resolve(process.env.OUT_DIR || (path.basename(HERE) === 'builder' ? HERE : path.join(HERE, '..', 'builder')));
+const OUT = path.resolve(process.env.OUT_DIR || (path.basename(HERE) === 'builder' ? path.join(HERE, '..', '..', 'scenes') : path.join(HERE, 'scenes')));
+const ARCHIVE = path.join(OUT, 'archive');
+const SHOTS = path.join(HERE, 'screenshots');
+const SCENES_REPO = process.env.SCENES_REPO || 'https://github.com/ModelEarth/scenes.git';
 const WORLD = path.resolve(process.env.WORLD_DIR || path.join(HERE, '..', 'goals', 'world'));
+const CONFIG = path.join(HERE, 'config');
 const TOOLS = (process.env.ALLOWED_TOOLS || 'Bash(node *),Bash(npx *),Bash(npm *)').split(',').map(s => s.trim()).filter(Boolean);
 const CLAUDE = process.env.CLAUDE_BIN || 'claude';
 const WIN = process.platform === 'win32';
@@ -75,17 +82,35 @@ function fmt(ev, run = {}) {
   return '';
 }
 
+// build.jsonl keeps Claude Code's stream for checking a build later, without the pictures: each image Claude reads
+// (the critic screenshots) would be there twice as base64, and the whole file before each edit, which took logs past
+// 60 MB. The Read call before each one still names the file, and the pictures stay in the build's own folders.
+function slimEvent(ev) {
+  const walk = o => {
+    if (Array.isArray(o)) { o.forEach(walk); return; }
+    if (!o || typeof o !== 'object') return;
+    if (o.type === 'base64') delete o.data;
+    for (const v of Object.values(o)) walk(v);
+  };
+  walk(ev.message);
+  const r = ev.tool_use_result;
+  if (r && typeof r === 'object') { if (r.file) delete r.file.base64; delete r.originalFile; }
+  return ev;
+}
 // Starts Claude Code in the build folder. A follow-up (after mockups are picked) resumes the same session.
 function startJob(name, dir, stdinText, job, followUp = null) {
   const worldOk = existsSync(WORLD);
   const instruction = followUp ? followUp.instruction : 'Build what prompt.md describes, in this folder. The same text is on stdin and the form settings are in config.json.' +
-    (worldOk ? ` Other finished scenes are in ${WORLD}: read them for ideas and reusable modules, but do not change anything there.` : '');
+    (worldOk ? ` Other finished scenes are in ${WORLD}: read them for ideas and reusable modules, but do not change anything there.` : '') +
+    ` The other scenes made with the builder, and earlier builds in archive, are in ${OUT}: read them for ideas and reusable modules too, but change only this folder.`;
   const args = ['-p', instruction, '--output-format', 'stream-json', '--verbose',
     '--permission-mode', MODES.has(job.permissionMode) ? job.permissionMode : 'acceptEdits'];
   if (followUp) args.push(...(followUp.session ? ['--resume', followUp.session] : ['--continue']));
   if (/^[a-z0-9.-]+$/i.test(job.model || '')) args.push('--model', job.model);
   if (TOOLS.length) args.push('--allowedTools', ...TOOLS);
   if (worldOk) args.push('--add-dir', WORLD);
+  args.push('--add-dir', OUT); // the scenes folder: other builds and the archive, including the build this one follows
+  if (existsSync(CONFIG)) args.push('--add-dir', CONFIG); // each location's facts and data, builder/config/<location>
 
   const flags = followUp ? 'a' : 'w';
   const file = createWriteStream(path.join(dir, 'build.log'), { flags });
@@ -97,7 +122,7 @@ function startJob(name, dir, stdinText, job, followUp = null) {
   const started = Date.now();
   const phase = followUp ? followUp.phase || 'final' : job.config && job.config.mockups && job.config.mockStop ? 'preview' : 'build';
   jobs.set(name, state);
-  out(`${followUp ? '\n' : ''}[bridge] folder: ${dir}\n[bridge] ${worldOk ? 'can read: ' + WORLD : 'no world folder found at ' + WORLD}\n[bridge] claude ${args.slice(2).join(' ')}\n${followUp ? '[bridge] ' + instruction + '\n' : ''}\n`);
+  out(`${followUp ? '\n' : ''}${job.archived && !followUp ? `[bridge] Moved the previous build to ${job.archived}. The new build starts in ${name}.\n` : ''}[bridge] folder: ${dir}\n[bridge] can read: ${OUT}${worldOk ? ', ' + WORLD : ' (no world folder found at ' + WORLD + ')'}\n[bridge] claude ${args.slice(2).join(' ')}\n${followUp ? '[bridge] ' + instruction + '\n' : ''}\n`);
 
   const child = state.child = run(args, { cwd: dir });
   let buf = '';
@@ -107,12 +132,12 @@ function startJob(name, dir, stdinText, job, followUp = null) {
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
       if (!line) continue;
-      raw.write(line + '\n');
       let ev = null;
-      try { ev = JSON.parse(line); } catch { out(line + '\n'); continue; }
+      try { ev = JSON.parse(line); } catch { raw.write(line + '\n'); out(line + '\n'); continue; }
       // Remember the session so a follow-up can resume it.
       if (ev.type === 'system' && ev.subtype === 'init' && ev.session_id) writeFile(path.join(dir, 'session.txt'), String(ev.session_id)).catch(() => {});
       out(fmt(ev, state));
+      raw.write(JSON.stringify(slimEvent(ev)) + '\n');
     }
   });
   child.stderr.on('data', d => out(String(d)));
@@ -158,7 +183,78 @@ function duration(ms) {
   const t = Math.round(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, sec = t % 60;
   return h ? `${h} h ${m} min` : m ? `${m} min ${sec} s` : `${sec} s`;
 }
-const folderName = s => String(s || 'scene').replace(/[^a-z0-9_-]/gi, '-').slice(0, 60) || 'scene';
+// The Claude account the builds run as: the one signed in to the config folder claude uses (CLAUDE_CONFIG_DIR, or the default).
+async function account() {
+  const dir = process.env.CLAUDE_CONFIG_DIR;
+  try {
+    const a = JSON.parse(await readFile(dir ? path.join(dir, '.claude.json') : path.join(homedir(), '.claude.json'), 'utf8')).oauthAccount || {};
+    return a.emailAddress ? { email: String(a.emailAddress), name: String(a.displayName || a.fullName || ''), config: dir || '~/.claude' } : null;
+  } catch { return null; }
+}
+// A build's folder is <topic>/<name> in the scenes folder: the topic is the location's goal (water) or the theme
+// (ancient, garden, city, holiday, or new), and the name has no number. Earlier builds move to archive/<topic>/<name><n>.
+const part = s => String(s || '').replace(/[^a-z0-9_-]/gi, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+const folderName = s => {
+  const parts = String(s || '').split('/').map(part).filter(Boolean).slice(-2);
+  if (parts.length < 2) parts.unshift('new');
+  return parts.join('/');
+};
+// The next archive number for a scene: name1 the first time, then name2 and so on.
+async function archiveName(name) {
+  const [topic, base] = name.split('/'), dir = path.join(ARCHIVE, topic);
+  const re = new RegExp('^' + base + '(\\d+)$');
+  let top = 0;
+  try { for (const d of await readdir(dir)) { const m = re.exec(d); if (m) top = Math.max(top, Number(m[1])); } } catch {}
+  return 'archive/' + topic + '/' + base + (top + 1);
+}
+// A scene chosen on the page that isn't here comes from GitHub: the scenes folder is cloned when it's missing, or
+// pulled when it's a clone. Only fast-forward pulls, so nothing local is overwritten. One fetch runs at a time.
+function git(args, cwd) {
+  return new Promise(done => {
+    const c = spawn('git', args, { cwd, shell: WIN });
+    let o = '';
+    c.stdout.on('data', d => (o += d)); c.stderr.on('data', d => (o += d));
+    c.on('error', e => done({ code: -1, out: String(e.message) }));
+    c.on('close', code => done({ code, out: o.trim() }));
+  });
+}
+let fetching = null;
+async function fetchScenes() {
+  if (!existsSync(OUT) || !(await readdir(OUT)).length) {
+    await mkdir(path.dirname(OUT), { recursive: true });
+    const r = await git(['clone', SCENES_REPO, OUT], path.dirname(OUT));
+    return { how: 'cloned', ok: r.code === 0, out: r.out };
+  }
+  if (!existsSync(path.join(OUT, '.git'))) return { how: 'none', ok: false, out: OUT + ' is not a clone of ' + SCENES_REPO };
+  const r = await git(['pull', '--ff-only'], OUT);
+  return { how: 'pulled', ok: r.code === 0, out: r.out };
+}
+
+// A new build's first step: copy what it reuses from the build it follows, which stays as it is.
+const priorStep = prior => `## Start from the previous build
+
+The previous build of this scene was moved to ${prior}. Before anything else, copy what this build reuses from there into this folder: the source files it was given (such as map data and photos), the data it fetched or prepared (data/), and its tools/ without node_modules. Copy with node (fs.cpSync), and run npm install in tools/ if it has a package.json. Leave out its finished page and src/, mockups, screenshots, report, tests, logs, prompt.md, config.json, session.txt and attachments: this build makes its own from the prompt below. Where a copied tool names a folder by path, check it still points to the right place from this folder. Don't change or remove anything in ${prior}. Then follow the prompt below.
+
+`;
+// Files attached on the page ({ name, data: base64 }, up to 8 and 7 MB in all) are saved in the build's attachments folder.
+async function saveAttachments(dir, files) {
+  if (!Array.isArray(files) || !files.length) return [];
+  await mkdir(path.join(dir, 'attachments'), { recursive: true });
+  const saved = []; let total = 0;
+  for (const f of files.slice(0, 8)) {
+    const buf = Buffer.from(String(f && f.data || ''), 'base64');
+    total += buf.length;
+    if (!buf.length || total > 7 * 1024 * 1024) continue;
+    const base = path.basename(String(f.name || 'file')).replace(/[^\w.\- ]/g, '-').replace(/^\.+/, '').slice(-80) || 'file';
+    const ext = path.extname(base), stem = base.slice(0, base.length - ext.length);
+    let name = base;
+    for (let i = 2; existsSync(path.join(dir, 'attachments', name)); i++) name = `${stem}-${i}${ext}`;
+    await writeFile(path.join(dir, 'attachments', name), buf);
+    saved.push('attachments/' + name);
+  }
+  return saved;
+}
+const attachedText = list => list.length ? ` I attached ${list.length > 1 ? 'these files' : 'this file'}: ${list.join(', ')}. Open and look at ${list.length > 1 ? 'each one' : 'it'}, and use ${list.length > 1 ? 'them' : 'it'} for the changes.` : '';
 
 http.createServer(async (req, res) => {
   try {
@@ -179,6 +275,12 @@ http.createServer(async (req, res) => {
     if (req.method === 'GET' && p.startsWith('/project/goals/world/')) {
       const f = path.resolve(WORLD, '.' + p.slice('/project/goals/world'.length));
       if (!f.startsWith(WORLD + path.sep)) return send(res, 403, { error: 'forbidden' });
+      try { return send(res, 200, await readFile(f), TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream'); }
+      catch { return send(res, 404, { error: 'not found' }); }
+    }
+    if (req.method === 'GET' && p.startsWith('/screenshots/')) {
+      const f = path.resolve(SHOTS, '.' + p.slice('/screenshots'.length));
+      if (!f.startsWith(SHOTS + path.sep)) return send(res, 403, { error: 'forbidden' });
       try { return send(res, 200, await readFile(f), TYPES[path.extname(f).toLowerCase()] || 'application/octet-stream'); }
       catch { return send(res, 404, { error: 'not found' }); }
     }
@@ -207,10 +309,25 @@ http.createServer(async (req, res) => {
       }
       if (req.headers['x-scene-builder'] !== '1') return send(res, 403, { error: 'missing header' });
     }
+    if (req.method === 'GET' && p === '/api/folders') {
+      // Whether <topic>/<name> has a build, and the archive folder it would move to: { built, archive }.
+      const name = folderName(url.searchParams.get('folder'));
+      return send(res, 200, { folder: name, exists: existsSync(path.join(OUT, name)), built: existsSync(path.join(OUT, name, 'prompt.md')), repo: existsSync(path.join(OUT, '.git')), archive: await archiveName(name) });
+    }
+    if (req.method === 'POST' && p === '/api/fetch-scene') {
+      // Gets a scene that isn't here from GitHub (see fetchScenes): { folder, found, how, ok, out }.
+      let name;
+      try { name = folderName(JSON.parse((await readBody(req)) || '{}').folder); } catch { return send(res, 400, { error: 'bad json' }); }
+      if (existsSync(path.join(OUT, name))) return send(res, 200, { folder: name, found: true, how: 'here', ok: true });
+      if ([...jobs.values()].some(j => !j.done)) return send(res, 409, { error: 'a build is running: try again when it ends' });
+      const r = await (fetching = fetching || fetchScenes().finally(() => { fetching = null; }));
+      return send(res, 200, { folder: name, found: existsSync(path.join(OUT, name)), ...r });
+    }
     if (req.method === 'GET' && p === '/api/health') {
       let out = '';
       const c = run(['--version'], {});
-      const reply = v => { if (!res.headersSent) send(res, 200, { ok: true, claude: v, out: OUT, world: existsSync(WORLD) ? WORLD : null, running: [...jobs].filter(([, j]) => !j.done).map(([n]) => n) }); };
+      const acct = account();
+      const reply = async v => { const who = await acct; if (!res.headersSent) send(res, 200, { ok: true, claude: v, account: who, out: OUT, world: existsSync(WORLD) ? WORLD : null, running: [...jobs].filter(([, j]) => !j.done).map(([n]) => n) }); };
       c.stdout.on('data', d => (out += d));
       c.on('error', () => reply(null));
       c.on('close', code => reply(code === 0 ? out.trim() : null));
@@ -246,6 +363,7 @@ http.createServer(async (req, res) => {
       let session = '';
       try { session = (await readFile(path.join(dir, 'session.txt'), 'utf8')).trim(); } catch {}
       if (!/^[\w-]{8,80}$/.test(session)) session = '';
+      const att = await saveAttachments(dir, job.files);
       // More critic rounds on a finished full render: { folder, moreRounds: 1-8, note }.
       const more = Math.round(Number(job.moreRounds) || 0);
       if (more) {
@@ -254,7 +372,7 @@ http.createServer(async (req, res) => {
         let next = 1;
         try { for (const d of await readdir(path.join(dir, 'report'))) { const m = /^round(\d+)$/.exec(d); if (m) next = Math.max(next, +m[1] + 1); } } catch {}
         const last = next + more - 1;
-        const instruction = `The full render is done, and its critic reviews are in the report folder (critic-round*.md and critic-final.md). Run ${more} more visual critic round${more > 1 ? 's' : ''} to add realism, the way prompt.md describes: each round renders the poses and the fly-through strip, a fresh critic subagent reviews ONLY those images, and you make one pass of fixes from its review. Start by fixing what report/critic-final.md left open. Number the new rounds ${more > 1 ? `${next} to ${last}` : next}: save each round's images in report/round<N> and its review as report/critic-round<N>.md. After the last round, refresh report/final, report/critic-final.md and the performance, memory, controls and size checks.${note ? ' Also make these changes: ' + note : ''} Follow prompt.md for everything else.`;
+        const instruction = `The full render is done, and its critic reviews are in the report folder (critic-round*.md and critic-final.md). Run ${more} more visual critic round${more > 1 ? 's' : ''} to add realism, the way prompt.md describes: each round renders the poses and the fly-through strip, a fresh critic subagent reviews ONLY those images, and you make one pass of fixes from its review. Start by fixing what report/critic-final.md left open. Number the new rounds ${more > 1 ? `${next} to ${last}` : next}: save each round's images in report/round<N> and its review as report/critic-round<N>.md. After the last round, refresh report/final, report/critic-final.md and the performance, memory, controls and size checks.${note ? ' Also make these changes: ' + note : ''}${attachedText(att)} Follow prompt.md for everything else.`;
         await writeFile(path.join(dir, `prompt-rounds-${next}-${last}.md`), `# More critic rounds (${next} to ${last})\n\n${instruction}\n` + (note ? '\n## Described changes\n\n' + String(job.note).slice(0, 4000).trim() + '\n' : ''));
         return follow(res, startJob(name, dir, '', job, { instruction, session, phase: 'rounds' }), name);
       }
@@ -262,9 +380,35 @@ http.createServer(async (req, res) => {
       if (!ids.length) return send(res, 400, { error: 'pick at least one mockup' });
       const instruction = `The mockups are reviewed. Build the full version now from mockup ${ids[0]}` +
         (ids.length > 1 ? `, keeping its layout, and bring in what mockups ${ids.slice(1).join(', ')} explore (see mockups/mockups.json)` : '') +
-        `.${note ? ' Also make these changes and additions from the review: ' + note : ''} Follow prompt.md for everything else.`;
+        `.${note ? ' Also make these changes and additions from the review: ' + note : ''}${attachedText(att)} Follow prompt.md for everything else.`;
       await writeFile(path.join(dir, 'prompt-final.md'), '# Final render instruction\n\n' + instruction + '\n\nSelected mockups, in order: ' + ids.join(', ') + '\n' + (note ? '\n## Described changes\n\n' + String(job.note).slice(0, 4000).trim() + '\n' : ''));
       return follow(res, startJob(name, dir, '', job, { instruction, session }), name);
+    }
+    // Screenshots of scenes, from paths or URLs pasted on the page: tools/scene-shots.mjs saves them in screenshots/<date and time>.
+    if (req.method === 'POST' && p === '/api/shots') {
+      const body = await readBody(req);
+      if (body === null) return send(res, 413, { error: 'too large (10 MB limit)' });
+      let job;
+      try { job = JSON.parse(body); } catch { return send(res, 400, { error: 'bad json' }); }
+      const paths = (Array.isArray(job.paths) ? job.paths : []).map(x => String(x).trim().replace(/^-+/, '')).filter(Boolean).slice(0, 12);
+      if (!paths.length) return send(res, 400, { error: 'Paste one or more scene paths or URLs first.' });
+      const tool = path.join(HERE, 'tools', 'scene-shots.mjs');
+      if (!existsSync(tool)) return send(res, 404, { error: 'tools/scene-shots.mjs is missing beside bridge.mjs' });
+      const folder = 'screenshots/' + new Date().toISOString().slice(0, 19).replace('T', '-').replace(/:/g, '');
+      const num = (x, d) => String(Number(x) || d);
+      const a = [tool, ...paths, '--out', path.join(SHOTS, folder.slice('screenshots/'.length)), '--json', '--w', num(job.w, 1600), '--h', num(job.h, 900), '--wait', num(job.wait, 8)];
+      const r = await new Promise(done => {
+        const c = spawn(process.execPath, a, { cwd: HERE });
+        let o = '', e = '';
+        c.stdout.on('data', d => (o += d)); c.stderr.on('data', d => (e += d));
+        const t = setTimeout(() => c.kill(), 5 * 60000);
+        c.on('close', code => { clearTimeout(t); done({ code, o, e }); });
+      });
+      let result;
+      try { result = JSON.parse(r.o.trim().split('\n').pop()); }
+      catch { return send(res, 500, { error: (r.e || r.o || 'The screenshots failed.').trim().slice(0, 400) }); }
+      const shots = result.shots.map(x => ({ input: x.input, url: x.url, errors: x.errors, src: x.file ? '/screenshots/' + path.relative(SHOTS, x.file).split(path.sep).join('/') : null }));
+      return send(res, 200, { folder, shots });
     }
     if (req.method === 'POST' && p === '/api/build') {
       const body = await readBody(req);
@@ -272,14 +416,21 @@ http.createServer(async (req, res) => {
       let job;
       try { job = JSON.parse(body); } catch { return send(res, 400, { error: 'bad json' }); }
       const name = folderName(job.folder);
+      if (name.startsWith('archive/')) return send(res, 400, { error: 'archive holds earlier builds: choose a topic folder' });
       if (jobs.get(name) && !jobs.get(name).done) return send(res, 409, { error: 'a build is already running in ' + name });
       const dir = path.join(OUT, name);
       // Never write into a folder that exists for another reason (only empty folders or earlier builds).
       if (existsSync(dir) && (await stat(dir)).isDirectory() && !existsSync(path.join(dir, 'prompt.md'))) {
         if ((await readdir(dir)).length) return send(res, 409, { error: name + ' already exists and is not a build folder. Choose another folder name.' });
       }
+      // A new build of a scene moves the previous one to archive/<topic>/<name><n>, and starts by copying what it reuses from there.
+      if (existsSync(path.join(dir, 'prompt.md'))) {
+        job.archived = await archiveName(name);
+        await mkdir(path.dirname(path.join(OUT, job.archived)), { recursive: true });
+        await rename(dir, path.join(OUT, job.archived));
+      }
       await mkdir(dir, { recursive: true });
-      const prompt = String(job.prompt || '');
+      const prompt = (job.archived ? priorStep('../../' + job.archived) : '') + String(job.prompt || '');
       await writeFile(path.join(dir, 'prompt.md'), prompt);
       await writeFile(path.join(dir, 'config.json'), JSON.stringify(job.config || {}, null, 2));
       return follow(res, startJob(name, dir, prompt, job), name);

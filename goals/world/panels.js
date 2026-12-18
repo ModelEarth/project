@@ -147,6 +147,15 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
   setTimeout(() => { if (startMap) askMap(startMap); mapReady = true; mapHash(); }); // once the panel's made
   try { hashWin().addEventListener("hashchange", () => { const v = mapAsked(), now = open && open !== "commands" ? (big ? "full" : "open") : ""; if (v !== now) askMap(v); }); } catch { /* another site's */ }
 
+  // ---- [ and ]: the previous and next episodes, on a world's own page (cave's, kelp's). In the Goals plugin its nav.js has them
+  if (episodes) addEventListener("keydown", (e) => {
+    if ((e.code !== "BracketLeft" && e.code !== "BracketRight") || e.repeat || e.ctrlKey || e.metaKey || e.altKey || window.GoalsEpisodes || e.target?.closest?.("input, select, textarea, [contenteditable]")) return;
+    import("./episodes.js").then(({ EPISODES }) => {
+      const i = EPISODES.findIndex((x) => x.story === episodes), n = EPISODES.length;
+      if (i >= 0) goEpisode(EPISODES[(i + (e.code === "BracketLeft" ? -1 : 1) + n) % n].story);
+    });
+  });
+
   // ---- O: Overview, the map and plans. Once opens the floorplan (or closes it), twice fills the view with it, and a third time
   // fills the screen (the guides list O only)
   let oCount = 0, oLast = 0;
@@ -419,7 +428,29 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     const foot = document.createElement("div"); foot.className = "wp-ep-foot"; foot.append(sw, care);
     side.append(foot);
   }
-  function goEpisode(story, from) { if (host?.go) host.go(story, from); else import("./episodes.js").then((m) => { location.href = m.storyUrl(story); }); }
+  // Another episode: the Goals plugin goes there itself (host.go, with its iris). On a world's own page (cave's, kelp's) it's
+  // that episode's page, which an iris in its goal's color opens onto first, with its icon, goal and name, as the plugin's
+  // does (nav.js travel)
+  let leaving = false;
+  async function goEpisode(story, from) {
+    if (host?.go) { host.go(story, from); return; }
+    if (leaving) return;
+    leaving = true;
+    const m = await import("./episodes.js"), go = () => { location.href = m.storyUrl(story); };
+    const e = (await m.loadEpisodes().catch(() => [])).find((x) => x.story === story);
+    if (!e || matchMedia("(prefers-reduced-motion:reduce)").matches) { go(); return; }
+    const b = fullscreen.getBoundingClientRect(), r = from?.getBoundingClientRect?.(), iris = document.createElement("div");
+    iris.className = "wp-iris";
+    iris.style.setProperty("--goal-color", e.color);
+    iris.style.setProperty("--x", (r?.width ? r.left + r.width / 2 - b.left : b.width / 2) + "px");
+    iris.style.setProperty("--y", (r?.height ? r.top + r.height / 2 - b.top : b.height / 2) + "px");
+    iris.innerHTML = `<div class="wp-iris-icon" aria-hidden="true">${icons_.get(e.icon) || ""}</div><p>Goal ${e.goal} · ${esc(e.name)}</p><h2>${esc(e.title)}</h2>`;
+    if (!icons_.has(e.icon)) fetch(e.icon).then((x) => (x.ok ? x.text() : "")).then((t) => { icons_.set(e.icon, t); iris.firstChild.innerHTML = t; }).catch(() => {});
+    hide(); fullscreen.append(iris);
+    requestAnimationFrame(() => requestAnimationFrame(() => iris.classList.add("wp-open")));
+    setTimeout(go, 700);
+    addEventListener("pageshow", (p) => { if (p.persisted) { iris.remove(); leaving = false; } }, { once: true }); // back to this page
+  }
 
   // ---- This page's commands
   const tools = new Map();

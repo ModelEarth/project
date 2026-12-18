@@ -4,7 +4,9 @@
    For checking: GroundwaterWorld.sheet() puts all nine viewpoints in one picture, and bench() returns GPU times. */
 import * as W from "./shaders.js";
 import { flyThru, loadHotspots, center as toMiddle } from "../flythru.js";
-import { fast, FAST } from "../controls.js"; // Shift held speeds up the tour, as in every world
+import { fast, FAST, arrowKeys, turnWith } from "../controls.js"; // Shift held speeds up the tour, as in every world
+
+arrowKeys(); // the arrow keys move and A-D W-S turn and tilt, or swapped with Z, as in every goal world (../controls.js)
 import { worldPanels } from "../panels.js";
 import { frame as movable } from "../frame.js";
 import { worldAssets, worldTools } from "../assets.js";
@@ -598,6 +600,9 @@ function controls() {
   addEventListener("keyup", (e) => { const k = map[e.code]; if (k != null) keys[k] = 0; });
   addEventListener("blur", () => keys.fill(0));
   const turn = (dx, dy, s) => { const on = cutNow > .5 && (faceAt() > 0 || within(wrapped(cam.yaw), cam.pitch)); cam.yaw += cam.sx; cam.pitch += cam.sy; cam.sx = cam.sy = 0; cam.idle = 0; flight.hold(); cam.yaw += dx * s; cam.pitch = clamp(cam.pitch - dy * s, -1.45, 1.45); if (on) keepOn(1); };
+  // The keys that turn (A-D W-S by default, or the arrows swapped: ../controls.js keyMode) turn and tilt the camera in place,
+  // taking it from the tour and the fly-through as the keys that move do
+  turnWith((yaw, pitch) => { if (paused) return; setTour(false); flight.stop(); turn(yaw, -pitch, 1); });
   canvas.addEventListener("pointerdown", (e) => { if (e.button || document.pointerLockElement) return; dragging = true; dragged = 0; px = e.clientX; py = e.clientY; canvas.setPointerCapture(e.pointerId); if (e.pointerType !== "mouse" && touchId == null) { touchId = e.pointerId; keys[0] = 1; setTour(false); flight.stop(); } });
   canvas.addEventListener("pointermove", (e) => { if (document.pointerLockElement === canvas) { turn(e.movementX, e.movementY, .0022); return; } if (!dragging) return; const dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY; dragged += abs(dx) + abs(dy); turn(dx, dy, touchId != null ? .005 : -.0032); });
   const end = (e) => { if (e.pointerId === touchId) { touchId = null; keys[0] = 0; } else if (dragging && dragged < 5 && e.type === "pointerup" && e.pointerType === "mouse" && !document.pointerLockElement) flight.click(look); dragging = false; };

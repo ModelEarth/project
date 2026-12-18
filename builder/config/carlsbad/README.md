@@ -1,12 +1,12 @@
-# Desalination in San Diego: agent notes
+# Carlsbad Desalination Plant: facts for scene builds
 
-README.md describes this scene's files and how they fit together. This file holds the facts about the Carlsbad Desalination Plant, for agents that build new scenes of it.
+The scene builder's Carlsbad, CA location (project/builder, Location: Carlsbad) uses this folder. This file holds the facts about the real plant, and `carlsbad-map.js` and `carlsbad-aerial.jpg` beside it are the map data and the aerial photo. The builder page shows the aerial, and its Carlsbad prompt tells each build to read this file and use the two data files from here, so every build starts from the same facts. Builds are written to the webroot's scenes/water/carlsbad-desalination-plant, and earlier ones move to scenes/archive/water.
 
-The section below is titled **Facts for Scene Builds**. Keep that title exactly as it is: build prompts, such as those from project/builder, point to the section by name, and other folders use the same title for their own facts. Put facts a new build needs there, with sources, and leave this scene's own code choices (colors, pipe routes, label and camera positions) out of it.
+The section below is titled **Facts for Scene Builds**. Keep that title exactly as it is: the builder's prompts point to the section by name (its `FACTS_SECTION` constant), and other locations use the same title for their own facts. Put facts a new build needs there, with sources, and leave a build's own code choices (colors, pipe routes, label and camera positions) out of it. When a build turns up a new fact with a source, add it here, so the next build has it.
 
 ## Facts for Scene Builds
 
-These facts describe the real place, for a new scene built from text. Build your own layout and style. Don't copy this folder's scene code: of its files, use only `carlsbad-map.js` and `carlsbad-aerial.jpg`, which are map data.
+These facts describe the real place, for a scene built from text. The layout and style come from the prompt. `carlsbad-map.js` and `carlsbad-aerial.jpg`, in this folder, are the map data.
 
 ### The site
 
@@ -28,7 +28,7 @@ These facts describe the real place, for a new scene built from text. Build your
 
 1. **Intake.** There are two designs, so a scene can offer both:
    - The 2020 design (the Water Board's PDF maps): wedgewire screens in the lagoon, with pipes to the shore, inside a debris barrier. Design flow 299 MGD.
-   - Built in 2024 (draft permit R9-2026-0007), finished in December 2024: eleven dual-flow traveling screens on the lagoon's south shore (10 running, 1 standby), 1 mm mesh, water speed 0.5 ft/s or less, capacity about 299 MGD, behind a floating debris barrier. The permit describes them only in words, so their shape is illustrative.
+   - Built in 2024 (draft permit R9-2026-0007), finished in December 2024: eleven dual-flow traveling screens on the lagoon's south shore (10 running, 1 standby), 1 mm mesh, water speed 0.5 ft/s or less, capacity about 299 MGD, behind a floating debris barrier. The permit describes them only in words, so their shape is illustrative. ENR named it a 2025 West Best Project: about $200 million, designed by HDR and built by Kiewit Shea Joint Venture, it replaced the temporary system that used the former power station's intake, and ENR calls its 1 mm screens the first in the country.
 2. **Pumping.** Intake pumps lift seawater and send it to the filters: up to 127 MGD at 33.5 ppt.
 3. **Pretreatment filters.** Ferric sulfate and polymer make fine particles clump together, and beds of granular media catch them. The building's outline is traced from the aerial, and its two rows of cells follow the PDF's drawing. The PDF doesn't label them as filters: that's inferred from the process.
 4. **Reverse osmosis.** High-pressure pumps push filtered seawater against membranes. Fresh water passes through, and the salt stays in the brine. More than 2,000 pressure vessels hold more than 16,000 membranes. The building is about 44,000 sq ft and 35 ft tall (as proposed in 2008). 144 energy recovery devices hand the brine's leftover pressure to incoming seawater, so the pumps do less work.
@@ -99,6 +99,7 @@ Scenarios that work well: the documented baseline (50 MGD, recovery 0.5, 195 MGD
 - Tentative Order R9-2026-0007 (draft permit): https://www.waterboards.ca.gov/sandiego/board_info/agendas/2026/december/item5/item5_sd1_revised_tentative_order.pdf
 - Order R9-2026-0007 as adopted, process-flow schematic (page 53): https://www.waterboards.ca.gov/sandiego/board_decisions/adopted_orders/2026/r9_2026_0007.pdf#page=53
 - San Diego Water Board, September 2015 report: site layout, Figure 3 (page 43), and the plant's engineering configuration, Figure 4 (page 44), for where the equipment sits: https://www.waterboards.ca.gov/sandiego/water_issues/programs/regulatory/docs/2015-09-04_AROWD.pdf#page=43
+- ENR, Best Water/Environment: Carlsbad Desalination Plant Intake and Discharge Facility (2025 West Best Projects, October 27, 2025), for the 2024 intake and discharge facility: https://www.enr.com/articles/61752-best-water-environment-carlsbad-desalination-plant-intake-and-discharge-facility
 - San Diego County Water Authority, desalination: https://www.sdcwa.org/?p=950
 - Pumps & Systems, energy recovery devices: https://www.pumpsandsystems.com/western-hemispheres-largest-seawater-desalination-plant-open-business
 - Coastal Commission, 2008 (building size as proposed): https://documents.coastal.ca.gov/reports/2008/6/Th17a-6-2008.pdf
