@@ -272,6 +272,19 @@ textarea.full:focus{border-top-color:var(--accent)}
 .mock.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .mock .ord{position:absolute;top:14px;left:14px;display:none;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font:600 12px var(--mono)}
 .mock.on .ord{display:grid}
+.mdots{position:absolute;top:13px;right:13px;width:30px;height:26px;display:grid;place-items:center;border:0;border-radius:7px;background:rgba(12,13,16,.72);color:#fff;font:700 17px/1 var(--display);letter-spacing:1px;cursor:pointer}
+.mdots:hover,.mdots[aria-expanded=true]{background:var(--accent)}
+.mmenu{position:fixed;z-index:60;min-width:170px;padding:5px;background:#1d2030;border:1px solid var(--line2);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.mmenu button{display:block;width:100%;padding:8px 11px;border:0;border-radius:7px;background:none;color:var(--text);font:500 14px var(--display);text-align:left;cursor:pointer}
+.mmenu button:hover,.mmenu button:focus-visible{background:rgba(255,255,255,.08);outline:none}
+.lightbox{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:28px;background:rgba(6,7,10,.9)}
+.lightbox[hidden]{display:none}
+.lightbox figure{margin:0;max-width:100%;max-height:100%;display:flex;flex-direction:column;gap:10px}
+.lightbox img{max-width:calc(100vw - 56px);max-height:calc(100vh - 120px);width:auto;height:auto;object-fit:contain;border-radius:8px;background:#0c0d10;cursor:zoom-out}
+.lightbox figcaption{color:var(--text);font-size:14.5px;line-height:1.5;max-width:900px}
+.lightbox figcaption small{display:block;color:var(--dim);font-size:13px}
+.lbclose{position:fixed;top:14px;right:16px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font:400 22px/1 var(--display);cursor:pointer}
+.lbclose:hover{background:var(--accent)}
 .waitnote{margin-top:12px;padding:10px 14px;border-left:3px solid var(--accent);background:rgba(127,127,127,.08);border-radius:6px;font-size:13.5px;line-height:1.5;color:var(--muted)}
 .waitnote b{color:var(--text)}
 .fullbusy{display:flex;align-items:center;gap:12px;margin:16px 0 12px;font-size:14px;color:var(--text)}
@@ -286,6 +299,16 @@ textarea.full:focus{border-top-color:var(--accent)}
 .offprompt .offtag{display:block;margin-bottom:6px;font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
 .offprompt p{margin:6px 0 0}
 .offprompt b,.offprompt code{color:var(--text)}
+/* A command to copy: gray border, a thick blue edge on the left (as .codetext in localsite/css/base.css), a slightly lighter background */
+.genset{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin:0 0 18px}
+.genset h3{margin:0 0 4px}
+@media (max-width:760px){.genset{grid-template-columns:1fr;gap:18px}}
+.askrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0 4px;padding:11px 12px 11px 15px;background:rgba(242,241,238,.06);border:1px solid var(--line2);border-left:4px solid #137AD1;border-radius:4px}
+.askrow code{font:500 15px/1.55 var(--mono);color:var(--text)}
+.asktitle{margin:14px 0 0;font-weight:700;font-size:14.5px;color:var(--text)}
+.locphoto{margin:16px 0 0}
+.locphoto img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line2)}
+.locphoto figcaption{margin-top:6px;font-size:12.5px;color:var(--dim)}
 /* Generate section: three ways to run the prompt, one expanded at a time */
 .ways details{border-top:1px solid var(--line)}
 .ways details:last-child{border-bottom:1px solid var(--line)}
@@ -407,7 +430,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       <div class="filters">
         <span class="stat" id="diffCount"></span>
         <span class="fmtpick" id="fmtNote">Markdown (formatted)</span>
-        <label class="fmtpick" id="fmtPick" hidden title="Markdown keeps the # headings and ** bold. Plain text removes them from My Prompt, which Send to Claude Code and Copy use.">Format <select name="fmt" class="small"><option value="md" selected>Markdown</option><option value="plain">Plain text</option></select></label>
+        <label class="fmtpick" id="fmtPick" hidden title="Markdown keeps the # headings and ** bold. Plain text removes them from My Prompt, which Generate Scene and Copy use.">Format <select name="fmt" class="small"><option value="md" selected>Markdown</option><option value="plain">Plain text</option></select></label>
         <span class="btnpair"><button class="btn sm" type="button" id="copyFull">Copy</button><button class="btn sm" type="button" id="jsonBtn" aria-pressed="false">json</button></span>
       </div>
       <p class="note" style="padding-bottom:10px">Pasting this into claude.ai? It runs in a cloud sandbox without a GPU, so renders are slow and the frame times are not real. With Environment check on (Config), the prompt asks Claude to report this and wait for your go-ahead. Running Claude Code on your own computer is faster (section 09, options 2 and 3).</p>
@@ -431,7 +454,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <pre class="jsonview" id="jsonView"></pre>
       </div>
       <div id="v-custom" hidden>
-        <p class="note vnote">Edit the text in any section here. Send to Claude uses this version. Changing a choice rebuilds it from Your Changes.</p>
+        <p class="note vnote">Edit the text in any section here. Generate Scene uses this version. Changing a choice rebuilds it from Your Changes.</p>
         <textarea class="full" id="full" spellcheck="false"></textarea>
         <div class="stats" id="stats"></div>
       </div>
@@ -463,7 +486,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
     <div class="main card">
       <div class="filters">
         <label class="field grow"><span>Choose location</span>
-          <select name="location"><option value="georgia" selected>Georgia</option><option value="atlanta">Atlanta</option><option value="carlsbad">Carlsbad Desalination Plant, California</option><option value="mediterranean">Mediterranean</option><option value="other">Other</option><option value="none">No specific location</option></select>
+          <select name="location"><option value="" selected>Choose a location</option><option value="georgia">Georgia</option><option value="atlanta">Atlanta</option><option value="carlsbad">Carlsbad, CA</option><option value="mediterranean">Mediterranean</option><option value="other">Other</option><option value="none">No specific location</option></select>
         </label>
         <label class="field grow" id="locNameField" hidden><span>Location name</span><input type="text" name="locName" placeholder="e.g. Kyoto, Japan" maxlength="80"></label>
       </div>
@@ -478,8 +501,8 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
             <label><input type="checkbox" name="item" value="silkroad">Ancient SilkRoad Network</label>
             <label><input type="checkbox" name="item" value="hanukkah">Ancient Hanukkah World</label>
             <label><input type="checkbox" name="item" value="snowball">Snowball Fight Land</label>
-            <label><input type="checkbox" name="item" value="carlsbad">Carlsbad Desalination Plant</label>
             <label><input type="checkbox" name="item" value="garden">Garden Planning</label>
+            <label><input type="checkbox" name="item" value="technical">Technical Layout</label>
           </div>
         </div>
         <p class="note" id="modeNote" hidden style="width:100%"></p>
@@ -487,7 +510,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       <div class="filters">
         <div class="field"><span class="lab">Light</span>
           <div class="seg">
-            <label><input type="checkbox" name="light" value="night" checked>Night scene</label>
+            <label><input type="checkbox" name="light" value="night">Night scene</label>
             <label><input type="checkbox" name="light" value="day">Day scene</label>
             <label><input type="checkbox" name="mist">Mist</label>
           </div>
@@ -497,20 +520,20 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
             <label><input type="checkbox" name="season" value="spring">Spring</label>
             <label><input type="checkbox" name="season" value="summer">Summer</label>
             <label><input type="checkbox" name="season" value="autumn">Autumn</label>
-            <label><input type="checkbox" name="season" value="winter" checked>Winter</label>
+            <label><input type="checkbox" name="season" value="winter">Winter</label>
           </div>
         </div>
       </div>
       <div class="filters">
         <div class="field grow" id="cityField"><span>City Features</span>
           <div class="checks hol">
-            <label><input type="checkbox" name="city" value="solar" checked>Solar tarps draped over parked cars</label>
-            <label><input type="checkbox" name="city" value="batteries" checked>Batteries moved by animal-like bots to office datacenters</label>
-            <label><input type="checkbox" name="city" value="ev" checked>Curbside charging posts for cars and bots</label>
-            <label><input type="checkbox" name="city" value="greenroofs" checked>Green roofs and rooftop gardens</label>
-            <label><input type="checkbox" name="city" value="bike" checked>Protected bike and scooter lanes</label>
-            <label><input type="checkbox" name="city" value="rain" checked>Street trees and rain gardens</label>
-            <label><input type="checkbox" name="city" value="lights" checked>Smart streetlights</label>
+            <label><input type="checkbox" name="city" value="solar">Solar tarps draped over parked cars</label>
+            <label><input type="checkbox" name="city" value="batteries">Batteries moved by animal-like bots to office datacenters</label>
+            <label><input type="checkbox" name="city" value="ev">Curbside charging posts for cars and bots</label>
+            <label><input type="checkbox" name="city" value="greenroofs">Green roofs and rooftop gardens</label>
+            <label><input type="checkbox" name="city" value="bike">Protected bike and scooter lanes</label>
+            <label><input type="checkbox" name="city" value="rain">Street trees and rain gardens</label>
+            <label><input type="checkbox" name="city" value="lights">Smart streetlights</label>
           </div>
         </div>
       </div>
@@ -552,7 +575,6 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
             <label><input type="checkbox" name="holiday" value="hanukkah">Hanukkah Lights</label>
           </div>
         </div>
-        <label class="tog"><span>Review small mockups first<small>Review designs before full render. Mockups come first and can take 30 minutes or more. The full render may take several hours.</small></span><span class="sw"><input type="checkbox" name="mockups" id="mockupsChk" checked><i></i></span></label>
         <label class="field"><span>Project / output folder name</span><input type="text" name="folder" value="georgia-snow-globe" maxlength="60"></label>
       </div>
     </aside>
@@ -609,10 +631,19 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <label class="tog"><span>Route map overlay<small>Toggle a glowing line map with a key</small></span><span class="sw"><input type="checkbox" name="routeMap" checked><i></i></span></label>
       </div>
       <div class="rows" data-item="garden">
-        <label class="field"><span>Neighborhood style</span><select name="hood"><option value="brick" selected>Brick rowhouses and corner stores</option><option value="shotgun">Shotgun houses and front porches</option><option value="mill">Converted mill lofts and warehouses</option><option value="mix">Mix of all three</option></select></label>
-        <label class="tog"><span>Air-to-water towers and stream</span><span class="sw"><input type="checkbox" name="gWater" checked><i></i></span></label>
+        <label class="field"><span>Setting</span><select name="hood"><option value="estate" selected>Victorian estate above a sweeping vista</option><option value="brick">Brick rowhouses and corner stores</option><option value="shotgun">Shotgun houses and front porches</option><option value="mill">Converted mill lofts and warehouses</option><option value="mix">Mix of all three</option></select></label>
+        <label class="field"><span>Garden structures, seating and hideaways</span><select name="gStyle"><option value="nouveau" selected>Art Nouveau: retro yet modern iron, glass and chrome</option><option value="rustic">Rustic timber, brick and stone</option><option value="classical">Classical stone and clipped yew</option></select></label>
+        <label class="tog"><span>Wild meadows and hidden streams<small>Wildflowers and long grass beside the formal beds</small></span><span class="sw"><input type="checkbox" name="gWild" checked><i></i></span></label>
+        <label class="tog"><span>Air-to-water towers and stream<small>With a reflective Water from Air stand</small></span><span class="sw"><input type="checkbox" name="gWater" checked><i></i></span></label>
+        <label class="tog"><span>Heritage Grove realism<small>WebGPU lighting, sky, shadows and foliage, not a cartoon look</small></span><span class="sw"><input type="checkbox" name="gReal" checked><i></i></span></label>
         <label class="tog"><span>Underground maintenance bay</span><span class="sw"><input type="checkbox" name="gBay" checked><i></i></span></label>
         <label class="tog"><span>Resize handles on objects</span><span class="sw"><input type="checkbox" name="gHandles" checked><i></i></span></label>
+      </div>
+      <div class="rows" data-item="technical">
+        <label class="field"><span>Subject</span><input type="text" name="tlSubject" placeholder="e.g. a water treatment plant, a data center, a beehive" maxlength="120"></label>
+        <label class="field"><span>Scenario buttons <span class="rangeval" data-for="tlScen"></span></span><input type="range" name="tlScen" min="3" max="6" value="4"></label>
+        <label class="tog"><span>2D map view<small>A map from above that shares the 3D model's selection</small></span><span class="sw"><input type="checkbox" name="tlMap" checked><i></i></span></label>
+        <p class="note">Written from text alone, so the build doesn't depend on reading other scenes. The Technical view in <b>Technical specs</b> is on from the start in this layout.</p>
       </div>
     </aside>
   </div>
@@ -649,6 +680,16 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <p>One it has at hand: builds may read the finished scenes in <code>goals/world</code>, and the Energy scene there (<code>goals/world/energy/</code>) models Tech Square. Its <code>tech-square-map.js</code> has street centerlines, building outlines with modeled heights, the parking deck, and the stairs and walkway, taken from public mapping data, and <code>tech-square-aerial.jpg</code> is an aerial photo of the area. Its README lists the references. The Studio Square scene's buildings (<code>builder/atlanta-city-holiday-celebrations-scene</code>) came from there.</p>
         <p>Elevation isn't given anywhere: the map has building heights but no ground levels. That scene set its lower road and slopes by hand, guided by where the stairs are. For true ground levels, the prompt would have to name an elevation source.</p>
       </div>
+      <!-- Carlsbad: the Desalination Plant project, with the aerial from the Desalination in San Diego scene -->
+      <figure class="locphoto cbd-only">
+        <img id="cbdAerial" alt="Aerial photo of the Carlsbad Desalination Plant beside Agua Hedionda Lagoon" loading="lazy" width="2048" height="1313">
+        <figcaption>Desalination Plant, Carlsbad: aerial from USDA NAIP, in <code>goals/world/water/desalination-san-diego</code></figcaption>
+      </figure>
+      <div class="offprompt cbd-only" role="note" aria-label="Not included in the prompt">
+        <span class="offtag">Note · not included in the prompt</span>
+        <b>Where the build finds its facts and positions.</b> The prompt sends the build to the <b>Facts for Scene Builds</b> section of <code>goals/world/water/desalination-san-diego/AGENTS.md</code>: the plant's parts in order, the water's flows, the permit's figures and limits, measurements, a water, salt and energy balance, and sources. From that folder it also uses the map data: <code>carlsbad-map.js</code> has the plant's boundary, the coastline, jetties and building outlines (OpenStreetMap) and measured ground heights (USGS 3DEP), and <code>carlsbad-aerial.jpg</code> is the aerial above. It doesn't read the scene's own code, so the layout comes from the prompt. Builds reach these files through <code>--add-dir ../../goals/world</code>.
+        <p><b>On load the scene shows</b> the terrain, buildings raised to their heights, and the roads and rail line, with the aerial draped over the ground. The prompt has the build fetch the roads from OpenStreetMap, since the map file has none, and estimate building heights, since OpenStreetMap has none here. It also has the build check the aerial against the OpenStreetMap roads and outlines, and turn it to true north if they don't line up.</p>
+      </div>
     </div>
     <aside class="side card">
       <div class="atl-only">
@@ -660,6 +701,15 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
           <label><input type="checkbox" name="atl" value="traffic" checked>Highway light trails</label>
         </div>
         <label class="tog" style="margin-top:18px"><span>StudioSquare Creative District<small>Limits to Tech Square Virtual Studios</small></span><span class="sw"><input type="checkbox" name="studioSquare"><i></i></span></label>
+      </div>
+      <div class="cbd-only">
+        <h3>Carlsbad features</h3>
+        <div class="checks">
+          <label><input type="checkbox" name="cbd" value="flow" checked>Water's path through the plant</label>
+          <label><input type="checkbox" name="cbd" value="lagoon" checked>Agua Hedionda Lagoon</label>
+          <label><input type="checkbox" name="cbd" value="coast" checked>Beach, jetties and coast highway</label>
+          <label><input type="checkbox" name="cbd" value="interiors">Plant interiors</label>
+        </div>
       </div>
       <div class="geo-only">
       <h3>More destinations</h3>
@@ -722,7 +772,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       <div class="filters">
         <div class="field"><span class="lab">Bot families</span>
           <div class="seg">
-            <label><input type="checkbox" name="bots" value="caretakers" checked>Animal caretakers</label>
+            <label><input type="checkbox" name="bots" value="caretakers">Animal caretakers</label>
             <label><input type="checkbox" name="bots" value="christmas">Christmas</label>
             <label><input type="checkbox" name="bots" value="hanukkah">Hanukkah</label>
             <label><input type="checkbox" name="bots" value="kwanzaa">Kwanzaa</label>
@@ -763,9 +813,8 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
     <aside class="side card">
       <h3>Mockup settings</h3>
       <div class="rows">
-        <label class="field"><span>Number of mockups <span class="rangeval" data-for="mockCount"></span></span><input type="range" name="mockCount" min="2" max="9" value="4"></label>
         <label class="field"><span>Mockup size</span><select name="mockSize"><option value="480x270" selected>480 × 270</option><option value="640x360">640 × 360</option><option value="320x180">320 × 180</option></select></label>
-        <label class="tog"><span>Stop for my review<small>Pause after mockups before the full build</small></span><span class="sw"><input type="checkbox" name="mockStop" checked><i></i></span></label>
+        <p class="note">Turning mockups on, how many there are and whether the build stops for your pick are set in Generate 3D Scene.</p>
       </div>
     </aside>
   </div>
@@ -807,16 +856,28 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
           <div class="checks row" style="padding:9px 0"><label><input type="checkbox" name="sound" value="ambience" checked>Ambience</label><label><input type="checkbox" name="sound" value="music" checked>Subtle Music</label></div>
         </div>
       </div>
+      <div class="field" style="padding-bottom:6px"><span class="lab">Technical view</span>
+        <div class="checks row" style="padding:4px 0 6px">
+          <label><input type="checkbox" name="techView" checked>Technical view toggle in every scene<span class="hint">Process flow lines and intensity indicators</span></label>
+        </div>
+        <div class="checks row" id="tvFlows" style="padding:0 0 6px">
+          <label><input type="checkbox" name="tvFlow" value="energy" checked>Energy</label>
+          <label><input type="checkbox" name="tvFlow" value="water" checked>Water</label>
+          <label><input type="checkbox" name="tvFlow" value="traffic" checked>Traffic</label>
+          <label><input type="checkbox" name="tvFlow" value="transit" checked>Transit and air</label>
+          <label><input type="checkbox" name="tvFlow" value="data" checked>Internet, wireless, satellite</label>
+          <label><input type="checkbox" name="tvFlow" value="trade" checked>Trade between regions</label>
+          <label><input type="checkbox" name="tvFlow" value="organic" checked>Organic systems</label>
+          <label><input type="checkbox" name="tvFlow" value="stages" checked>Production, education and training</label>
+          <label><input type="checkbox" name="tvFlow" value="finance" checked>Financial transactions</label>
+        </div>
+      </div>
       <div class="out"><button class="btn sm copy" type="button" data-copy="o-tech">Copy</button><div class="lines" id="o-tech"></div></div>
     </div>
     <aside class="side card">
-      <h3>Iterations</h3>
+      <h3>Speed-ups</h3>
       <div class="rows">
-        <div class="duo"><label class="field"><span>Repeats, % of original <span class="rangeval" data-for="repeatPct"></span></span><input type="range" name="repeatPct" min="0" max="100" step="10" value="30"></label>
-        <label class="field"><span>Original critic rounds</span><input type="number" name="origRounds" min="1" max="20" value="6"></label></div>
-        <p class="note" id="iterNote"></p>
-        <hr class="sep">
-        <h3 style="margin:0">Speed-ups</h3>
+        <p class="note" style="margin-top:0">The number of critic rounds is set in Generate 3D Scene.</p>
         <label class="tog"><span>Fewer critic poses</span><span class="sw"><input type="checkbox" name="spPoses" checked><i></i></span></label>
         <div class="duo"><label class="field"><span>Poses per round <span class="rangeval" data-for="poses"></span></span><input type="range" name="poses" min="1" max="6" value="3"></label>
         <label class="field"><span>Fly-through (s) <span class="rangeval" data-for="flySec"></span></span><input type="range" name="flySec" min="10" max="60" step="5" value="20"></label></div>
@@ -837,6 +898,20 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
 <!-- 9. GENERATE: three ways to run the prompt. The heading names Scene or Asset from the chosen item. -->
 <section class="pair" id="s-claude" data-title="Generate" data-view="main">
   <div class="phead"><span class="num">09</span><h2>Generate 3D <span id="genKind">Scene</span></h2><span class="tag">Pick one way</span></div>
+  <!-- Before generating: review images first, and how many critic rounds -->
+  <div class="card genset">
+    <div class="rows">
+      <h3>Review images</h3>
+      <label class="tog"><span>Review small mockups first<small>Small designs to pick from, usually in about 30 minutes, before the full render</small></span><span class="sw"><input type="checkbox" name="mockups" id="mockupsChk" checked><i></i></span></label>
+      <label class="tog"><span>Stop for my review<small>Wait for your pick before the full render</small></span><span class="sw"><input type="checkbox" name="mockStop" checked><i></i></span></label>
+      <label class="field"><span>Number of mockups <span class="rangeval" data-for="mockCount"></span></span><input type="range" name="mockCount" min="2" max="9" value="4"></label>
+    </div>
+    <div class="rows">
+      <h3>Critic rounds</h3>
+      <label class="field"><span id="roundsLab">Choose critic rounds</span><input type="range" name="critRounds" aria-label="Critic rounds" min="1" max="6" step="1" value="2"></label>
+      <p class="note" id="iterNote"></p>
+    </div>
+  </div>
   <div class="tabs"><button type="button" data-tab="main" class="on">Run</button><button type="button" data-tab="side">Config</button></div>
   <div class="grid">
     <div class="main card ways" id="ways">
@@ -860,14 +935,18 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
       <details name="way" data-way="local">
         <summary><span class="n">3</span><span><b>Run from this page</b><small>On a localhost site, through bridge.mjs</small></span></summary>
         <div class="wbody">
-          <p class="note">Open this page from localhost or a *.localhost domain, turn on Enable Claude Code (Config), then send the prompt. Progress, mockups and critic rounds show here as the build runs.</p>
+          <p class="note">Open this page from localhost or a *.localhost domain, press Check connection, then Generate Scene. Progress, mockups and critic rounds show here as the build runs.</p>
+          <p class="note">The bridge has to be running first. Instead of running <b>node bridge.mjs</b> in another terminal, send this to Claude Code in this webroot, and it starts the bridge in the background and tells you when it's ready:</p>
+          <p class="asktitle">Prompt for your local Claude Code CLI</p>
+          <div class="askrow"><code id="bridgeAsk">Start the builder bridge</code><button class="btn sm" type="button" data-copy="bridgeAsk">Copy</button></div>
       <div class="filters">
         <span class="stat"><span class="okdot" id="bridgeDot"></span><span id="bridgeStatus">Bridge not checked</span></span>
         <button class="btn sm" type="button" id="checkBridge">Check connection</button>
-        <button class="btn sm primary" type="button" id="sendClaude" disabled>Send to Claude Code</button>
+        <button class="btn sm primary" type="button" id="sendClaude" title="Starts the build in Claude Code: mockups first if they're on, then the full render and its critic rounds" disabled>✦ Generate <span id="sendKind">Scene</span></button>
         <button class="btn sm ghost" type="button" id="stopClaude" disabled>Stop</button>
         <a class="btn sm ghost" id="openBuild" href="#" target="_blank" rel="noopener" hidden>Open result</a>
       </div>
+      <p class="note" id="genWhat" style="margin-top:10px"></p>
       <div id="mockPick" hidden>
         <h3 style="margin-top:18px">Pick mockups</h3>
         <p class="note">Pick one or more. With several, the first one you pick sets the layout and the others add what they explore. The numbers show your order. Once one is picked, you can describe any changes or additions.</p>
@@ -891,7 +970,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <svg class="clock" viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="4"/><circle id="fullRing" cx="18" cy="18" r="15" fill="none" stroke="var(--accent)" stroke-width="4" stroke-dasharray="0 94.25" transform="rotate(-90 18 18)"/></svg>
         <span id="fullClock">Full render starting</span>
       </div>
-      <div class="log" id="claudeLog">To use this, save bridge.mjs in your builder folder next to this index.html and run "node bridge.mjs". Then open http://localhost:8787, or this page on your own localhost site with the bridge address set to http://localhost:8787. Claude Code CLI must be installed and signed in.</div>
+      <div class="log" id="claudeLog">To use this, ask Claude Code to "Start the builder bridge", or save bridge.mjs in your builder folder next to this index.html and run "node bridge.mjs". Then open http://localhost:8787, or this page on your own localhost site with the bridge address set to http://localhost:8787. Claude Code CLI must be installed and signed in.</div>
       <div class="waitnote" id="buildWait" hidden></div>
         </div>
       </details>
@@ -915,6 +994,15 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
 </div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="mmenu" id="mockMenu" role="menu" hidden>
+  <button type="button" role="menuitem" data-act="view">View image</button>
+  <button type="button" role="menuitem" data-act="img">Download image</button>
+  <button type="button" role="menuitem" data-act="txt">Download text</button>
+</div>
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Mockup image" hidden>
+  <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
+  <button class="lbclose" type="button" id="lbClose" aria-label="Close">×</button>
+</div>
 
 <script type="text/plain" id="bridge-src">// bridge.mjs: connects the DreamStudio page to the Claude Code CLI on this computer.
 // Usage: put this file next to index.html (in your "builder" folder) and run "node bridge.mjs".
@@ -1231,8 +1319,9 @@ const ITEMS = {
   reflective:{ name: 'World Citizen Reflective', themes: ['ancient'], kind: 'scene', bots: ['caretakers'], folder: 'world-citizen-reflective' },
   apollo:    { name: 'Ancient Apollo+Michael Network', themes: ['ancient'], kind: 'scene', bots: ['caretakers'], folder: 'apollo-michael-network' },
   silkroad:  { name: 'Ancient SilkRoad Network', themes: ['ancient'], kind: 'scene', bots: ['caretakers'], folder: 'silkroad-network' },
-  carlsbad:  { name: 'Claude “Bud” Lewis Carlsbad Desalination Plant', themes: ['cities'], kind: 'scene', bots: [], folder: 'carlsbad-desalination' },
-  garden:    { name: 'Garden Planning', themes: ['gardens'], kind: 'scene', bots: ['caretakers'], folder: 'garden-planning' }
+  garden:    { name: 'Garden Planning', themes: ['gardens'], kind: 'scene', bots: ['caretakers'], folder: 'garden-planning' },
+  // either: a scene or an asset, as Build Scene / Add Asset says
+  technical: { name: 'Technical Layout', themes: ['ancient', 'gardens', 'cities', 'holidays'], kind: 'either', bots: [], folder: 'technical-layout' }
 };
 // Holiday celebrations only apply when the Winter Holidays theme is checked.
 const hols = v => (!v.theme.includes('holidays') ? [] : v.holidayAll && !v.holiday.length ? ['carol', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'] : v.holiday);
@@ -1253,7 +1342,7 @@ const hajjWhen = v => {
   return y ? `- Timing: the Hajj of ${y}, culminating on the Day of Arafah (9 Dhu al-Hijjah) with Eid al-Adha the next day. Match the season, sun angle and sky to that date.` : '- Timing: the pilgrimage year is not set yet.';
 };
 // Several scenes (or assets) can be checked at once; they are built together.
-const kindOf = v => v.item.length ? ITEMS[v.item[0]].kind : v.mode === 'asset' ? 'asset' : 'scene';
+const kindOf = v => { const k = v.item.length && ITEMS[v.item[0]].kind; return k && k !== 'either' ? k : v.mode === 'asset' ? 'asset' : 'scene'; };
 // With several picks, the combined title uses short names (e.g. Christmas Tree and Kwanzaa Family Gathering).
 const pickNames = v => v.item.map(k => (v.item.length > 1 && ITEMS[k].short) || ITEMS[k].name);
 const buildName = v => list(pickNames(v)) || `${themeTitle(v.theme) || 'Original'} ${kindOf(v)}`;
@@ -1326,6 +1415,8 @@ const BOTS = {
 - Weeders: firefly micro-bots, palm-sized and spider-legged, working in pairs with precision pincers and tiny blinking lights.
 - Harvester: a tall, graceful crane-like tripod walker with woven-basket arms that gently picks fruit.
 - Precision drone: a hummingbird drone that hovers and delivers single droplets to individual plants.
+- Pruner: a rabbit bot that hops through the beds, trimming and deadheading with small shears tucked by its paws.
+- Sweeper: a hedgehog bot that trundles the gravel walks on short legs, sweeping with soft wooden bristles.
 - Snow and ice helper: an otter bot that slides along icy paths, sweeping them with a soft bristle tail.
 - Night watch: an owl bot on posts and rooftops whose eyes act as soft area lights.`,
   christmas: `Christmas bots
@@ -1417,7 +1508,8 @@ function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); 
 /* ---------- Helpers ---------- */
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-const rounds = v => Math.max(1, Math.round((Number(v.origRounds) || 6) * (Number(v.repeatPct) || 0) / 100));
+const MAX_ROUNDS = 6; // the full critic setup of the original Heritage Grove prompt
+const rounds = v => Math.min(MAX_ROUNDS, Math.max(1, Math.round(Number(v.critRounds) || 2)));
 // Holiday bot families only appear when their celebration is checked, or when the chosen scene is that holiday (e.g. Kwanzaa Family Gathering).
 function holidayBotsAllowed(v) {
   const ok = new Set();
@@ -1441,7 +1533,7 @@ T.generate = v => {
     `# ${it.name}`,
     `Theme: ${themeTitle(v.theme) || 'None'}`,
     `Type: ${it.kind === 'asset' ? 'Asset (can be inserted into other scenes)' : 'Whole scene (not insertable as an asset)'}`,
-    `Location: ${v.location === 'atlanta' ? 'Atlanta (Tech Square and Georgia Tech)' : locLabel(v)}`,
+    `Location: ${v.location === 'atlanta' ? 'Atlanta (Tech Square and Georgia Tech)' : v.location === 'carlsbad' ? 'Carlsbad, CA (Desalination Plant)' : locLabel(v)}`,
     `Light: ${lightNames(v).join(' and ') || 'Not specified'}`,
     `Seasons: ${v.season.map(cap).join(', ') || 'Not specified'}`,
     `Holiday celebrations: ${hols(v).map(k => ({ carol: 'A Christmas Carol', hanukkah: 'Hanukkah Lights', kwanzaa: 'Kwanzaa Harvest', hajj: (hajjRegion(v) ? 'Hajj pilgrimage to Mecca, ' : 'Eid al-Adha at the time of the Hajj, ') + hajjLabel(v), lunar: 'Lunar New Year' })[k]).join(', ') || 'None'}${fest(v) ? ' (as a festival of lights)' : ''}`,
@@ -1449,7 +1541,7 @@ T.generate = v => {
     `Mockups first: ${v.mockups ? 'yes, ' + v.mockCount + ' small mockups' : 'no'}`,
   ];
   if (v.item.includes('snowglobe')) lines.push(`Snow-globe asset: ${v.miniBuild ? 'yes, created after the scene so other scenes can add it later' : 'no'}`);
-  lines.push(`Critic rounds: ${rounds(v)} (the full critic setup runs up to ${v.origRounds})`);
+  lines.push(`Critic rounds: ${rounds(v)} (the full critic setup runs up to ${MAX_ROUNDS})`);
   lines.push(`Output folder: ${v.folder}`);
   return lines.join('\n');
 };
@@ -1546,16 +1638,34 @@ Terrain: golden dunes, salt flats, snow-capped passes, river valleys and green o
 Caravan bots: Bactrian camel bots carry bales of silk, spices and porcelain, yak bots climb the mountain passes and horse bots run the relay stations. No human figures.
 A toggleable map overlay shows the routes and city names.`);
       break;
+    case 'technical': out.push(T.technical(v)); break;
     case 'garden': {
+      const estate = v.hood === 'estate' || !v.hood;
       const hood = { brick: 'a rustic urban neighborhood of weathered brick rowhouses with stoops, corner stores with painted signs and iron fire escapes', shotgun: 'a rustic urban neighborhood of colorful shotgun houses with deep front porches, picket fences and tin roofs', mill: 'a rustic urban neighborhood of converted mill lofts and brick warehouses with tall arched windows and water towers', mix: 'a rustic urban neighborhood mixing brick rowhouses, shotgun houses with deep porches and converted mill lofts' }[v.hood];
-      out.push(`## Garden Planning (whole scene)
+      const style = {
+        nouveau: 'Garden structures, seating and hideaways share a retro Art Nouveau yet modern feel: whiplash curves and lily and dragonfly motifs in Guimard-green wrought iron, curved glass, verdigris copper and mirror-polished chrome. Benches have flowing iron sides and warm wood slats, lamps are shepherd\'s crooks with tulip-shaped glass lanterns, and the hideaways (a glass summerhouse, a gazebo with a copper bell roof, a rose tunnel of iron arches, a reading nook in the meadow) feel like places to linger.',
+        rustic: 'Garden structures, seating and hideaways are rustic: weathered timber pergolas, brick piers, dry-stacked stone, woven willow screens and simple plank benches.',
+        classical: 'Garden structures, seating and hideaways are classical: stone balustrades and urns, clipped yew niches, a temple-like stone gazebo and carved stone benches.'
+      }[v.gStyle || 'nouveau'];
+      out.push(estate ? `## Garden Planning (whole scene)
+A real-time Victorian estate garden, a place of elegance with a sweeping vista. It looks beautiful and lets the viewer fly a free camera through it while planning the garden.
+Terrain: a terrace holds a Queen Anne house (a turret with a fish-scale slate roof, a wraparound porch with turned posts, bay windows and lit windows at dusk) above a formal parterre of clipped box hedges around a central fountain, gravel walks, and a patio with a marble bistro table. Past a curved stone balustrade the land falls away to a meadow, a valley and a lake, with layered forest and distant mountains under a physical sky. A conservatory with a barrel-vaulted glass roof stands beside the house.${v.gWild !== false ? `
+Wild portions: not everything is formal. Wildflower meadows and long grass run beside the clipped beds, a hidden stream threads through them under ferns and willows, and a small pond with ducks lies half hidden at the meadow's edge.` : ''}
+${style}
+Storage and maintenance: a glass-canopied charging dock at the edge of the lawn, with padded charging cradles where bots rest between jobs (their status rings amber while charging).${v.gBay ? ' Flush bronze hatches in the lawn slide open onto a softly lit ramp with recessed amber strips, leading down to a stone-vaulted maintenance grotto with diagnostic pedestals.' : ''}${v.gWater ? `
+Water system: elegant Art Nouveau air-to-water towers (a stone basin, a glass cistern, an iron column with whiplash struts and a mirror-chrome condenser crowned by slowly turning fins) quietly fill the hidden streams and the fountain. A Water from Air stand is the showpiece: a ceramic body with a band of mirror-polished chrome that reflects the garden, curved glass canopy, a stained-glass sign in lily motifs, dragonfly-wing solar glass and a chrome condenser tower with turning fins.` : ''}${v.gHandles ? `
+Resizable elements: bots, trees, beds, benches, lamps, lanterns and water features each have a visible scale handle. The viewer can resize and rearrange the plan in real time, and lighting and shadows update to match. The current layout can be exported as JSON.` : ''}
+Life and motion: wind moves the leaves, the meadow grass and the wildflowers, the fountain plays, ducks drift on the pond, and the caretaker bots walk, glide on legs or hover between the beds, each at its own task: planting, misting, feeding, weeding, pruning, sweeping the walks, harvesting and keeping night watch.${v.gReal !== false ? `
+Realism (match the Heritage Grove scene, not a cartoon): render with WebGPU (three.js WebGPURenderer falling back to WebGL 2, or hand-written WebGPU), with a physical sky, image-based lighting from the sky, soft shadows, ACES tone mapping, gentle bloom on lamps and glass only, and exponential fog that softens the vista. Trees are built from many leaf cards, not single balls; grass is thousands of instanced blades; materials are physically based (glossy ceramic with clearcoat, polished chrome, wet stone, slate, painted clapboard). Each season changes the foliage, ground and weather, and night brings lit windows, lamps and stars. The scene lowers its quality on slower computers rather than dropping frames.` : ''}
+World bounds: the edge stays hidden behind the forest, the falling land and layered haze, so no boundary is visible at the start.` : `## Garden Planning (whole scene)
 A real-time community garden set in ${hood}. It looks beautiful and lets the viewer fly a free camera through it while planning the garden.
-Terrain: vacant lots and back yards joined into a shared garden, with raised beds of reclaimed brick and timber, a terraced bonsai and herb sanctuary with dry-stacked stone walls and raked gravel, mossy boulders, stone lanterns, a small dwarf orchard and a kitchen garden. Paths are wide pale granite slabs with subtle edging that guides the bots. Rooftop gardens, string lights across alleys and a mural wall complete the block.
+Terrain: vacant lots and back yards joined into a shared garden, with raised beds of reclaimed brick and timber, a terraced bonsai and herb sanctuary with dry-stacked stone walls and raked gravel, mossy boulders, stone lanterns, a small dwarf orchard and a kitchen garden. Paths are wide pale granite slabs with subtle edging that guides the bots. Rooftop gardens, string lights across alleys and a mural wall complete the block.${v.gWild !== false ? ' Wild corners of wildflowers and long grass soften the beds, and a hidden stream runs beneath them.' : ''}
+${style}
 Storage and maintenance: a carriage-house garage with doors partly open to show wall-mounted charging cradles, a brass parts cabinet, tool racks and a workbench where one bot is being serviced, under a living moss roof.${v.gBay ? ' Flush bronze hatches in the lawn slide open onto a softly lit ramp with recessed amber strips, leading down to a stone-vaulted maintenance grotto with diagnostic pedestals. A stone well lift lowers small bots straight into the grotto.' : ''}${v.gWater ? `
-Water system: copper-and-glass air-to-water towers, each with a slowly spinning condensing fin array, drip into bamboo spouts and narrow stone runnels. The trickles merge into a babbling koi stream lined with river rock, run under an arched footbridge and down a stepped stone cascade into a mirror-still pond with small floating solar lily pads.` : ''}${v.gHandles ? `
+Water system: copper-and-glass air-to-water towers, each with a slowly spinning condensing fin array and a band of mirror-polished chrome, drip into narrow stone runnels. The trickles merge into a babbling koi stream lined with river rock, run under an arched footbridge and down a stepped stone cascade into a mirror-still pond with small floating solar lily pads.` : ''}${v.gHandles ? `
 Resizable elements: bots, trees, beds, pedestals, lanterns, lampposts and water features each have a visible scale handle. The viewer can resize and rearrange the plan in real time, and lighting and shadows update to match. The current layout can be exported as JSON.` : ''}
 Life and motion: a gentle wind moves the leaves and tall grass, sprinklers run in one bed only, dew beads on moss and leaves, light glints off the water and a koi occasionally breaks the surface.
-Atmosphere: light shafts through the trees (god-ray pass), long shadows across the lawn and soft bounce light off brick and gravel.
+Atmosphere: light shafts through the trees (god-ray pass), long shadows across the lawn and soft bounce light off brick and gravel.${v.gReal !== false ? '\nRealism: match the Heritage Grove scene, not a cartoon: physically based materials, leaf-card trees, instanced grass, a physical sky with image-based lighting, soft shadows and fog, rendered with WebGPU.' : ''}
 World bounds: the edge stays hidden behind building lines, street trees and layered haze, so no boundary is visible at the start.`);
       break;
     }
@@ -1563,6 +1673,84 @@ World bounds: the edge stays hidden behind building lines, street trees and laye
   if (ART[v.art]) out.push(ART[v.art]);
   out.push(DETAIL[v.detail]);
   return out.join('\n\n');
+};
+
+// Technical Layout: the layout, controls, calculators and flow lines of a technical study, written as text alone so
+// the build needs no other scene to copy from. Generic, so it suits any subject.
+T.technical = v => {
+  const asset = kindOf(v) === 'asset', map = v.tlMap !== false, n = Number(v.tlScen) || 4;
+  const subj = (v.tlSubject || '').trim() || 'the subject set by the themes, location and features in this prompt';
+  const out = [`## Technical Layout (${asset ? 'asset' : 'whole scene'})
+An interactive technical study of ${subj}: a procedural 3D model${map ? ' with a matching 2D map' : ''}, the processes that run through it drawn as animated flow lines, a small simulation with calculators the viewer can change, and panels that say where every number comes from. Everything in the world has a technical side, and this layout shows it for any subject: a plant, a building, a street, a vehicle, an organism, a school or a market. This description sets the layout and style, not the subject's content.`];
+  out.push(`Page layout, top to bottom:
+- A slim header bar: the site name and a breadcrumb on the left, a numbered topic tag, and a back link on the right.
+- The scene: the first screen under the header, full width, with its controls laid over it (see Over the scene).
+- A scenarios band just under the scene: a heading such as "Change how it runs", one line of help with a "Set your own" link that opens the controls, then ${n} scenario buttons in one row. Each button has a symbol, a bold title and a short line under it, and one is pressed at a time. Include a baseline from documented figures and "what if" cases, one of them past a limit so the warning states can be seen.
+- A two-column workspace. On the left: an eyebrow line in small capitals, a large headline asked as a question with its last words in italic serif, a short lead, a live sentence that explains the current scenario in plain words, and short story sections that each answer one question with live numbers and share bars (a stacked bar that splits a total into its parts, with a key of names, notes and amounts). On the right: the controls panel, which stays in view as the page scrolls.
+- "How these numbers are calculated", a closed details section (see Simulation and calculators).
+- Step by step: an eyebrow, a section title and the places grid (#places), one card for each stage or place. Each card has a numbered tag in small capitals ("01 / INTAKE"), a bold title and one sentence. Selecting a card moves the camera there, selects it in the scene and opens its information panel. Cards for nearby landmarks can follow without numbers.
+- Closed details sections at the end: "Compare with the real site" (a north-up reference photo or diagram with a caption saying what it shows and where it's from) and "What's documented and what's illustrative" (a short paragraph each for Mapped, From public documents, Approximate, Illustrative and Simulated).
+- A slim footer with the topic and the model's version.`);
+  out.push(`Over the scene:
+- Upper left: a location badge with a softly pulsing live dot, the subject's name in capitals and a small line such as "Region · Illustrative model"${map ? ', with a 3D model / 2D map switch under it' : ''}.
+- Top center: the process as a row of numbered pill buttons, one for each stage in order. Each selects its stage and moves the camera to it.
+- Upper right: round glass buttons for the controls (a sliders icon that brings the controls panel onto the scene) and full screen.
+- Lower left: a caption with a small capitals region label, a serif title and one sentence inviting the viewer to click any part or line. When something is selected, the information panel takes its place.
+- The information panel, for a part, a flow line or a measuring point: a small line with its place in the process ("Step 3 of 7 · Filtration"), its name and one or two sentences. A flow line also has From and To as small buttons in the flow's color that select those parts. Then "Simulated in this scenario" with its live values, "Documented specifications" with each figure's source as a link, and a shaded note on its basis (Mapped position, Approximate position or Illustrative) saying what's been inferred. A close button returns to the caption.
+- Name tags float over the main parts, kept clear of each other and of the lines: small dark rounded boxes with a thin colored outline and a short leader line.
+- Along the bottom, a row of glass view buttons: Reset view, Top-down, Isometric, two or three named close-ups, Turn (a slow orbit), a cutaway (lift the roofs, or show what's underground), First person, and a guided tour named for what it follows, such as "Follow the water".
+- Above them, a time strip: a round play button, the clock, a time-of-day slider, and chips for Sunrise, Noon, Sunset and Midnight.
+- One line of camera help in small capitals, such as "DRAG TO TURN · SHIFT-DRAG TO MOVE · SCROLL TO ZOOM".
+- Lower right, a collapsible legend: each flow's color and name with its live amount and units, chips for the pathways (All, then two or three named subsets), the two or three numbers that matter most, Pause and Restart for the flow animation, and a switch between design versions where the subject has more than one (as designed, as built).${map ? `
+- The 2D map: the same parts, lines and ids drawn from above with north up, on a base map or a reference aerial, with name tags placed so they clear each other. Selecting on the map selects in the 3D model and the other way round, with the same information panel.` : ''}
+- On small screens the overlays stack, the legend and controls open as sheets, and everything works by touch.`);
+  out.push(`Flow lines:
+- Each flow is a colored line (a pipe, cable, road, route or pathway) from where it starts to where it ends, with arrows that move along it in the direction of flow. The arrows' speed and spacing and the line's width follow the amount, so a bigger flow reads as more, faster arrows.
+- When the view starts, or Restart is pressed, each flow starts from its source and reaches its end before the flows that depend on it begin, so the process is seen in order.
+- Choosing a pathway fades the other lines. Hovering a line thickens it, and clicking selects it.
+- Lines that would be hidden, under the ground or inside walls, are drawn where they can be seen, and their panels say so.`);
+  out.push(`Simulation and calculators:
+- A small, pure model module takes the settings and returns every number the page shows, with units: what goes in, what comes out, and what's stored or lost on the way. The amounts balance, and tests check that they do.
+- The controls panel: a head with an eyebrow line and a SIMULATED tag; a slider for each setting with its label and current value beside it; checkboxes for on/off choices; a list of outputs (name, value, units and a small note such as "estimate"); a gauge card for the number that has a limit, a bar with a marker at the limit that turns to a warning color with a short message when it's passed; a "How these numbers are calculated" button that opens that section and scrolls to it; and Reset.
+- Scenario buttons set several sliders at once. Moving a slider yourself releases the pressed scenario.
+- "How these numbers are calculated" has groups: What you can set, then the outputs by topic. Each row opens to show the value with units, its kind, the formula in words, the same formula worked with the current numbers, its sources with page numbers, and notes on assumptions. A test works each number out again from the formula shown and compares it with the model, so the page can't drift from what the model does.
+- Time of day, wind and cloud change how the scene looks (light, sky, water, lamps). They change the simulation only where the subject really depends on them, such as solar or wind power, and the panels say which.`);
+  out.push(`Where numbers come from:
+- Every number is marked with its kind by a small colored square: purple for simulated or calculated, yellow for documented, green for measured, red for a permitted limit, and a dashed gray outline for assumed. A setting is documented while it holds the documented value, and becomes assumed once the viewer changes it.
+- Nothing is shown as live data unless it is. Shapes, sizes and routes that no source gives are called illustrative.`);
+  out.push(`One source of truth: a single list of parts and flows that every view reads. A part has its id, name, color, stage and step, where its name tag goes, the camera's view of it, whether its roof lifts, its basis, its documented specifications with sources, and which simulated values it shows. A flow also has its from and to, its path points, and the model value that sets its width and speed. The 3D model${map ? ', the 2D map' : ''}, the panels, the legend, the places grid and the tour all read this list and share one selection.`);
+  out.push(`Style: dark, calm and technical. Deep blue-green backgrounds, frosted glass buttons and panels over the scene, thin hairlines, a bright lime accent and a distinct color for each flow. A sans-serif for the interface, a serif for titles and the italic headline words, capitals with wide letter spacing for eyebrows and tags, and tabular figures for numbers. Text over the scene keeps a soft shade behind it so it stays readable.`);
+  out.push(`Type sizes: use a medium font size, about 15 to 16 px, in the places panels (the cards in #places), the scenario buttons (.scenario-buttons) and the controls panel where the sliders are, for their labels, values, outputs and notes. Titles in them are about 17 to 18 px, and nothing in them is smaller than 13 px, eyebrows and tags included.`);
+  out.push(`For other scripts and agents: a window object named for the subject (for example window.WaterWorld) with select(id), ${map ? "view('2d' or '3d'), " : ''}pathway(name), set({ setting: value }), preset(name), setWeather({ hour, wind, cloud }), camera(name), tour(on) and a read-only state, and a meta agent-guidance tag that names them and the units. Every action is also an ordinary control on the page. Without WebGPU, show ${map ? 'the 2D map and ' : ''}every control and number, with a short note.`);
+  out.push('Not part of this build, since the site adds them from shared files: the talk circle and voice widget, the three-dot menu in the upper right with its world wind and weather map and the location filters (countries, states and counties), and the site\'s shared navigation. Leave room for them in the upper right and lower right of the scene.');
+  if (asset) out.push('As an asset: package the layout as one module that exports createTechnicalLayout(container, options). It builds the scene with its overlays and panels inside the container and sizes itself to it, with no page header or footer. The host passes elements for the scenarios band, workspace, places grid and details sections, or leaves them out.');
+  return out.join('\n\n');
+};
+
+// Technical view: a toggle for every scene, with flow lines, intensity indicators and the flows checked in Technical specs.
+const TV_FLOWS = {
+  energy: 'Energy: from generation through transmission, conversion and storage to use, following the time of day and the weather: solar by day, the evening peak in demand, and storage filling and emptying.',
+  water: 'Water: from its source through treatment, storage and distribution to use, then as wastewater through treatment and back to the environment, with pumps, valves and pressure.',
+  traffic: 'Traffic: cars, trucks, bikes, scooters and people on foot, with volumes that follow the time of day and the purpose of each trip (commuting, deliveries, school runs, errands, leisure), from rush hours to quiet nights.',
+  transit: 'Transit and air: bus, rail and ferry routes with their stops and frequencies, and flight paths with their approach, departure and holding patterns.',
+  data: 'Connectivity: data over fiber and copper, wireless links between towers, antennas and access points, and satellite links through ground stations, with the direction and amount of traffic on each.',
+  trade: 'Trade: goods and services moving between locations at every scale, from areas of a city to counties, states and countries, with each line\'s width set by value or volume and the main imports and exports named.',
+  organic: 'Organic systems: pathways through the body, such as circulation, digestion from mouth to gut, airflow through the lungs and nerve signals; and through plants, animals and ecosystems, such as water and sugars in plants, food webs, and nutrient and carbon cycles.',
+  stages: 'Stages: flowcharts of the stages of production (materials, processing, assembly, checks, packaging, delivery) and of education and training (first lessons, practice, assessment, certification, work), each stage linked to where it happens in the scene.',
+  finance: 'Money: financial transactions through networks of exchange, from payers through banks, payment networks, clearing and settlement to payees, including markets and payments along supply chains, with the direction, amount and timing of each.'
+};
+T.techView = v => {
+  const out = ['## Technical view (toggle)',
+    'Give the scene a Technical view that the viewer turns on and off with the V key and a glass button labeled "Technical view". Turning it on keeps the scene in place and lays a technical layer over it: process flow lines, intensity indicators and short labels. Turning it off returns to the normal view.' + (v.item.includes('technical') ? ' In the Technical Layout it is on from the start, and turning it off shows the plain model.' : ''),
+    'Process flow lines: each flow is a colored line along its real route, with arrows that move along it in the direction of flow. The arrows\' speed and spacing and the line\'s width follow the amount, so a busy flow reads as more, faster arrows. When the view opens, each flow starts at its source and reaches its end before the flows that depend on it begin, so the process reads in order. A collapsible legend lists each flow with its color, live amount and units, with chips that show one pathway at a time and fade the rest. Selecting a line opens a small panel with where it comes from and where it goes, its amount and units, and whether that number is simulated, documented or measured.',
+    'Intensity indicators: show how hard each part is working (load, pressure, temperature, speed, congestion or concentration) with glows, gauges or bars on the parts themselves, scaled from calm to intense, with a marker at any limit and a warning color past it.',
+    'Logistics: where bots move through the scene, draw their routes as flow lines too, with where each trip starts and ends, what it carries and how often it runs, so the lines show the logistics of the place as the bots travel.',
+    'Technical accuracy: depict electronics, pipes and other infrastructure the way they are really built and connected. Electronics: circuit boards, connectors, cable trays, breakers, transformers and inverters. Pipes: pumps, valves, flanges and meters, sized for their flows. Internet connectivity: fiber runs, conduits, switches, routers and server racks. Wireless: cell towers, antennas and access points with their coverage. Satellite ground stations: dishes aimed at the sky with their uplink and downlink beams. Flows connect only where the real systems connect.'];
+  const f = (v.tvFlow || []).filter(k => TV_FLOWS[k]);
+  if (f.length) out.push('Flows to show, changing with the time of day and the purpose of each:\n' + f.map(k => '- ' + TV_FLOWS[k]).join('\n'));
+  out.push('Flowcharts: where a flow has stages, also show it as a flowchart in a side panel, with a box for each stage and arrows between them. Selecting a stage highlights where it happens in the scene, and selecting a part of the scene highlights its stage.');
+  out.push('Labels and units: label each line and indicator with its units, and mark anything illustrative rather than from data. The legend, panels and flowcharts use a medium font size, about 15 to 16 px, never below 13 px.');
+  return out.join('\n');
 };
 
 T.georgia = v => {
@@ -1601,6 +1789,36 @@ The building on the north side of the square (the Centergy One Building) has one
   out.push('The tour ends on 5th Street, turning to face north into Tech Square toward its centerpiece.');
   return out.join('\n');
 };
+// A place's facts for new builds live in its folder's AGENTS.md, under a section with this title. Every folder uses the
+// same title, so prompts can point to it by name. Keep it in step with the AGENTS.md files.
+const FACTS_SECTION = 'Facts for Scene Builds';
+const factsFrom = (dir, data) => `Facts: before you start, read the "${FACTS_SECTION}" section of ${dir}/AGENTS.md and follow it for the place's parts, processes, figures, limits and sources. From that folder, use only ${data}. Don't read or copy its other files: the layout and style come from this prompt.`;
+// An aerial photo in the 3D scene, for any location whose prompt provides one. Photos often aren't aligned with true
+// north, and the map data from OpenStreetMap will be, so the photo is turned to fit the map, never the map to fit the photo.
+const aerialSpec = (file, fit) => `Aerial photo in the scene: drape ${file} over the ground as its base texture, so the land, water and paving match the real site, and also show it in the 2D map and a "Compare with the real site" view. Show it from the start.
+Align the aerial with true north before using it: the roads and buildings from OpenStreetMap are placed by latitude and longitude, so the photo has to match them or every road and roof will sit off its own image. ${fit}
+- Check it: overlay the OpenStreetMap coastline, roads and building outlines on the photo. Where they don't line up, rotate the photo to true north, then scale and shift it, fitted to at least three well-spread points that are on the ground and easy to match (road intersections and centerlines, jetty tips, building corners at ground level).
+- Turn and move the photo to fit the map, never the map to fit the photo. Fit on ground features, not rooftops, since tall buildings lean outward in an aerial.
+- Common causes of a turned or stretched photo: it wasn't taken or saved north-up (drone, oblique and screenshot images); it's on a UTM grid, whose north differs from true north by the meridian convergence; or it's in Web Mercator, which stretches north to south compared with local meters.
+- Record the rotation, scale and offset you applied, and the leftover error in meters at the check points, in a comment beside the code that places the photo.`;
+T.carlsbad = v => {
+  const f = new Set(v.cbd || []);
+  const out = [`## Location: Carlsbad, CA, Desalination Plant
+Set the scene at the Claude "Bud" Lewis Carlsbad Desalination Plant in Carlsbad, San Diego County, on the Pacific coast beside Agua Hedionda Lagoon, on a site it shares with the former Encina Generating Station.
+${factsFrom('goals/world/water/desalination-san-diego', 'its map data: carlsbad-map.js, with the plant\'s boundary, the coastline, jetties, building outlines and measured ground heights (origin 33.1388° N, 117.33695° W, 1 unit = 2 m, +X east and +Z south), and carlsbad-aerial.jpg, an aerial photo of the site with north up')}
+Keep true placement and proportions. The scene itself stays fully procedural.`];
+  out.push(`Shown on load, with no clicks: the measured ground heights as the terrain, the coastline, lagoon, discharge pond and jetties, every mapped building raised to its height, and the roads and rail line.
+- Roads from OpenStreetMap: carlsbad-map.js has no roads, so fetch them at build time from the OpenStreetMap API for the map's extents and save them with the scene's data (the finished page makes no network requests). Draw Carlsbad Boulevard, its link road, the service roads, footways and paths at their mapped widths and classes, and the rail line (the San Diego Subdivision). Name Carlsbad Boulevard. Credit © OpenStreetMap contributors.
+- Building heights: OpenStreetMap has no height or building:levels tags for these buildings. Use the documented height where there is one (the reverse osmosis building, about 35 ft, from the facts), and estimate the rest from their shadows in the aerial and how they look, recording each estimate and how it was made. If a later fetch from OpenStreetMap has height or building:levels tags, use those first.
+- Keep the 3D model, the 2D map and the aerial in the same coordinates, so a building, road or pipe is in the same place in each.`);
+  out.push(aerialSpec('carlsbad-aerial.jpg', 'For carlsbad-aerial.jpg: it was exported north-up in Web Mercator for exactly the extents of carlsbad-map.js, so stretched over x from −262 to 128 and z from −125 to 125 it should already line up. Check it anyway against the jetties, the coastline, Carlsbad Boulevard and the plant\'s boundary, and correct it as below if it\'s off. It was taken before the 2024 intake was built.'));
+  if (f.has('flow')) out.push('The water\'s path: seawater drawn from Agua Hedionda Lagoon passes through the pretreatment filters and the reverse osmosis membranes, and the drinking water leaves by pipeline for San Diego County. The brine, diluted, returns to the ocean through the discharge channel between the two jetties. Show the path with pipes and gently moving arrows.');
+  if (f.has('lagoon')) out.push('Agua Hedionda Lagoon lies to the north, its calm water lined with reeds and boats, and a rail line and Interstate 5 cross its eastern end.');
+  if (f.has('coast')) out.push('To the west, a sandy beach runs along the Pacific, with the two rock jetties of the discharge channel reaching into the surf and the coast highway along the shore.');
+  if (f.has('interiors')) out.push('Include the plant\'s interiors: the filter galleries, the long halls of membrane pressure vessels with their high-pressure pumps and energy recovery devices, and the control room, each finished and lit.');
+  out.push('The tour ends looking across the lagoon intake toward the plant, with the ocean beyond.');
+  return out.join('\n');
+};
 // Under the theme title: the scene or asset name in bold, then a short paragraph on what the boxes below
 // (location, light, seasons, critic rounds) don't cover: celebrations and how it is built.
 function shortSummary(v) {
@@ -1611,16 +1829,9 @@ function shortSummary(v) {
     `Built with ${RENDERER[v.renderer || 'webgpu'].name} as ${v.files === 'multi' ? 'individual files' : 'one self-contained page'}${v.mockups ? ', starting with small mockups for your review' : ''}.`;
   return `<div class="tscene"><span>${it.kind === 'asset' ? 'Asset' : 'Scene'}</span><b>${esc(it.name)}</b></div><p>${esc(text)}</p>`;
 }
-T.carlsbad = () => `## Carlsbad Desalination Plant
-Model the Claude “Bud” Lewis plant on Agua Hedionda Lagoon. For Carlsbad only, the procedural-only rule allows one locally bundled or embedded, properly attributed aerial tile for the terrain. Use the engineering plan for equipment placement, and OpenStreetMap or the aerial reference for roads. Show the continuous road crossing above the channel from the discharge pond toward the Pacific outfall. Keep intake, drinking water delivery and concentrate discharge visually distinct. Treat historic plans and permitted modifications as separate phases.
-
-- [Regulatory site layout, Figure 3](https://www.waterboards.ca.gov/sandiego/water_issues/programs/regulatory/docs/2015-09-04_AROWD.pdf#page=43)
-- [Engineering plant configuration, Figure 4](https://www.waterboards.ca.gov/sandiego/water_issues/programs/regulatory/docs/2015-09-04_AROWD.pdf#page=44)
-- [2026 permit process-flow schematic](https://www.waterboards.ca.gov/sandiego/board_decisions/adopted_orders/2026/r9_2026_0007.pdf#page=53)
-- [Clean Water scene for visual reference](https://model.earth/project/goals/world/water/desalination-san-diego/)
-
-Lead with the finished exterior and one action, “Show water flow.” Reveal intake, pretreatment, reverse osmosis, product water and concentrate in a simple cutaway. Use medium, readable body text in #places panels and .scenario-buttons. For the first preview, compare two readable styles using the same layout and interaction. Keep the geometry light and aim for 5–20 minutes.`;
-const locLabel = v => ({ georgia: 'Georgia', atlanta: 'Atlanta', mediterranean: 'Mediterranean', carlsbad: 'Carlsbad Desalination Plant, California' }[v.location] || (v.location === 'other' ? (v.locName.trim() || 'Other location') : 'None'));
+const locLabel = v => ({ georgia: 'Georgia', atlanta: 'Atlanta', carlsbad: 'Carlsbad, CA', mediterranean: 'Mediterranean' }[v.location] || (v.location === 'other' ? (v.locName.trim() || 'Other location') : v.location ? 'None' : 'Not chosen yet'));
+// No place: No specific location, or none chosen yet
+const noLoc = v => !v.location || v.location === 'none';
 // The Hajj sites are only described when the scene is set in the region: the Mediterranean, or an Other location in the Middle East.
 const ME_PLACES = /\b(mecca|makkah|saudi|arabia|jeddah|medina|madinah|middle east|jordan|amman|israel|palestin\w*|jerusalem|lebanon|beirut|syria|damascus|iraq|baghdad|iran|tehran|kuwait|qatar|doha|bahrain|emirates|uae|dubai|abu dhabi|oman|muscat|yemen|egypt|cairo|turkey|t\u00fcrkiye|istanbul)\b/i;
 const hajjRegion = v => v.location === 'mediterranean' || (v.location === 'other' && ME_PLACES.test(v.locName || ''));
@@ -1650,13 +1861,13 @@ T.city = v => {
     lights: 'Smart streetlights: LED streetlights that brighten gently as bots or cars pass and dim when the street is quiet.'
   };
   Object.keys(extra).forEach(k => v.city.includes(k) && out.push(extra[k]));
-  out.push('Energy bots: every energy-related bot has a friendly animal form in the shared bot finish, with rounded shapes, big expressive eyes and soft accent lights. Pack-mule and beaver bots carry the batteries, otter bots tug the solar tarps smooth, and a sleepy tortoise bot watches over the charging bays.');
+  if (botFamilies(v).includes('caretakers')) out.push('Energy bots: every energy-related bot has a friendly animal form in the shared bot finish, with rounded shapes, big expressive eyes and soft accent lights. Pack-mule and beaver bots carry the batteries, otter bots tug the solar tarps smooth, and a sleepy tortoise bot watches over the charging bays.');
   out.push('No exterior elevators: bots change levels only by ramps, stairs and elevators inside buildings.');
   if (v.location === 'atlanta') out.push('Tech Square: the bots ride the elevators inside the Centergy One Building, on the north side of the square, to reach the office datacenters.');
   return out.join('\n');
 };
 // The snow globe shows the page's location.
-const globePlace = v => v.location === 'none' ? 'a quiet winter village' : locLabel(v);
+const globePlace = v => noLoc(v) ? 'a quiet winter village' : locLabel(v);
 // What fills the inside of the globe: a giant tree, or tall features that fill the airspace.
 function globeFill(v) {
   const out = ['Layout inside the globe: place the locations close together and make each one larger, so they fill the globe floor with little empty ground between them. Scale up the landmarks so every location reads clearly from outside the glass.'];
@@ -1672,11 +1883,11 @@ function globeSky(v) {
   return n && d ? `${night} ${day} The L key fades smoothly between them.` : d ? day : night;
 }
 T.globe = v => {
-  const ga = v.location === 'georgia' || v.location === 'atlanta', named = v.location !== 'none';
+  const ga = v.location === 'georgia' || v.location === 'atlanta', named = !noLoc(v);
   const base = { walnut: `a turned walnut base with ${named ? `an engraved brass band reading "${locLabel(v)}"` : 'a plain brass band'}`, marble: ga ? 'a polished Georgia white marble base with a carved peach-blossom border' : 'a polished white marble base with a carved border', pine: `a hand-carved pine base ${named ? `showing the outline of ${locLabel(v)}` : 'with a carved snowflake'}` }[v.globeBase];
   const entry = { ripple: 'a refraction ripple as the camera passes through the glass', dolly: 'a smooth dolly in while the world scales up around the viewer', frost: 'a soft frost wipe that clears to reveal the inside' }[v.globeEntry];
   const out = [`## Snow globe
-A large glass snow globe on ${base}. The glass is a thin, clear shell with Fresnel reflections, subtle edge refraction and a faint chromatic shimmer. It shows ${v.location === 'none' ? 'a quiet winter village' : 'the ' + locLabel(v) + ' landscape (see Location)'} as a detailed miniature world on its floor.
+A large glass snow globe on ${base}. The glass is a thin, clear shell with Fresnel reflections, subtle edge refraction and a faint chromatic shimmer. It shows ${noLoc(v) ? 'a quiet winter village' : 'the ' + locLabel(v) + ' landscape (see Location)'} as a detailed miniature world on its floor.
 ${globeFill(v)}
 Surroundings: the globe floats on its own in open sky, with no table under it and no room around it. ${globeSky(v)}
 Navigation: the camera starts outside and orbits the globe. Flying toward the glass lets the viewer enter the dome through ${entry}. Inside, the miniature becomes a full landscape to explore, and the curved glass sky stays faintly visible overhead.
@@ -1694,6 +1905,7 @@ Weather: starts with ${v.globeWeather === 'snow' ? 'falling snow' : 'sunshine'}.
 
 T.bots = v => {
   const fam = botFamilies(v);
+  if (!fam.length) return '## Bots\nNo human figures anywhere, and no animal bots: the scene has only the characters and machines its location and features describe.';
   const out = [`## Bots
 No human figures anywhere. Every character is a bot with the features of an animal. Bots walk, glide on legs or hover, with no large wheels or tracks. Finish: ${FINISH[v.finish]}. Every bot in the scene shares this finish, including holiday, city, energy and wildlife bots. Holiday touches are added as small accessories (a knit scarf, a lantern, ribbon, a basket) rather than new materials or colors.${v.rings ? ' Each bot has a thin status ring that glows green when active and amber when charging.' : ''} Scale ${v.botScale}% of default, with about ${v.botCount} bots active at once.`];
   fam.forEach(f => out.push(f === 'hajj' && !hajjRegion(v) ? BOTS.eidHome : BOTS[f]));
@@ -1703,6 +1915,7 @@ No human figures anywhere. Every character is a bot with the features of an anim
 
 T.light = v => {
   const out = ['## Light and seasons'];
+  if (!v.light.length && !v.season.length && !hols(v).length) out.push('No time of day or season is set. Choose what suits the location and subject.');
   v.light.forEach(l => out.push(LIGHT[l]));
   if (v.mist) out.push('Mist: low, soft mist pools over water, fields and hollows, drawn with a cheap height-fog pass and kept light enough that the scene stays clear.' + (v.light.includes('day') ? ' By day it glows gold in the low sun and slowly lifts as the morning goes on.' : '') + (v.light.includes('night') ? ' At night it catches streetlights, windows and bot lights as soft halos.' : ''));
   if (v.light.length === 2) out.push('Both modes: include a day and night toggle (L key, for light) with a smooth dusk transition.');
@@ -1726,11 +1939,11 @@ Skip this check when you are running in Claude Code on my own computer, for exam
 // The bridge runs Claude Code locally, so it never needs the environment check.
 const stripEnv = s => s.replace(/(#+ *)?Before you start: environment check\n[\s\S]*?through the DreamStudio bridge\.\n*/, '');
 T.mockups = v => {
-  if (!v.mockups) return '(Mockups are off. Turn on "Review small mockups first" in Themes.)';
+  if (!v.mockups) return '(Mockups are off. Turn on "Review small mockups first" in Generate 3D Scene.)';
   const focus = { layout: 'the general layout', light: 'the lighting and mood', camera: 'the camera paths and viewpoints' }[v.mockFocus];
   const isGlobe = v.item.includes('snowglobe');
   return `## Mockups first
-Mockups are the first thing you deliver. Do only the minimum setup they need: no full-scene detail, critic rounds, benchmarks or size work until ${v.mockStop ? 'I pick' : 'they are done'}. Aim to have them ready within ${v.location === 'carlsbad' ? '5–20 minutes' : 'about 30 minutes'}. If they will take longer, tell me why before you continue.
+Mockups are the first thing you deliver. Do only the minimum setup they need: no full-scene detail, critic rounds, benchmarks or size work until ${v.mockStop ? 'I pick' : 'they are done'}. Aim to have them ready within about 30 minutes. If they will take longer, tell me why before you continue.
 Before the full build, make a collection of ${v.mockCount} small mockups (${v.mockSize}) that explore ${focus}${isGlobe ? ' of the Snow Globe: how the landscape sits on the globe floor, the base style, and the path the camera takes into the dome' : ' of ' + buildName(v)}.
 - Each mockup is a tiny, flat-shaded procedural WebGPU render that uses the same code path as the final build, at under 15 KB each.
 - Vary one big decision per mockup (arrangement, scale, focal point, color balance) and label each one with what it tests.
@@ -1768,7 +1981,7 @@ Priorities (in this order when they conflict)
 Constraints
 ${RENDERER[v.renderer || 'webgpu'].spec}
 ${v.renderer === 'three' || v.renderer === 'babylon' ? '' : '- WebGPU is required. Do not fall back to another graphics API: if navigator.gpu or an adapter is missing, show a short friendly message instead of the scene.\n'}${filesSpec(v)}
-- Everything procedural: no texture, model or audio files.
+- Everything procedural: no texture, model or audio files. The one exception is map data and an aerial photo that the Location section names, which the scene may use as described there.
 - Name reused code by what it does, not by the scene or folder it came from. In your messages, comments and file names, say for example "the procedural audio, bot rig and walk-cycle, and camera controls modules" or "the sky and haze shaders", never "the [scene name] modules".
 - Size budget: about ${v.budget} KB gzip or less${v.renderer && v.renderer !== 'webgpu' ? ' for the scene code, not counting the pinned library' : ''}. Report minified and gzip size${v.renderer && v.renderer !== 'webgpu' ? ', for the scene code and the library separately' : ''}.
 - Avoid allocations in the steady-state update and render loop. Preallocate reusable buffers, and verify allocation and GC behavior during the tour.
@@ -1793,7 +2006,7 @@ Sound
 ${snd}
 
 Verification
-- Visual critic: ${r} round${r > 1 ? 's' : ''}. Each round renders the poses and a fly-through strip, a fresh critic subagent reviews ONLY those images, and you make one pass of fixes from its review. ${r === 1 ? 'Round 1 reviews the first full render, and the fixed version is not reviewed again.' : `Round 1 reviews the first full render, and each later round reviews the version fixed in the round before. The version fixed after round ${r} is not reviewed again.`} That is ${v.repeatPct}% of the full critic setup's limit of ${v.origRounds} rounds.
+- Visual critic: ${r} round${r > 1 ? 's' : ''}. Each round renders the poses and a fly-through strip, a fresh critic subagent reviews ONLY those images, and you make one pass of fixes from its review. ${r === 1 ? 'Round 1 reviews the first full render, and the fixed version is not reviewed again.' : `Round 1 reviews the first full render, and each later round reviews the version fixed in the round before. The version fixed after round ${r} is not reviewed again.`} The full critic setup allows up to ${MAX_ROUNDS} rounds.
 - Controls: check them with scene-nav.js loaded and once without it (the fallback). A local test server rooted at the build folder also answers /project/goals/world/ from the project's goals/world folder (two folders up from the build folder), so the page finds it.
 - Performance: GPU timestamp queries and a frame-time log from the scripted fly-through (average, p99, max), --bench --headed.
 - Speed-ups:
@@ -1858,18 +2071,18 @@ function fullPrompt(v) {
   if (blend) parts.push(`## Theme: ${themeTitle(v.theme)}\n${blend}`);
   if (inc.has('scene')) parts.push(T.scene(v));
   // The full Georgia landscape lives on the snow globe floor; other builds get light Georgia touches.
-  if (inc.has('georgia') && v.location === 'carlsbad') parts.push(T.carlsbad());
-  else if (inc.has('georgia') && v.location === 'other') parts.push(T.other(v));
+  if (inc.has('georgia') && v.location === 'other') parts.push(T.other(v));
   else if (inc.has('georgia') && v.location === 'atlanta') parts.push(T.atlanta(v));
+  else if (inc.has('georgia') && v.location === 'carlsbad') parts.push(T.carlsbad(v));
   else if (inc.has('georgia') && v.location === 'mediterranean') parts.push(T.mediterranean(v));
   else if (inc.has('georgia') && v.location === 'georgia' && v.item.includes('snowglobe')) parts.push(T.georgia(v));
   else if (inc.has('georgia') && v.location === 'georgia') parts.push('## Location: Georgia\nAdd small Georgia touches where they fit: magnolias, peaches and Spanish moss.');
   if (inc.has('scene') && T.city(v)) parts.push(T.city(v));
   if (inc.has('globe') && v.item.includes('snowglobe')) parts.push(T.globe(v));
-  if (inc.has('bots') && v.location !== 'carlsbad') parts.push(T.bots(v));
+  if (inc.has('bots')) parts.push(T.bots(v));
   if (inc.has('light')) parts.push(T.light(v));
   if (inc.has('mockups') && v.mockups) parts.push(T.mockups(v));
-  if (inc.has('tech')) parts.push(T.tech(v)); if (inc.has('tech') && sacredOn(v)) parts.push(T.sacred(v));
+  if (inc.has('tech')) parts.push(T.tech(v)); if (inc.has('tech') && v.techView) parts.push(T.techView(v)); if (inc.has('tech') && sacredOn(v)) parts.push(T.sacred(v));
   if (inc.has('deliver')) parts.push(T.deliver(v));
   let s = parts.join('\n\n');
   if (v.fmt === 'plain') s = s.replace(/^#+\s*/gm, '').replace(/\*\*/g, '');
@@ -1906,7 +2119,7 @@ function itemOk(k, v) {
   return ITEMS[k].themes.some(t => v.theme.includes(t));
 }
 function applyItem(k) {
-  $('#mockupsChk').checked = ITEMS[k].kind === 'asset';  // mockups are the default for assets
+  $('#mockupsChk').checked = (ITEMS[k].kind === 'either' ? $('input[name=mode]:checked')?.value : ITEMS[k].kind) === 'asset';  // mockups are the default for assets
   $('input[name=folder]').value = ITEMS[k].folder;
 }
 // Only offer scenes and assets that belong to the selected themes and the Build Scene / Add Asset choice.
@@ -1914,7 +2127,7 @@ function applyItem(k) {
 let lastVisible = null;
 function syncItems(v) {
   const want = v.mode === 'asset' ? 'asset' : 'scene';
-  const ok = k => ITEMS[k].kind === want && itemOk(k, v);
+  const ok = k => (ITEMS[k].kind === want || ITEMS[k].kind === 'either') && itemOk(k, v);
   let changed = false;
   const labels = $$('#itemList label');
   for (const lab of labels) {
@@ -1940,13 +2153,16 @@ function syncItems(v) {
 }
 // The output folder follows the location and the first chosen scene, unless the user typed their own name.
 const slug = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+// Carlsbad is the Desalination Plant project.
+const CBD_FOLDER = 'carlsbad-desalination-plant';
 function autoFolder(v) {
-  const loc = v.location === 'other' ? slug(v.locName || '') : v.location === 'none' ? '' : v.location;
+  if (v.location === 'carlsbad') return CBD_FOLDER;
+  const loc = v.location === 'other' ? slug(v.locName || '') : noLoc(v) ? '' : v.location;
   const base = v.item.length ? ITEMS[v.item[0]].folder.replace(/^georgia-/, '') : slug(themeTitle(v.theme) || 'original') + '-' + kindOf(v);
   return [loc, base].filter(Boolean).join('-');
 }
 let lastAutoFolder = '';
-const isAutoFolder = f => !f || f === lastAutoFolder || f === 'georgia-snow-globe' || Object.values(ITEMS).some(it => it.folder === f) || /-(scene|asset)$/.test(f);
+const isAutoFolder = f => !f || f === lastAutoFolder || f === 'georgia-snow-globe' || f === CBD_FOLDER || Object.values(ITEMS).some(it => it.folder === f) || /-(scene|asset)$/.test(f);
 function syncFolder(v) {
   const fld = $('input[name=folder]'), name = autoFolder(v);
   if (fld.value === name || !isAutoFolder(fld.value)) return false;
@@ -1964,7 +2180,7 @@ const NO_THEME = {
 function snipTheme(id, v) {
   if (id === 's-bots') return 'gardens';   // caretaker bots
   if (id === 's-globe') return 'holidays';
-  return { atlanta: 'cities', mediterranean: 'ancient' }[v.location] || 'holidays';
+  return { atlanta: 'cities', carlsbad: 'cities', mediterranean: 'ancient' }[v.location] || 'holidays';
 }
 function sectionSnips(v) {
   const first = el => {
@@ -1996,11 +2212,14 @@ function render() {
   $('#sceneTitle').textContent = it.name;
   $('#sceneKind').textContent = it.kind === 'asset' ? 'Asset' : 'Whole scene';
   $$('[data-item]').forEach(el => (el.hidden = !v.item.includes(el.dataset.item)));
-  $('#s-georgia').hidden = v.location === 'none';
+  $('#s-georgia').hidden = noLoc(v);
   $('#locH').textContent = 'Location: ' + locLabel(v);
   $('#locNameField').hidden = v.location !== 'other';
   $$('.geo-only').forEach(el => (el.hidden = v.location !== 'georgia'));
   $$('.atl-only').forEach(el => (el.hidden = v.location !== 'atlanta'));
+  $$('.cbd-only').forEach(el => (el.hidden = v.location !== 'carlsbad'));
+  // The aerial loads only once Carlsbad is chosen
+  if (v.location === 'carlsbad' && !$('#cbdAerial').getAttribute('src')) $('#cbdAerial').src = SCENE_BASE + 'water/desalination-san-diego/carlsbad-aerial.jpg';
   $('#s-globe').hidden = !v.item.includes('snowglobe');
   $('#s-mockups').hidden = !v.mockups;
   // Themes: big tiles until one is picked, then a checkbox menu. Theme-specific parts stay hidden until then.
@@ -2032,21 +2251,22 @@ function render() {
   if (!anyTheme) ['#s-georgia', '#s-globe', '#s-mockups'].forEach(s => ($(s).hidden = true));
   $$('.rangeval').forEach(el => { const val = v[el.dataset.for]; el.textContent = el.dataset.for === 'miniRatio' ? '1/' + val : /Pct|Density|Amt|Scale/.test(el.dataset.for) ? val + '%' : el.dataset.for === 'miniSS' ? val + 'x' : val; });
   const r = rounds(v);
-  $('#iterNote').innerHTML = `<b>${r} critic round${r > 1 ? 's' : ''}</b> at ${v.repeatPct}%. The original Heritage Grove prompt runs up to <b>${v.origRounds} rounds</b> of a fresh visual critic, each viewing 6 poses at 2560 × 1440 plus a 60 s fly-through.`;
+  $('#roundsLab').textContent = `Choose ${r} critic round${r > 1 ? 's' : ''}${r >= MAX_ROUNDS ? ' for higher quality' : ''}`;
+  $('#iterNote').innerHTML = `Fewer rounds finish sooner. The original Heritage Grove prompt runs up to <b>${MAX_ROUNDS} rounds</b> of a fresh visual critic, each viewing 6 poses at 2560 × 1440 plus a 60 s fly-through.`;
 
   // Under the summary paragraph. The theme is the title above and the scene name heads the summary, so they are not repeated here.
   $('#brief').innerHTML = [
     ['Location', locLabel(v)],
     ['Light', lightNames(v).join(' + ') || 'None'],
     ['Seasons', v.season.map(cap).join(', ') || 'None'],
-    ['Critic rounds', `${r} of ${v.origRounds}`]
+    ['Critic rounds', `${r} of ${MAX_ROUNDS}`]
   ].map(([a, b]) => `<div class="bc"><span>${a}</span><b>${esc(String(b))}</b></div>`).join('');
 
   show($('#o-generate'), T.generate(v));
   show($('#o-scene'), [T.scene(v), T.city(v), T.light(v)].filter(Boolean).join('\n\n'));
-  if (v.location === 'carlsbad') show($('#o-georgia'), T.carlsbad());
-  else if (v.location === 'georgia') show($('#o-georgia'), T.georgia(v));
+  if (v.location === 'georgia') show($('#o-georgia'), T.georgia(v));
   else if (v.location === 'atlanta') show($('#o-georgia'), T.atlanta(v));
+  else if (v.location === 'carlsbad') show($('#o-georgia'), T.carlsbad(v));
   else if (v.location === 'other') show($('#o-georgia'), T.other(v));
   else if (v.location === 'mediterranean') show($('#o-georgia'), T.mediterranean(v));
   if (v.item.includes('snowglobe')) show($('#o-globe'), T.globe(v));
@@ -2054,17 +2274,19 @@ function render() {
   show($('#o-mockups'), T.mockups(v));
   $('#rendererNote').textContent = RENDERER[v.renderer || 'webgpu'].note;
   $('#footTech').textContent = v.files === 'multi' ? `${RENDERER[v.renderer || 'webgpu'].name} · individual files` : 'one self-contained page';
-  show($('#o-tech'), T.tech(v) + (sacredOn(v) ? '\n\n' + T.sacred(v) : ''));
+  show($('#o-tech'), T.tech(v) + (v.techView ? '\n\n' + T.techView(v) : '') + (sacredOn(v) ? '\n\n' + T.sacred(v) : ''));
+  $('#tvFlows').hidden = !v.techView;
   show($('#o-cli'), cliText(v), true);
   $('#cliFolder').textContent = 'builder/' + v.folder;
-  $('#genKind').textContent = it.kind === 'asset' ? 'Asset' : 'Scene';
+  $('#genKind').textContent = $('#sendKind').textContent = it.kind === 'asset' ? 'Asset' : 'Scene';
+  $('#genWhat').innerHTML = genWhat(v, it.kind === 'asset' ? 'Asset' : 'Scene');
   if (!edited) $('#full').value = fullPrompt(v);
   showDiff(v);
   if (!$('#v-json').hidden) $('#jsonView').textContent = JSON.stringify(v, null, 2);
   stats();
   sectionSnips(v);
   const on = v.ccOn;
-  $('#checkBridge').disabled = !on; $('#sendClaude').disabled = !on || !bridgeOk || running;
+  $('#sendClaude').disabled = !on || !bridgeOk || running; // Check connection stays clickable: it turns Claude Code on
   save(v);
   return v;
 }
@@ -2084,24 +2306,29 @@ function stats() {
 }
 
 /* ---------- Events ---------- */
+// What picking a theme sets. Gardens and Winter Holidays bring the animal caretaker bots and their light and seasons;
+// Cities and Ancient Worlds set no time of day, season or bots. With Cities, the location waits for the user's choice.
+const THEME_DEFAULTS = {
+  gardens: { light: ['day', 'night'], season: ['spring', 'summer', 'autumn', 'winter'], bots: ['caretakers'] },
+  holidays: { light: ['day', 'night'], season: ['winter'], bots: ['caretakers'] }
+};
+let locChosen = false; // the user picked a location, so themes leave it alone
+function applyThemeDefaults() {
+  const th = $$('input[name=theme]:checked').map(x => x.value);
+  const want = k => new Set(th.flatMap(t => THEME_DEFAULTS[t]?.[k] || []));
+  ['light', 'season'].forEach(k => { const w = want(k); $$(`input[name=${k}]`).forEach(x => (x.checked = w.has(x.value))); });
+  $('input[name=bots][value=caretakers]').checked = want('bots').has('caretakers');
+  const sel = $('select[name=location]');
+  if (!locChosen) sel.value = th.includes('cities') ? (sel.value === 'georgia' ? '' : sel.value) : sel.value || 'georgia';
+}
 form.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'full') return;
+  if (t.name === 'location') locChosen = true;
+  if (t.name === 'theme' && t.checked) applyThemeDefaults();
   if (edited) toast('Your choices changed, so My Prompt was rebuilt');
   edited = false; // a settings change rebuilds My Prompt
-  if ((t.name === 'location' && t.value === 'carlsbad') ||
-      (t.name === 'item' && t.value === 'carlsbad' && t.checked)) {
-    form.elements.location.value = 'carlsbad';
-    $$('[name="item"]').forEach(item => { item.checked = item.value === 'carlsbad'; });
-    applyItem('carlsbad');
-    form.elements.mockups.checked = true;
-    form.elements.mockStop.checked = true;
-    form.elements.mockCount.value = 2;
-    form.elements.mockSize.value = '320x180';
-    form.elements.detail.value = 'lean';
-    $$('[name="light"]').forEach(option => { option.checked = option.value === 'day'; });
-    $$('[name="season"]').forEach(option => { option.checked = option.value === 'summer'; });
-  } else if (t.name === 'item' && t.checked) applyItem(t.value);
+  if (t.name === 'item' && t.checked) applyItem(t.value);
   render();
 });
 // #sceneFrame shows a scene for the most recently selected theme, beside the title and Themes.
@@ -2136,6 +2363,7 @@ $('#secSnips').addEventListener('click', e => {
   e.preventDefault();
   const id = a.getAttribute('href').slice(1);
   $(`input[name=theme][value=${snipTheme(id, v)}]`).checked = true;
+  applyThemeDefaults();
   edited = false;
   render();
   history.replaceState(null, '', '#' + id);
@@ -2144,6 +2372,7 @@ $('#secSnips').addEventListener('click', e => {
 $('#tiles').addEventListener('click', e => {
   const b = e.target.closest('.tile'); if (!b) return;
   $(`input[name=theme][value=${b.dataset.theme}]`).checked = true;
+  applyThemeDefaults();
   edited = false;
   render();
   $('#s-generate').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2281,11 +2510,12 @@ async function checkBridge() {
     else if (bridgeOk) loadMockups(f);
   } catch {
     bridgeOk = false;
-    setStatus(false, location.protocol === 'file:' ? 'Open this page from the bridge (http://localhost:8787) or your localhost site' : 'Bridge not reachable');
+    setStatus(false, location.protocol === 'file:' ? 'Open this page from the bridge (http://localhost:8787) or your localhost site' : 'Bridge not reachable. Ask Claude Code to "Start the builder bridge"');
   }
   render();
 }
-$('#checkBridge').onclick = checkBridge;
+// Check connection turns on Enable Claude Code first, so one click connects
+$('#checkBridge').onclick = () => { if (!$('#ccOn').checked) { $('#ccOn').checked = true; toast('Enable Claude Code is on'); } checkBridge(); };
 $('#ccOn').addEventListener('change', e => { if (e.target.checked) checkBridge(); else { bridgeOk = false; setStatus(false, 'Claude Code is off'); $('#bridgeDot').className = 'okdot'; } });
 /* ---------- Wait notice while a build runs ---------- */
 // Builds run unattended, so a command that "requires approval" is skipped and Claude Code goes on another way.
@@ -2313,6 +2543,13 @@ function fullTick(spent, est, start, title = 'Full render') {
   $('#fullClock').innerHTML = `<b>${title} running: ${fmtMin(spent)}</b> <small>${left > 0 ? `about ${fmtMin(left)} left, done around ${clockAt(start + est * 60000)}` : 'past the estimate, still running'} · started ${clockAt(start)}</small>`;
   $('#fullBusy').hidden = false;
 }
+// What Generate Scene starts and when there's something to look at, with the same rough times as the wait notice below.
+function genWhat(v, kind) {
+  const n = rounds(v), full = fmtMin(90 + 30 * n), cr = `${n} critic round${n > 1 ? 's' : ''}`;
+  if (v.mockups && v.mockStop) return `<b>Review images come first.</b> Generate ${kind} starts with ${v.mockCount} small mockups (${v.mockSize}) that appear here for you to pick from, usually in about 30 minutes. Once you pick, the full render with ${cr} follows, often about ${full} or more.`;
+  if (v.mockups) return `<b>Mockups first, without a stop.</b> Generate ${kind} makes ${v.mockCount} small mockups in about 30 minutes and shows them here, but Claude Code picks the strongest itself and goes straight on to the full render with ${cr}, often about ${full} or more. Turn on Stop for my review above to pick them yourself.`;
+  return `<b>No review images first.</b> Generate ${kind} goes straight to the full render with ${cr}, often about ${full} or more, so the finished ${kind.toLowerCase()} is the first thing to look at. Turn on Review small mockups first above to see designs in about 30 minutes.`;
+}
 function waitTick() {
   const el = $('#buildWait');
   if (!running) { el.hidden = true; $('#fullBusy').hidden = true; return; }
@@ -2324,9 +2561,9 @@ function waitTick() {
   const more = +((text.match(/Run (\d+) more visual critic round/) || [])[1] || 0);
   const final = wait.final || more > 0 || /\[bridge\] The mockups are reviewed/.test(text);
   const preview = !final && cfg.mockups && cfg.mockStop;
-  const est = more ? 15 * more : preview ? (cfg.location === 'carlsbad' ? 20 : 30) : final ? full : (cfg.mockups ? 30 : 0) + full;
+  const est = more ? 15 * more : preview ? 30 : final ? full : (cfg.mockups ? 30 : 0) + full;
   const what = more ? `${more} more critic round${more > 1 ? 's' : ''} often take${more > 1 ? '' : 's'} about ${fmtMin(est)}`
-    : preview ? (cfg.location === 'carlsbad' ? 'The Carlsbad mockup target is 5–20 minutes' : 'Mockups usually take about 30 minutes') : `The ${final ? 'full render' : 'build'} with ${n} critic round${n > 1 ? 's' : ''} often runs about ${fmtMin(est)} or more`;
+    : preview ? 'Mockups usually take about 30 minutes' : `The ${final ? 'full render' : 'build'} with ${n} critic round${n > 1 ? 's' : ''} often runs about ${fmtMin(est)} or more`;
   const over = spent > est;
   let h = `<b>Claude Code is working. Leave it running: there is nothing to approve.</b>` +
     `<p>Running ${fmtMin(spent)} (started ${clockAt(start)}). ${what}, so expect it around <b>${clockAt(start + est * 60000)}</b>.` +
@@ -2370,7 +2607,7 @@ async function streamBuild(url, opts, folder) {
 }
 $('#sendClaude').onclick = () => {
   const v = read();
-  log.textContent = 'Sending to Claude Code...\n';
+  log.textContent = `Starting your ${$('#sendKind').textContent.toLowerCase()} in Claude Code...\n`;
   $('#mockPick').hidden = $('#morePick').hidden = true;
   streamBuild('/api/build', { method: 'POST', body: JSON.stringify({ prompt: stripEnv($('#full').value), config: v, folder: v.folder, model: v.ccModel, permissionMode: v.ccPerm }) }, v.folder);
 };
@@ -2394,7 +2631,7 @@ $('#moreRounds').onclick = () => {
 };
 
 // Mockup previews: pick one or more, then build the full render from them.
-let picks = [];
+let picks = [], mockList = [], mockBase = '', mockFolder = '';
 async function loadMockups(folder) {
   loadMore(folder);
   try {
@@ -2402,9 +2639,9 @@ async function loadMockups(folder) {
     if (!r.ok) throw new Error();
     const list = (await r.json()).filter(m => m && m.id != null && m.file);
     if (!list.length) throw new Error();
-    picks = [];
-    const base = bridgeBase() + '/builds/' + encodeURIComponent(folder) + '/mockups/';
-    $('#mockGrid').innerHTML = list.map(m => `<label class="mock" data-id="${esc(String(m.id))}"><input type="checkbox" value="${esc(String(m.id))}"><i class="ord"></i><img loading="lazy" alt="" src="${base + encodeURIComponent(String(m.file).split('/').pop())}"><b>${esc(String(m.id))}. ${esc(String(m.title || 'Mockup'))}</b><small>${esc(String(m.tests || ''))}</small></label>`).join('');
+    picks = []; mockList = list; mockFolder = folder;
+    const base = mockBase = bridgeBase() + '/builds/' + encodeURIComponent(folder) + '/mockups/';
+    $('#mockGrid').innerHTML = list.map(m => `<label class="mock" data-id="${esc(String(m.id))}"><input type="checkbox" value="${esc(String(m.id))}"><i class="ord"></i><button class="mdots" type="button" aria-label="Image options" aria-haspopup="menu" aria-expanded="false" data-mid="${esc(String(m.id))}">•••</button><img loading="lazy" alt="" src="${base + encodeURIComponent(String(m.file).split('/').pop())}"><b>${esc(String(m.id))}. ${esc(String(m.title || 'Mockup'))}</b><small>${esc(String(m.tests || ''))}</small></label>`).join('');
     $('#mockPick').hidden = false;
     syncPicks();
   } catch { $('#mockPick').hidden = true; }
@@ -2419,6 +2656,57 @@ $('#mockGrid').addEventListener('change', e => {
   picks = e.target.checked ? [...picks, id] : picks.filter(x => x !== id);
   syncPicks();
 });
+// Each mockup's three-dot menu: view a close-up, or download its image or text.
+const mockOf = id => mockList.find(m => String(m.id) === String(id));
+const mockSrc = m => mockBase + encodeURIComponent(String(m.file).split('/').pop());
+const mockText = m => `Mockup ${m.id}. ${m.title || 'Mockup'}\n\n${m.tests || ''}\n\nImage: ${String(m.file).split('/').pop()}\nBuild: ${mockFolder}\n`;
+function saveBlob(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+let menuFor = null;
+function closeMockMenu() {
+  $('#mockMenu').hidden = true;
+  if (menuFor) menuFor.setAttribute('aria-expanded', 'false');
+  menuFor = null;
+}
+$('#mockGrid').addEventListener('click', e => {
+  const b = e.target.closest('.mdots');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation(); // the card is a label: keep the click from picking it
+  if (menuFor === b) return closeMockMenu();
+  closeMockMenu();
+  const m = $('#mockMenu'), r = b.getBoundingClientRect();
+  m.dataset.mid = b.dataset.mid; m.hidden = false; menuFor = b; b.setAttribute('aria-expanded', 'true');
+  m.style.top = Math.min(r.bottom + 6, innerHeight - m.offsetHeight - 8) + 'px';
+  m.style.left = Math.max(8, r.right - m.offsetWidth) + 'px';
+  $('button', m).focus();
+});
+$('#mockMenu').addEventListener('click', async e => {
+  const act = e.target.dataset.act, m = mockOf($('#mockMenu').dataset.mid);
+  if (!act || !m) return;
+  const back = menuFor; closeMockMenu();
+  if (act === 'view') {
+    $('#lbImg').src = mockSrc(m);
+    $('#lbCap').innerHTML = `<b>${esc(String(m.id))}. ${esc(String(m.title || 'Mockup'))}</b><small>${esc(String(m.tests || ''))}</small>`;
+    $('#lightbox').hidden = false; $('#lbClose').focus(); $('#lightbox').back = back;
+  } else if (act === 'img') {
+    try {
+      const r = await fetch(mockSrc(m), { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      saveBlob(await r.blob(), `${mockFolder}-${String(m.file).split('/').pop()}`);
+    } catch { toast('Could not download the image'); }
+  } else saveBlob(new Blob([mockText(m)], { type: 'text/plain;charset=utf-8' }), `${mockFolder}-mockup-${m.id}.txt`);
+});
+function closeLightbox() {
+  if ($('#lightbox').hidden) return;
+  $('#lightbox').hidden = true; $('#lbImg').removeAttribute('src');
+  if ($('#lightbox').back) $('#lightbox').back.focus();
+}
+$('#lightbox').addEventListener('click', e => { if (e.target.id !== 'lbCap' && !e.target.closest('figcaption')) closeLightbox(); });
+document.addEventListener('click', e => { if (menuFor && !e.target.closest('#mockMenu, .mdots')) closeMockMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMockMenu(); closeLightbox(); } });
+addEventListener('scroll', closeMockMenu, { passive: true });
 $('#buildFromMock').onclick = () => {
   const v = read();
   log.textContent += '\nBuilding the full render from mockup' + (picks.length > 1 ? 's ' : ' ') + picks.join(', ') + '...\n';
@@ -2428,13 +2716,15 @@ $('#buildFromMock').onclick = () => {
 /* ---------- Init ---------- */
 const saved = load();
 if (saved && !Array.isArray(saved.sound)) delete saved.sound;
-if (saved && saved.repeatPct === 20) delete saved.repeatPct; // the old default gave 1 critic round; the default is now 2
+// Critic rounds were a percentage of an editable original count; keep the round count that gave.
+if (saved && saved.critRounds == null && saved.repeatPct != null && saved.repeatPct !== 20) saved.critRounds = Math.min(6, Math.max(1, Math.round((Number(saved.origRounds) || 6) * Number(saved.repeatPct) / 100)));
+if (saved) { delete saved.repeatPct; delete saved.origRounds; }
 if (saved && saved.ccPerm === 'default') delete saved.ccPerm; // headless builds cannot ask
 if (saved && !Array.isArray(saved.item)) delete saved.item; // older saved setting was a dropdown
 if (saved && !Array.isArray(saved.holiday)) delete saved.holiday;
 ['holiday', 'bots'].forEach(n => { if (saved && Array.isArray(saved[n])) saved[n] = saved[n].map(k => k === 'eid' ? 'hajj' : k); }); // older saved setting was a dropdown
-// City Features became all-checked by default; apply that once to settings saved before the change.
-if (saved && !localStorage.getItem(KEY + '.cityAll')) { delete saved.city; localStorage.setItem(KEY + '.cityAll', '1'); }
+// City Features are now unchecked by default; apply that once to settings saved before the change.
+if (saved && !localStorage.getItem(KEY + '.cityNone')) { delete saved.city; localStorage.setItem(KEY + '.cityNone', '1'); }
 if (saved) write(saved);
 render();
 navVis();
