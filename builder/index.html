@@ -2225,7 +2225,8 @@ Priorities (in this order when they conflict)
 
 Constraints
 ${RENDERER[v.renderer || 'webgpu'].spec}
-${v.renderer === 'three' || v.renderer === 'babylon' ? '' : '- WebGPU is required. Do not fall back to another graphics API: if navigator.gpu or an adapter is missing, show a short friendly message instead of the scene.\n'}${filesSpec(v)}
+${v.renderer === 'three' || v.renderer === 'babylon' ? '' : '- WebGPU is required. Do not fall back to another graphics API: if navigator.gpu is missing, or there is still no adapter after the retries below, show a short friendly message instead of the scene.\n'}${startSpec(v)}
+${filesSpec(v)}
 - Everything procedural: no texture, model or audio files. The one exception is map data and an aerial photo that the Location section names, which the scene may use as described there.
 - Name reused code by what it does, not by the scene or folder it came from. In your messages, comments and file names, say for example "the procedural audio, bot rig and walk-cycle, and camera controls modules" or "the sky and haze shaders", never "the [scene name] modules".
 - Size budget: about ${v.budget} KB gzip or less${v.renderer && v.renderer !== 'webgpu' ? ' for the scene code, not counting the pinned library' : ''}. Report minified and gzip size${v.renderer && v.renderer !== 'webgpu' ? ', for the scene code and the library separately' : ''}.
@@ -2253,6 +2254,7 @@ ${snd}
 Verification
 - Visual critic: ${r} round${r > 1 ? 's' : ''}. Each round renders the poses and a fly-through strip, a fresh critic subagent reviews ONLY those images, and you make one pass of fixes from its review. ${r === 1 ? 'Round 1 reviews the first full render, and the fixed version is not reviewed again.' : `Round 1 reviews the first full render, and each later round reviews the version fixed in the round before. The version fixed after round ${r} is not reviewed again.`} The full critic setup allows up to ${MAX_ROUNDS} rounds.
 - Controls: check them with scene-nav.js loaded and once without it (the fallback). A local test server rooted at the build folder also answers /project/goals/world/ from the webroot's project/goals/world folder (../../../project/goals/world from the build folder), so the page finds it.
+- Start and recovery: check that the loading notice shows until the first frame and then goes. End the GPU process (Browser.crashGpuProcess over the DevTools protocol) at several moments while the scene starts, such as 60, 250, 500 and 900 ms, and again once it runs, and check each time that the scene comes back by itself with the same view and settings. Use a new browser for each case, since browsers turn WebGPU off after a few such crashes. Judge it by the canvas's pixels or a screenshot, not by the frame count, which goes on while nothing shows. Run these headless, so no windows open in front of mine.
 - Performance: GPU timestamp queries and a frame-time log from the scripted fly-through (average, p99, max), --bench --headed.
 - Speed-ups:
 ${sp.map(s => '  - ' + s).join('\n')}`;
@@ -2268,6 +2270,15 @@ const RENDERER = {
   babylon: { name: 'Babylon.js with WebGPU', note: 'Babylon.js WebGPUEngine. Strong built-in lighting, shadows and post-processing pipelines. Older computers without WebGPU still see the scene through the automatic fallback. The library is large, so the size budget covers only the scene code.',
     spec: '- Renderer: Babylon.js. Pin one recent Babylon.js release. If await BABYLON.WebGPUEngine.IsSupportedAsync is true, create a WebGPUEngine and await engine.initAsync(); otherwise fall back to the standard BABYLON.Engine (WebGL 2). Never request WebGPU on a computer that does not support it. Check engine.isWebGPU and scale down the costliest effects on the fallback. Verify the scene on both engines. No other engines.' }
 };
+// Starting the GPU and getting it back, for the Technical specs. Without these a scene can sit blank on a first visit, or lose
+// its 3D until the page is reloaded, while its labels and panels look finished.
+function startSpec(v) {
+  const own = (v.renderer || 'webgpu') === 'webgpu';
+  return [`- Loading notice: the GPU can take several seconds to start the first time a browser uses it. Show a clear notice over the scene, such as "Building the 3D model…" (role="status"), from the page's first paint until the first frame has been drawn (${own ? 'device.queue.onSubmittedWorkDone() after the first submit' : 'after the first render is done'}), and again during a rebuild. Never leave a blank canvas beside finished labels and panels.`,
+    `- GPU recovery: the GPU device can be refused at first, or lost at any time (a driver reset, the browser's GPU process restarting, memory running out), and then nothing it draws shows until a reload. Keep everything the GPU holds (device, pipelines, buffers, textures) in one build step that can run again, apart from the event listeners and the page's panels, which are set up once. ${own ? 'On device.lost (other than by your own destroy()), stop drawing and run that step again with a new adapter and device.' : "Use the library's own recovery where it has one, and otherwise rebuild the renderer when its device or context is lost."} Keep the camera, settings and selection, and restart seeded random numbers so the scene comes back the same. Try up to 4 times with a growing pause (0.3 s, 0.6 s, 1.2 s).`,
+    '- Each try builds everything from the start, including canvases and ImageBitmaps painted for textures: those made before the GPU process ended went with it, and uploading one blocks the page. After an out-of-memory error (uncapturederror with a GPUOutOfMemoryError), rebuild without multisampling.',
+    '- If it still fails, or the device is lost more than 3 times in a minute, stop and show a short friendly message with a Try again button, and the 2D map if the scene has one.'].join('\n');
+}
 // File layout and external libraries, for the Technical specs.
 function filesSpec(v) {
   const one = v.files !== 'multi', lib = (v.renderer || 'webgpu') !== 'webgpu';
