@@ -21,6 +21,18 @@ A scene's folder can have an `AGENTS.md`, such as `scenes/water/carlsbad-desalin
 - The Carlsbad prompt also says this itself (`factsFrom` in index.html), for builds made without the bridge.
 - Write what the scene has to do, so it still holds when a new build has different code. Facts about the real place go in the location's README.md (above).
 
+## Small screens
+
+Every scene follows these at 820 px wide or less, and the prompt tells each build so (in index.html: the controls for all scenes, and the Technical Layout's overlays). The Carlsbad scene is the example.
+
+- Panels start closed: the menu, the legend, the controls and the information panel. Each opens from a small icon, except the information panel, which opens when a part is chosen, and each has a close X. The scene shows first.
+- Numbered sets of buttons are dropdowns, not a stack or a scrolling row: the stages or steps, and the viewpoints. Keep the two dropdowns together, side by side in one group. Wider screens use a dropdown for the steps too where the buttons don't fit, beside the other icons and not on its own in the middle.
+- A dropdown is a plain `<select>` with 16 px text or larger, so a phone shows its own list and doesn't zoom the page. One that only goes somewhere, such as the viewpoints, returns to its title after a choice, so the same one can be chosen again. One that has a state, such as the steps, shows it. Give it a maximum width (160 px in the Carlsbad scene).
+- Panels open below the 3D or 2D model in the page, not over it. The model gets shorter while one is open, about half the screen's height, so both show, and the page scrolls through the panel. In full screen they go over the scene.
+- Give each icon its own clear shape, so no two look alike at a small size: for example a gauge for changing how it runs, and two arrows for the flows.
+- Hide the full screen button on mobile, and keep it where the window is only narrow. Tell them apart by touch as well as width: `(hover:none) and (pointer:coarse)`.
+- One panel is open at a time: opening one closes the others.
+
 ## Editing the builder
 
 - index.html holds a copy of bridge.mjs in `<script type="text/plain" id="bridge-src">`, for its Download bridge.mjs button. After editing bridge.mjs, replace that copy with the whole file, so the two stay identical. bridge.mjs must not contain `</script`.
