@@ -14,7 +14,7 @@
 //   CLAUDE_BIN     path to the claude command. Default: claude
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { readFile, mkdir, writeFile, stat, readdir, rename } from 'node:fs/promises';
+import { readFile, mkdir, writeFile, stat, readdir, rename, copyFile } from 'node:fs/promises';
 import { existsSync, createWriteStream, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { homedir } from 'node:os';
@@ -97,12 +97,15 @@ function slimEvent(ev) {
   if (r && typeof r === 'object') { if (r.file) delete r.file.base64; delete r.originalFile; }
   return ev;
 }
+// A scene's AGENTS.md holds what was asked for after it was first built. A new build of it gets the file too.
+const SCENE_NOTES = "Read this folder's AGENTS.md first and follow it: it has what was asked for after the scene was first built, and where it differs from the prompt, it comes first. Where it names code from an earlier build, keep to what it asks for and update those names. Don't remove it.";
 // Starts Claude Code in the build folder. A follow-up (after mockups are picked) resumes the same session.
 function startJob(name, dir, stdinText, job, followUp = null) {
   const worldOk = existsSync(WORLD);
   const instruction = followUp ? followUp.instruction : 'Build what prompt.md describes, in this folder. The same text is on stdin and the form settings are in config.json.' +
     (worldOk ? ` Other finished scenes are in ${WORLD}: read them for ideas and reusable modules, but do not change anything there.` : '') +
-    ` The other scenes made with the builder, and earlier builds in archive, are in ${OUT}: read them for ideas and reusable modules too, but change only this folder.`;
+    ` The other scenes made with the builder, and earlier builds in archive, are in ${OUT}: read them for ideas and reusable modules too, but change only this folder.` +
+    (existsSync(path.join(dir, 'AGENTS.md')) ? ` ${SCENE_NOTES}` : '');
   const args = ['-p', instruction, '--output-format', 'stream-json', '--verbose',
     '--permission-mode', MODES.has(job.permissionMode) ? job.permissionMode : 'acceptEdits'];
   if (followUp) args.push(...(followUp.session ? ['--resume', followUp.session] : ['--continue']));
@@ -430,6 +433,8 @@ http.createServer(async (req, res) => {
         await rename(dir, path.join(OUT, job.archived));
       }
       await mkdir(dir, { recursive: true });
+      const notes = job.archived && path.join(OUT, job.archived, 'AGENTS.md');
+      if (notes && existsSync(notes)) await copyFile(notes, path.join(dir, 'AGENTS.md'));
       const prompt = (job.archived ? priorStep('../../' + job.archived) : '') + String(job.prompt || '');
       await writeFile(path.join(dir, 'prompt.md'), prompt);
       await writeFile(path.join(dir, 'config.json'), JSON.stringify(job.config || {}, null, 2));

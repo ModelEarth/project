@@ -13,6 +13,14 @@ in a section titled exactly **Facts for Scene Builds**, with the data files besi
 - Mark what's documented, measured, assumed or illustrative.
 - To keep the section short, point to longer files (.md, .json, .yaml, .pdf) rather than copying them in. A build can open files in `scenes` (its own scene, the other scenes and the archive), `project/builder/config` and `project/goals/world` without asking, and it's told to change only its own scene folder. The rest of the site isn't open to it, so put the files in the location's config folder. Web links are cited as sources, not fetched.
 
+## A scene's own AGENTS.md
+
+A scene's folder can have an `AGENTS.md`, such as `scenes/water/carlsbad-desalination-plant/AGENTS.md`, for what was asked for after the scene was first built: how it starts, what a click does, what a train or road has to follow. When someone asks for a change that later builds should keep, add it there.
+
+- When a scene is generated again, the bridge copies the file from the archived build into the new one. Claude Code is told to read it first, and that it comes before the prompt where they differ. More critic rounds follow it too.
+- The Carlsbad prompt also says this itself (`factsFrom` in index.html), for builds made without the bridge.
+- Write what the scene has to do, so it still holds when a new build has different code. Facts about the real place go in the location's README.md (above).
+
 ## Editing the builder
 
 - index.html holds a copy of bridge.mjs in `<script type="text/plain" id="bridge-src">`, for its Download bridge.mjs button. After editing bridge.mjs, replace that copy with the whole file, so the two stay identical. bridge.mjs must not contain `</script`.
