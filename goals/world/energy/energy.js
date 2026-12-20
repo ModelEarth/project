@@ -90,20 +90,29 @@ addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&view===
 document.addEventListener('keydown',(e)=>{if(e.code==='Escape'&&view==='browser'&&!document.pointerLockElement&&$('#flight')?.getAttribute('aria-pressed')!=='true')setView('context');},true);
 setView('context');
 // The controls on the right side of the scene, as beside it on the original page (#params): moved into the scene
-// (#fullscreen) and back beside the intro, as last chosen in this browser.
+// (#fullscreen) and back beside the intro, as last chosen in this browser. When the scene is narrow (as in the builder's
+// frame), they're hidden, and #params shows them over the scene and hides them again, without changing that choice.
 const controls=$('#controls'),controlsHome=controls.parentElement,onScene=$('#fullscreen'),paramsButton=$('#params');
-function showControls(on){
+const NARROW=700;let narrow=false;
+function showControls(on,keep){
  if(!onScene)return;
  (on?onScene:controlsHome).append(controls);
  controls.classList.toggle('on-scene',on);document.documentElement.classList.toggle('energy-controls-on',on);
  paramsButton.setAttribute('aria-pressed',String(on));
- paramsButton.setAttribute('aria-label',on?'Move the energy controls below the scene':'Show the energy controls on the right');
- try{localStorage.setItem('energy-controls',on?'scene':'page');}catch{}
+ paramsButton.setAttribute('aria-label',narrow?(on?'Hide the energy controls':'Show the energy controls'):on?'Move the energy controls below the scene':'Show the energy controls on the right');
+ if(!keep)try{localStorage.setItem('energy-controls',on?'scene':'page');}catch{}
 }
-paramsButton.addEventListener('click',()=>showControls(!controls.classList.contains('on-scene')));
 // Shown at first on wide windows, as beside the scene on the original page, unless closed here before.
-let placed=null;try{placed=localStorage.getItem('energy-controls');}catch{}
-if(placed==='scene'||(placed!=='page'&&matchMedia('(min-width: 1001px)').matches))showControls(true);
+function chosen(){let placed=null;try{placed=localStorage.getItem('energy-controls');}catch{}return placed==='scene'||(placed!=='page'&&matchMedia('(min-width: 1001px)').matches);}
+function fitControls(){
+ const n=!!onScene&&onScene.clientWidth>0&&onScene.clientWidth<NARROW;
+ if(n===narrow&&paramsButton.hasAttribute('data-fit'))return;
+ narrow=n;paramsButton.setAttribute('data-fit','');document.documentElement.classList.toggle('energy-narrow',n);
+ showControls(n?false:chosen(),true);
+}
+paramsButton.addEventListener('click',()=>showControls(!controls.classList.contains('on-scene'),narrow));
+if(onScene&&window.ResizeObserver){fitControls();new ResizeObserver(fitControls).observe(onScene);}
+else if(chosen())showControls(true);
 // The scene ends above the scenarios at the bottom of the first screen (energy.css --energy-scenarios-h).
 const scenarios=$('#fullscreen + .scenarios');
 if(scenarios&&window.ResizeObserver)new ResizeObserver(()=>document.documentElement.style.setProperty('--energy-scenarios-h',`${scenarios.offsetHeight}px`)).observe(scenarios);

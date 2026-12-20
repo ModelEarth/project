@@ -887,3 +887,10 @@ html.energy-controls-on #fullscreen .scene-legend { display: none; }
 @media (max-width: 700px) {
   #fullscreen > .controls.on-scene { left: 12px; right: 12px; width: auto; }
 }
+/* A narrow scene (energy.js fitControls): the controls are hidden until #params shows them over the scene, where they
+   fill its width. The scene's buttons move up beside localsite's menu, above the talk circle and clear of its close
+   button, and the place's name gives way to them. */
+html.energy-narrow .controls:not(.on-scene) { display: none; }
+html.energy-narrow #fullscreen > .controls.on-scene { left: 12px; right: 12px; width: auto; }
+html.energy-narrow #fullscreen.world .scene-top { top: 20px; left: auto; right: 60px; z-index: 102; }
+html.energy-narrow #fullscreen.world .scene-top .location { display: none; }

@@ -129,9 +129,10 @@ optgroup{background:#1b1c20;color:var(--muted)}option{background:#1b1c20;color:v
 
 /* Segmented pills (Motion-style): the selected option is a light pill, no dots */
 .seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:4px;border-radius:26px;background:var(--track)}
-.seg label{display:inline-flex;align-items:center;padding:7px 16px;border-radius:var(--pill);cursor:pointer;font:600 15px var(--display);color:var(--text);user-select:none;transition:background .15s,color .15s}
-.seg label:hover{background:var(--track2)}
-.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:inline-flex;align-items:center;gap:8px;padding:7px 16px 7px 12px;border-radius:var(--pill);cursor:pointer;font:600 15px var(--display);color:var(--text);user-select:none}
+/* Each pill shows a round indicator, filled when it's on, so it reads as a toggle */
+.seg input{position:static;opacity:1;color:inherit;pointer-events:none;appearance:none;-webkit-appearance:none;flex:none;width:15px;height:15px;margin:0;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center}
+.seg input:checked::after{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .seg label:has(input:checked){background:var(--on);color:var(--onText)}
 .seg label:has(input:focus-visible){box-shadow:0 0 0 2px var(--accent)}
 .checks{display:flex;flex-direction:column}
@@ -178,6 +179,10 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .t-cities{background:linear-gradient(150deg,#5cc8e0,#1f6f96)}
 .themebar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin:0 0 24px}
 .checks.row{flex-direction:row;flex-wrap:wrap;gap:10px 26px}
+/* Bot families: Animal caretakers and No figures as buttons, and below them, while Animal caretakers is on, a checkbox
+   for each holiday family offered */
+.botfams{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.hbots:not(:has(label:not([hidden]))){display:none}
 .checks.row label{border:0;padding:0}
 .tn{display:flex;flex-direction:column;line-height:1.15}
 .tn b{font:700 20px var(--display);letter-spacing:-.015em;display:flex;align-items:center;gap:10px}
@@ -239,6 +244,7 @@ hr.sep{display:none}
 .out .copy{position:absolute;top:8px;right:0;background:var(--bg)}
 .lines .ln:first-child{padding-right:84px}
 .lines{max-height:640px;overflow:auto}
+#o-bots:empty::before{content:"Not in the prompt. Choose a bot family, or No figures for a scene without people or bots.";display:block;padding:12px 0;color:var(--dim);font-size:14px}
 .ln{padding:11px 0;border-bottom:1px solid var(--line);color:rgba(242,241,238,.86);font-size:15.5px;line-height:1.6}
 .ln.h{font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);padding-top:22px}
 .ln.h1{font:700 22px var(--display);letter-spacing:-.02em;color:var(--text);text-transform:none;padding-top:14px}
@@ -410,7 +416,7 @@ details[open]>.mocksum::before{transform:rotate(90deg)}
 #sceneFrame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .scenecap{display:flex;align-items:baseline;gap:12px;padding:10px 2px 0;font:500 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .scenecap a{margin-left:auto;text-decoration:none}
-.senara{display:flex;align-items:center;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.senara{display:flex;align-items:flex-start;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 .senara .slogo{flex:none;display:block;line-height:0;border-radius:7px;overflow:hidden;border:1px solid #ffffff30;background:#273935;transition:border-color .15s}
 .senara .slogo:hover{border-color:var(--accent)}
 .senara img{display:block;height:34px;width:auto}
@@ -452,6 +458,9 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
 
 <div class="intro" id="intro">
 <section class="hero">
+  <div class="noprint" style="float:right;margin-top:6px;padding-top:10px">
+    <a href="https://github.com/modelearth/cloudroot/" target="_blank" rel="noopener"><img src="../../localsite/img/icon/github/github.png" alt="GitHub" style="width:36px"></a>
+  </div>
   <div class="herorow"><h1><em id="brandWord">Dream</em><span>Studio</span></h1><div class="modes" role="radiogroup" aria-label="What to make"><label><input type="radio" name="mode" value="scene" checked>Build Scene</label><label><input type="radio" name="mode" value="asset">Add Asset</label></div></div>
   <p id="heroText">Pick one or more themes, choose a scene or asset, tune the settings, and the text panels on the left update as you go. The shared technical spec lives in its own section and applies to every build. Then generate it in section 09: paste the prompt into a website such as claude.ai, run it in Claude Code or another coding agent, or send it to Claude Code from this page on a localhost site.</p>
   <div class="local" id="heroLocal" style="display:none">
@@ -476,9 +485,9 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
   <div class="sceneinner">
   <div class="scenebox"><iframe id="sceneFrame" title="Scene for the selected theme" allow="fullscreen; autoplay; xr-spatial-tracking" allowfullscreen></iframe></div>
   <div class="scenecap"><span>Esc to escape</span><a id="sceneOpen" href="#" target="_blank" rel="noopener">Open full page</a></div>
-  <div class="senara">
+  <div class="senara" id="senara" hidden>
     <a class="slogo" href="https://senaraworld.com" target="_blank" rel="noopener" title="Senara"><img alt="Senara" width="97" height="34" src="data:image/png;base64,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"></a>
-    <p>Contact <b>Dorian White</b> for scene dev projects<br><a href="tel:+14047718248">(404) 771-8248</a> · <a href="mailto:dorian@senaraworld.com">dorian@senaraworld.com</a></p>
+    <p>Contact <b>Dorian White</b> for scene dev projects <span style="white-space:nowrap"><a href="tel:+14047718248">(404) 771-8248</a> · <a href="mailto:dorian@senaraworld.com">email</a></span></p>
   </div>
   </div>
 </aside>
@@ -529,9 +538,9 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <label><input type="checkbox" name="envCheck" checked>Environment check<span class="hint">For pasting into claude.ai</span></label>
         <label><input type="checkbox" name="inc" value="scene" checked>Scene spec</label>
         <label><input type="checkbox" name="inc" value="georgia" checked>Location</label>
-        <label><input type="checkbox" name="inc" value="globe" checked>Snow globe</label>
-        <label><input type="checkbox" name="inc" value="bots" checked>Bots</label>
-        <label><input type="checkbox" name="inc" value="light" checked>Light, seasons, holiday</label>
+        <label id="incGlobe"><input type="checkbox" name="inc" value="globe" checked>Snow globe</label>
+        <label><input type="checkbox" name="inc" value="light" checked>Light and seasons</label>
+        <label id="incHoliday"><input type="checkbox" name="inc" value="holiday" checked>Holidays</label>
         <label><input type="checkbox" name="inc" value="mockups" checked>Mockups</label>
         <label><input type="checkbox" name="inc" value="tech" checked>Shared technical</label>
         <label><input type="checkbox" name="inc" value="deliver" checked>Deliverables</label>
@@ -835,13 +844,18 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
     <div class="main card">
       <div class="filters">
         <div class="field"><span class="lab">Bot families</span>
-          <div class="seg">
-            <label><input type="checkbox" name="bots" value="caretakers">Animal caretakers</label>
-            <label><input type="checkbox" name="bots" value="christmas">Christmas</label>
-            <label><input type="checkbox" name="bots" value="hanukkah">Hanukkah</label>
-            <label><input type="checkbox" name="bots" value="kwanzaa">Kwanzaa</label>
-            <label><input type="checkbox" name="bots" value="hajj">Hajj helpers</label>
-            <label><input type="checkbox" name="bots" value="lunar">Lunar New Year</label>
+          <div class="botfams">
+            <div class="seg">
+              <label><input type="checkbox" name="bots" value="caretakers">Animal caretakers</label>
+              <label><input type="checkbox" name="bots" value="none">No figures</label>
+            </div>
+            <div class="checks row hbots">
+              <label><input type="checkbox" name="bots" value="christmas">Christmas</label>
+              <label><input type="checkbox" name="bots" value="hanukkah">Hanukkah</label>
+              <label><input type="checkbox" name="bots" value="kwanzaa">Kwanzaa</label>
+              <label><input type="checkbox" name="bots" value="hajj">Hajj helpers</label>
+              <label><input type="checkbox" name="bots" value="lunar">Lunar New Year</label>
+            </div>
           </div>
         </div>
       </div>
@@ -905,6 +919,15 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         </div>
         <div class="checks row" style="padding:4px 0 6px">
           <label><input type="checkbox" name="extLibs">External support files<span class="hint">Libraries from shared cloud servers</span></label>
+        </div>
+        <div id="extMore" hidden style="max-width:640px">
+          <label class="field"><span>Existing Scene(s) for Guidance</span><input type="text" name="guideScenes" placeholder="e.g. scenes/water/carlsbad-desalination-plant, goals/world/economy" maxlength="400"><small class="note">Separate scenes with commas.</small></label>
+          <span class="lab">Map and elevation sources</span>
+          <div class="checks row" style="padding:4px 0 6px">
+            <label><input type="checkbox" name="extSrc" value="osm" checked>OpenStreetMap</label>
+            <label><input type="checkbox" name="extSrc" value="elev" checked>Elevation data<span class="hint">Such as USGS 3DEP</span></label>
+            <label><input type="checkbox" name="extSrc" value="other" checked>Other public sources</label>
+          </div>
         </div>
       </div>
       <div class="filters">
@@ -1758,6 +1781,7 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const MAX_ROUNDS = 6; // the full critic setup of the original Heritage Grove prompt
 const rounds = v => Math.min(MAX_ROUNDS, Math.max(1, Math.round(Number(v.critRounds) || 2)));
 // Holiday bot families only appear when their celebration is checked, or when the chosen scene is that holiday (e.g. Kwanzaa Family Gathering).
+// Their pills turn on when they appear (the input handler), and a family is in the prompt only while its pill is on.
 function holidayBotsAllowed(v) {
   const ok = new Set();
   hols(v).forEach(k => ok.add({ carol: 'christmas', hanukkah: 'hanukkah', kwanzaa: 'kwanzaa', hajj: 'hajj', lunar: 'lunar' }[k]));
@@ -1765,10 +1789,11 @@ function holidayBotsAllowed(v) {
   return ok;
 }
 function botFamilies(v) {
+  if (v.bots.includes('none')) return []; // No figures
+  const pill = v.bots.includes('caretakers'); // holiday families only with the Animal caretakers button on
   const s = new Set(v.bots), ok = holidayBotsAllowed(v);
   if (v.botsAuto) v.item.forEach(k => ITEMS[k].bots.forEach(b => s.add(b)));
-  ok.forEach(b => s.add(b));
-  return ['caretakers', 'christmas', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'].filter(b => s.has(b) && (b === 'caretakers' || ok.has(b)));
+  return ['caretakers', 'christmas', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'].filter(b => s.has(b) && (b === 'caretakers' || (pill && ok.has(b))));
 }
 const lightNames = v => [...v.light.map(l => l === 'night' ? 'Night' : 'Day'), ...(v.mist ? ['Mist'] : [])];
 
@@ -2153,9 +2178,11 @@ Weather: starts with ${v.globeWeather === 'snow' ? 'falling snow' : 'sunshine'}.
   return out.join('\n');
 };
 
+// No figures: no people and no bots. With no bot family and not No figures, the prompt has no Bots section.
 T.bots = v => {
+  if (v.bots.includes('none')) return '## No figures\nNo human figures and no bots anywhere. The scene has only the buildings, machines and landscape its location and features describe.';
   const fam = botFamilies(v);
-  if (!fam.length) return '## Bots\nNo human figures anywhere, and no animal bots: the scene has only the characters and machines its location and features describe.';
+  if (!fam.length) return '';
   const out = [`## Bots
 No human figures anywhere. Every character is a bot with the features of an animal. Bots walk, glide on legs or hover, with no large wheels or tracks. Finish: ${FINISH[v.finish]}. Every bot in the scene shares this finish, including holiday, city, energy and wildlife bots. Holiday touches are added as small accessories (a knit scarf, a lantern, ribbon, a basket) rather than new materials or colors.${v.rings ? ' Each bot has a thin status ring that glows green when active and amber when charging.' : ''} Scale ${v.botScale}% of default, with about ${v.botCount} bots active at once.`];
   fam.forEach(f => out.push(f === 'hajj' && !hajjRegion(v) ? BOTS.eidHome : BOTS[f]));
@@ -2165,15 +2192,22 @@ No human figures anywhere. Every character is a bot with the features of an anim
 
 T.light = v => {
   const out = ['## Light and seasons'];
-  if (!v.light.length && !v.season.length && !hols(v).length) out.push('No time of day or season is set. Choose what suits the location and subject.');
+  if (!v.light.length && !v.season.length) out.push('No time of day or season is set. Choose what suits the location and subject.');
   v.light.forEach(l => out.push(LIGHT[l]));
   if (v.mist) out.push('Mist: low, soft mist pools over water, fields and hollows, drawn with a cheap height-fog pass and kept light enough that the scene stays clear.' + (v.light.includes('day') ? ' By day it glows gold in the low sun and slowly lifts as the morning goes on.' : '') + (v.light.includes('night') ? ' At night it catches streetlights, windows and bot lights as soft halos.' : ''));
   if (v.light.length === 2) out.push('Both modes: include a day and night toggle (L key, for light) with a smooth dusk transition.');
   const ss = v.season;
   ss.forEach(s => out.push(SEASONS[s]));
   if (ss.length > 1) out.push('Season selector: keys F1 to F4 or a small on-screen menu switch between the included seasons.');
+  return out.join('\n\n');
+};
+
+// The holiday celebrations, with Winter Holidays: a section of their own, after Light and seasons.
+T.holiday = v => {
+  if (!hols(v).length) return '';
+  const out = ['## Holidays'];
   if (fest(v)) out.push('Present these holiday celebrations together as a Festival of Lights, with a lantern-lit path that winds through the whole scene. Each tradition keeps its own light color.');
-  if (hols(v).length) out.push('Spread the holiday celebrations, decorations and holiday bots throughout the whole scene, in every location, rather than gathering them in one area. Traditions can sit side by side on the same streets and hillsides.' + (hols(v).includes('hajj') && hajjRegion(v) ? ' The Hajj sites are the exception: Mina and the Kaaba stay in their true places, while Eid lights and celebrations spread outward from them.' : ''));
+  out.push('Spread the holiday celebrations, decorations and holiday bots throughout the whole scene, in every location, rather than gathering them in one area. Traditions can sit side by side on the same streets and hillsides.' + (hols(v).includes('hajj') && hajjRegion(v) ? ' The Hajj sites are the exception: Mina and the Kaaba stay in their true places, while Eid lights and celebrations spread outward from them.' : ''));
   hols(v).forEach(k => out.push(k === 'hajj' ? (hajjRegion(v) ? HOLIDAY.hajj : HOLIDAY.eidHome) + '\n' + hajjWhen(v) : HOLIDAY[k]));
   return out.join('\n\n');
 };
@@ -2289,8 +2323,16 @@ function filesSpec(v) {
   const one = v.files !== 'multi', lib = (v.renderer || 'webgpu') !== 'webgpu';
   const out = [one ? '- Files: one self-contained index.html, with all scene code, shaders and styles inline, except the shared navigation script (Controls), which it loads and doesn\'t copy.'
     : '- Files: individual files. index.html loads separate ES modules and WGSL shader files from folders such as js/ and shaders/, using relative paths. Keep each file focused on one part of the scene and give files descriptive names. The shared navigation script (Controls) is loaded from where it is, not copied in.'];
-  if (v.extLibs) out.push('- External support files: libraries may load from shared public CDNs (for example jsDelivr or unpkg), pinned to exact versions. Make no other network requests, other than the shared navigation script from this site.');
-  else out.push('- No external support files: the build makes no network requests, other than the shared navigation script from this site.' + (lib ? (one ? ' Inline the pinned library in index.html.' : ' Keep a local copy of the pinned library in a lib/ folder.') : ''));
+  if (v.extLibs) {
+    out.push('- External support files: libraries may load from shared public CDNs (for example jsDelivr or unpkg), pinned to exact versions. The finished page makes no other network requests, other than the shared navigation script from this site.');
+    const src = v.extSrc || [], names = [];
+    if (src.includes('osm')) names.push('OpenStreetMap (credit © OpenStreetMap contributors)');
+    if (src.includes('elev')) names.push('public elevation data such as USGS 3DEP');
+    if (src.includes('other')) names.push('other public sources');
+    if (names.length) out.push(`- Map and elevation data: the build may fetch positions, outlines and ground heights from ${list(names)}. Fetch them while building, save what is used with the scene's data, and credit each source.`);
+    const guide = String(v.guideScenes || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (guide.length) out.push(`- Existing scenes for guidance: look at ${list(guide)} for how ${guide.length > 1 ? 'they are' : 'it is'} built and what works, and follow ${guide.length > 1 ? 'their' : 'its'} lead where it fits this scene. Don't copy ${guide.length > 1 ? 'their' : 'its'} content.`);
+  } else if (lib) out.push(one ? '- Library: inline the pinned library in index.html.' : '- Library: keep a local copy of the pinned library in a lib/ folder.');
   return out.join('\n');
 }
 // Sacred spaces guidance only when Pilgrimage to Mecca is checked (Winter Holidays theme).
@@ -2339,9 +2381,10 @@ function fullPrompt(v) {
   else if (inc.has('georgia') && v.location === 'georgia' && v.item.includes('snowglobe')) parts.push(T.georgia(v));
   else if (inc.has('georgia') && v.location === 'georgia') parts.push('## Location: Georgia\nAdd small Georgia touches where they fit: magnolias, peaches and Spanish moss.');
   if (inc.has('scene') && T.city(v)) parts.push(T.city(v));
-  if (inc.has('globe') && v.item.includes('snowglobe')) parts.push(T.globe(v));
-  if (inc.has('bots')) parts.push(T.bots(v));
+  if (inc.has('globe') && v.theme.includes('holidays') && v.item.includes('snowglobe')) parts.push(T.globe(v)); // only with Winter Holidays
+  if (T.bots(v)) parts.push(T.bots(v));
   if (inc.has('light')) parts.push(T.light(v));
+  if (inc.has('holiday') && T.holiday(v)) parts.push(T.holiday(v));
   if (inc.has('mockups') && v.mockups) parts.push(T.mockups(v));
   if (inc.has('tech')) parts.push(T.tech(v)); if (inc.has('tech') && v.techView) parts.push(T.techView(v)); if (inc.has('tech') && sacredOn(v)) parts.push(T.sacred(v));
   if (inc.has('deliver')) parts.push(T.deliver(v));
@@ -2516,6 +2559,7 @@ function render() {
   // The aerial loads only once Carlsbad is chosen
   if (v.location === 'carlsbad' && !$('#cbdAerial').getAttribute('src')) $('#cbdAerial').src = 'config/carlsbad/carlsbad-aerial.jpg';
   $('#s-globe').hidden = !v.item.includes('snowglobe');
+  $('#incGlobe').hidden = $('#incHoliday').hidden = !v.theme.includes('holidays'); // Snow globe and Holidays under Include sections: only with Winter Holidays
   $('#s-mockups').hidden = !v.mockups;
   // Themes: big tiles until one is picked, then a checkbox menu. Theme-specific parts stay hidden until then.
   const anyTheme = v.theme.length > 0;
@@ -2530,7 +2574,8 @@ function render() {
   $('#themeSummary').innerHTML = shortSummary(v);
   $('#holField').hidden = !v.theme.includes('holidays');
   ['bridge', 'gt', 'traffic'].forEach(k => { $(`input[name=atl][value=${k}]`).closest('label').hidden = !!v.studioSquare; }); // StudioSquare leaves these out
-  { const ok = holidayBotsAllowed(v); ['christmas', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'].forEach(b => { $(`input[name=bots][value=${b}]`).closest('label').hidden = !ok.has(b); }); }
+  $('.hbots').hidden = !v.bots.includes('caretakers'); // the holiday families, while Animal caretakers is on
+  { const ok = lastOk = holidayBotsAllowed(v); ['christmas', 'hanukkah', 'kwanzaa', 'hajj', 'lunar'].forEach(b => { $(`input[name=bots][value=${b}]`).closest('label').hidden = !ok.has(b); }); }
   $('#hajjYears').hidden = !(v.theme.includes('holidays') && v.holiday.includes('hajj')); // only when Pilgrimage to Mecca itself is checked
   $('#hajjInfoBtn').hidden = !v.holiday.includes('hajj');
   $('#pyField').hidden = v.hajjYear !== 'other';
@@ -2558,7 +2603,7 @@ function render() {
   ].map(([a, b]) => `<div class="bc"><span>${a}</span><b>${esc(String(b))}</b></div>`).join('');
 
   show($('#o-generate'), T.generate(v));
-  show($('#o-scene'), [T.scene(v), T.city(v), T.light(v)].filter(Boolean).join('\n\n'));
+  show($('#o-scene'), [T.scene(v), T.city(v), T.light(v), T.holiday(v)].filter(Boolean).join('\n\n'));
   if (v.location === 'georgia') show($('#o-georgia'), T.georgia(v));
   else if (v.location === 'atlanta') show($('#o-georgia'), T.atlanta(v));
   else if (v.location === 'carlsbad') show($('#o-georgia'), T.carlsbad(v));
@@ -2571,6 +2616,7 @@ function render() {
   $('#footTech').textContent = v.files === 'multi' ? `${RENDERER[v.renderer || 'webgpu'].name} · individual files` : 'one self-contained page';
   show($('#o-tech'), T.tech(v) + (v.techView ? '\n\n' + T.techView(v) : '') + (sacredOn(v) ? '\n\n' + T.sacred(v) : ''));
   $('#tvFlows').hidden = !v.techView;
+  $('#extMore').hidden = !v.extLibs;
   show($('#o-cli'), cliText(v), true);
   $('#cliFolder').textContent = 'scenes/' + scenePath(v);
   $('#genKind').textContent = $('#sendKind').textContent = it.kind === 'asset' ? 'Asset' : 'Scene';
@@ -2610,11 +2656,13 @@ const THEME_DEFAULTS = {
   holidays: { light: ['day', 'night'], season: ['winter'], bots: ['caretakers'] }
 };
 let locChosen = false; // the user picked a location, so themes leave it alone
+let lastOk = null; // the holiday bot families offered at the last render
 function applyThemeDefaults() {
   const th = $$('input[name=theme]:checked').map(x => x.value);
   const want = k => new Set(th.flatMap(t => THEME_DEFAULTS[t]?.[k] || []));
   ['light', 'season'].forEach(k => { const w = want(k); $$(`input[name=${k}]`).forEach(x => (x.checked = w.has(x.value))); });
   $('input[name=bots][value=caretakers]').checked = want('bots').has('caretakers');
+  if (want('bots').has('caretakers')) $('input[name=bots][value=none]').checked = false;
   const sel = $('select[name=location]');
   if (!locChosen) sel.value = th.includes('cities') ? (sel.value === 'georgia' ? '' : sel.value) : sel.value || 'georgia';
 }
@@ -2626,16 +2674,31 @@ form.addEventListener('input', e => {
   if (edited) toast('Your choices changed, so My Prompt was rebuilt');
   edited = false; // a settings change rebuilds My Prompt
   if (t.name === 'item' && t.checked) applyItem(t.value);
+  // A holiday bot family that's newly offered (its celebration or scene was just chosen) starts on
+  if (lastOk) holidayBotsAllowed(read()).forEach(b => { if (!lastOk.has(b)) $('input[name=bots][value=' + b + ']').checked = true; });
+  // No figures and Animal caretakers turn each other off. The holiday families keep their ticks under No figures, which
+  // leaves them out of the prompt (botFamilies), so they're as they were when Animal caretakers is back on.
+  if (t.name === 'bots' && t.checked && (t.value === 'none' || t.value === 'caretakers')) $('input[name=bots][value=' + (t.value === 'none' ? 'caretakers' : 'none') + ']').checked = false;
   render();
 });
 // #sceneFrame shows a scene for the most recently selected theme, beside the title and Themes.
 // When that theme is unchecked it falls back to the last one still checked.
-const SCENES = { ancient: 'groundwater', gardens: 'biodiversity', cities: 'internet', holidays: 'economy' };
+const SCENES = { ancient: 'groundwater', gardens: 'biodiversity', cities: 'energy', holidays: 'economy' };
 // Inside a webroot (…/project/builder/) the scenes are next door. Elsewhere, such as the bridge at
 // localhost:8787 or a downloaded copy, they come from the live site, since they also need /localsite.
 const SCENE_BASE = /\/project\/builder\/(index\.html)?$/.test(location.pathname) && location.protocol !== 'file:'
   ? '../goals/world/' : 'https://cloud.model.earth/project/goals/world/';
 let sceneTheme = null, prevThemes = [];
+// Senara's logo and contact show only under these scenes. They follow the page the frame is on, since a scene's Episodes tab
+// can take it to another one. A frame from the live site can't be read from here, so there it's the scene picked above.
+const SENARA = ['conservation', 'internet', 'space'];
+$('#sceneFrame').addEventListener('load', showSenara);
+function showSenara() {
+  const fr = $('#sceneFrame');
+  let dir = fr.dataset.dir;
+  try { dir = (fr.contentWindow.location.pathname.match(/\/goals\/world\/([^/]+)\//) || [])[1] || ''; } catch {}
+  $('#senara').hidden = !SENARA.includes(dir);
+}
 function showScene(v) {
   const added = v.theme.filter(t => !prevThemes.includes(t));
   if (added.length) sceneTheme = added[added.length - 1];
@@ -3182,6 +3245,14 @@ if (saved && !Array.isArray(saved.holiday)) delete saved.holiday;
 ['holiday', 'bots'].forEach(n => { if (saved && Array.isArray(saved[n])) saved[n] = saved[n].map(k => k === 'eid' ? 'hajj' : k); }); // older saved setting was a dropdown
 // City Features are now unchecked by default; apply that once to settings saved before the change.
 if (saved && !localStorage.getItem(KEY + '.cityNone')) { delete saved.city; localStorage.setItem(KEY + '.cityNone', '1'); }
+// Holidays became a section of its own, apart from Light and seasons: once, settings saved before then keep them in step.
+if (saved && !localStorage.getItem(KEY + '.holidaySection')) { if (Array.isArray(saved.inc) && saved.inc.includes('light')) saved.inc.push('holiday'); localStorage.setItem(KEY + '.holidaySection', '1'); }
+// Holiday bots used to be added whenever their celebration was chosen; now their pill decides. Once, settings saved
+// before then turn on the pills of the families they offered, so their prompts keep those bots.
+if (saved && !localStorage.getItem(KEY + '.holidayBotPills')) {
+  try { if (Array.isArray(saved.bots) && !saved.bots.includes('none')) holidayBotsAllowed({ ...DEFAULTS, ...saved }).forEach(b => saved.bots.includes(b) || saved.bots.push(b)); } catch {}
+  localStorage.setItem(KEY + '.holidayBotPills', '1');
+}
 if (saved) write(saved);
 render();
 navVis();
