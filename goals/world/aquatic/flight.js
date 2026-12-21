@@ -165,7 +165,7 @@ export async function begin({ root, fullscreen, views, api, inner: insides, keys
   addEventListener("keydown", (e) => {
     if (keysElsewhere(e) || e.repeat) return;
     if (/^Digit[1-6]$/.test(e.code)) flight.stop();
-    else if (e.code === "KeyF") { if (flight.on) flight.stop(); else flight.start(); if (!document.querySelector(".talk-circle-swipe")) flight.openPanel(); }
+    else if (e.code === "KeyF") { if (flight.on) flight.stop(); else flight.start(); if (!document.querySelector(".talk-circle")) flight.openPanel(); }
   });
   // The keys that turn (W A S D by default, or the arrows swapped: ../controls.js keyMode) turn and tilt the camera in place
   turnWith((yaw, pitch) => { if (flight.on) flight.stop(); R[3] += yaw; R[4] = clamp(R[4] + pitch, -1.2, 1.2); });

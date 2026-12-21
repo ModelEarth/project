@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" color="#fff" fill="currentColor">
+  <!-- Home Garden, the intro episode (WorldSeasons Spring): a house with a gable roof and a door, and a sprout beside it.
+       Same style as every goal's icon (jobs.svg): transparent, no text, one color. -->
+  <defs>
+    <mask id="home-cut">
+      <rect width="240" height="240" fill="#fff"/>
+      <rect x="92" y="138" width="34" height="56" rx="4" fill="#000"/>
+    </mask>
+  </defs>
+  <path d="M30 116 L110 50 L190 116 L176 130 L110 76 L44 130 Z"/>
+  <path d="M56 122 L110 78 L164 122 V194 H56 Z" mask="url(#home-cut)"/>
+  <path d="M200 194 V150" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
+  <path d="M200 162 C200 140 214 128 230 128 C230 148 218 162 200 162 Z"/>
+  <path d="M200 174 C200 156 188 146 174 146 C174 162 184 174 200 174 Z"/>
+</svg>

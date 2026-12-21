@@ -50,7 +50,15 @@
   const OWN = "input, select, textarea, [contenteditable], [role=slider], #fly-pad, #worldPanel, #flyThru";
   const ARROW = /^Arrow(Up|Down|Left|Right)$/;
   const TURN = 1, TILT = .7, TURN_FAST = 2; // radians a second, and how much faster with Shift (as controls.js)
-  const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"], LETTERS = ["KeyW", "KeyS", "KeyA", "KeyD"];
+  // The keys that move and the ones that turn and tilt, and down and up: keymap.js's (window.__goalsKeymap, the set the
+  // episodes share, which it sets when the page has loaded it), or the same keys here
+  // (read as start() is called, so a set given after this file has loaded counts)
+  let ARROWS, LETTERS, DOWN, UP;
+  const readKeys = () => {
+    const km = window.__goalsKeymap, mk = km ? km.move : { forward: "ArrowUp", back: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", down: "KeyQ", up: "KeyE" };
+    const lk = km ? km.look : { up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD" };
+    ARROWS = [mk.forward, mk.back, mk.left, mk.right]; LETTERS = [lk.up, lk.down, lk.left, lk.right]; DOWN = mk.down; UP = mk.up;
+  };
   // Whether W A S D move and the arrows turn (controls.js keyMode), else the arrows move and W A S D turn
   const swapped = () => !!(window.__goalsKeys && window.__goalsKeys.swapped);
   const MENU_ITEMS = "button, a[href], [tabindex]:not([tabindex='-1'])";
@@ -63,6 +71,7 @@
   const controls = () => shared || (shared = here ? import(new URL("controls.js", here).href).catch(() => null) : Promise.resolve(null));
 
   function start(o) {
+    readKeys();
     const cv = o.canvas, cam = o.cam, s = o.turn === -1 ? -1 : 1, poses = o.poses || [];
     const speed = o.speed || 4, fast = o.fast || 3.5, pitchMax = o.pitchMax || 1.45, keys = o.keys || {};
     const held = new Set(), touch = { f: 0, s: 0, pts: new Map() }, off = [];
@@ -101,7 +110,7 @@
       if (e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.(OWN)) return;
       const code = e.code;
       if (keys[code]) { if (!e.repeat) keys[code](e); return; }
-      if (ARROW.test(code)) {
+      if (ARROW.test(code) || ARROWS.includes(code)) {
         e.preventDefault(); // and the page doesn't scroll
         if (code === "ArrowLeft" || code === "ArrowRight") { // back and forward while a menu shows
           const by = code === "ArrowRight" ? 1 : -1, t = host();
@@ -165,7 +174,7 @@
         const now = performance.now(), rt = Math.min(.05, (now - last) / 1000); last = now;
         if (paused()) return;
         const sw = swapped(), mv = sw ? LETTERS : ARROWS, tn = sw ? ARROWS : LETTERS, h = (c) => (held.has(c) ? 1 : 0);
-        const f = h(mv[0]) - h(mv[1]) + touch.f, r = h(mv[3]) - h(mv[2]) + touch.s, u = h("KeyE") - h("KeyQ");
+        const f = h(mv[0]) - h(mv[1]) + touch.f, r = h(mv[3]) - h(mv[2]) + touch.s, u = h(UP) - h(DOWN);
         const yaw = h(tn[3]) - h(tn[2]), tilt = h(tn[0]) - h(tn[1]);
         if (!f && !r && !u && !yaw && !tilt) return;
         const shift = held.has("ShiftLeft") || held.has("ShiftRight");

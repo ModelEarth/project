@@ -444,7 +444,7 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     iris.style.setProperty("--goal-color", e.color);
     iris.style.setProperty("--x", (r?.width ? r.left + r.width / 2 - b.left : b.width / 2) + "px");
     iris.style.setProperty("--y", (r?.height ? r.top + r.height / 2 - b.top : b.height / 2) + "px");
-    iris.innerHTML = `<div class="wp-iris-icon" aria-hidden="true">${icons_.get(e.icon) || ""}</div><p>Goal ${e.goal} · ${esc(e.name)}</p><h2>${esc(e.title)}</h2>`;
+    iris.innerHTML = `<div class="wp-iris-icon" aria-hidden="true">${icons_.get(e.icon) || ""}</div><p>${esc(e.goal ? `Goal ${e.goal} · ${e.name}` : e.line || e.name)}</p><h2>${esc(e.title)}</h2>`;
     if (!icons_.has(e.icon)) fetch(e.icon).then((x) => (x.ok ? x.text() : "")).then((t) => { icons_.set(e.icon, t); iris.firstChild.innerHTML = t; }).catch(() => {});
     hide(); fullscreen.append(iris);
     requestAnimationFrame(() => requestAnimationFrame(() => iris.classList.add("wp-open")));

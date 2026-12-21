@@ -595,7 +595,7 @@ function controls() {
     if (k != null) { if (e.code.startsWith("Arrow")) { if (e.target.id === "gw-depth" || document.activeElement !== document.body) return; e.preventDefault(); } keys[k] = 1; if (k < 6) { setTour(false); flight.stop(); } return; }
     if (e.repeat) return;
     const d = e.code.startsWith("Digit") ? +e.code[5] : 0;
-    if (d >= 1 && d <= NAMES.length) { setTour(false); go(NAMES[d - 1]); } else if (e.code === "KeyC") setCut(!cutTo); else if (e.code === "KeyT") $("gw-tour").click(); else if (e.code === "KeyF") { api.fly(!flight.on); if (!document.querySelector(".talk-circle-swipe")) flight.openPanel(); } else if (e.code === "KeyM") api.mute(!api.muted); else if (e.code === "KeyH") $("gw-stats").hidden = !$("gw-stats").hidden;
+    if (d >= 1 && d <= NAMES.length) { setTour(false); go(NAMES[d - 1]); } else if (e.code === "KeyC") setCut(!cutTo); else if (e.code === "KeyT") $("gw-tour").click(); else if (e.code === "KeyF") { api.fly(!flight.on); if (!document.querySelector(".talk-circle")) flight.openPanel(); } else if (e.code === "KeyM") api.mute(!api.muted); else if (e.code === "KeyH") $("gw-stats").hidden = !$("gw-stats").hidden;
   });
   addEventListener("keyup", (e) => { const k = map[e.code]; if (k != null) keys[k] = 0; });
   addEventListener("blur", () => keys.fill(0));
