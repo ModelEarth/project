@@ -185,11 +185,16 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
   function go(name) { if (flight.visit(name)) say(`Flying to ${name}`); else if (flight.jump(name)) say(`There's no way to fly there from here, so it jumped to ${name}`); else { say(`There's no way to ${name}`); return false; } return true; }
   function jump(name) { if (!flight.jump(name)) { say(`There's no way to ${name}`); return false; } say(`At ${name}`); return true; }
   function goes(el, name) { el.addEventListener("click", () => { if (!el.dragged) go(name); }); el.addEventListener("dblclick", () => jump(name)); }
-  // A pin on the floorplan also closes the panel once it's going there, so the way is in view: after a click a little later,
-  // so a double-click can still jump. When there's no way there, the panel stays open to say so.
+  // A pin on the floorplan, or a place in the list, also closes the panel, so the way is in view: it closes first and then the
+  // camera sets off, after a click a moment later, so a double-click can still jump. When there's no way there, the panel
+  // opens again to say so.
   let closing = 0;
   const away = (ok, wait) => { clearTimeout(closing); if (ok) closing = setTimeout(hide, wait); };
-  function goesAndCloses(el, name) { el.addEventListener("click", () => { if (!el.dragged) away(go(name), 300); }); el.addEventListener("dblclick", () => away(jump(name), 0)); }
+  const closeThen = (move, name) => { clearTimeout(closing); const was = open; hide(); if (!move(name) && was) show(was); };
+  function goesAndCloses(el, name) {
+    el.addEventListener("click", () => { if (el.dragged) return; clearTimeout(closing); closing = setTimeout(() => closeThen(go, name), 250); });
+    el.addEventListener("dblclick", () => closeThen(jump, name));
+  }
 
   // ---- The list
   function draw() { ({ commands: tab === "goals" ? drawGoals : tab === "episodes" ? drawEpisodes : drawCommands, hotspots: drawList, assets: drawAssets })[open]?.(); if (open !== "commands") pins(); }
@@ -201,7 +206,7 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     for (const [name, list] of groups) {
       if (!list.length) continue;
       const h = document.createElement("h3"); h.textContent = name; const ul = document.createElement("ul"); ul.className = "wp-list"; side.append(h, ul);
-      for (const s of list) { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.dataset.spot = s.name; b.textContent = s.name; if (s.says) b.title = cap(s.says); goes(b, s.name); lights(b, s.name); li.append(b); ul.append(li); }
+      for (const s of list) { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.dataset.spot = s.name; b.textContent = s.name; if (s.says) b.title = cap(s.says); goesAndCloses(b, s.name); lights(b, s.name); li.append(b); ul.append(li); }
     }
   }
   // Pointing at a row lights its pin, and the other way round
@@ -243,7 +248,7 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
       if (p.kind === "asset") { hit.removeAttribute("transform"); g.append(hit); } // in its pin, which can be dragged or move by itself
       else { hit.dataset.hit = p.h.name; goesAndCloses(hit, p.h.name); lights(hit, p.h.name); hits.append(hit); }
       g.insertAdjacentHTML("beforeend", `<title>${esc(p.h.name)}</title>${p.kind === "through" ? '<path class="dot" d="M0-6.4 6.4 0 0 6.4-6.4 0z"/>' : '<circle class="dot" r="5"/>'}<text>${esc(p.short)}</text>`);
-      goesAndCloses(g, p.h.name); lights(g, p.h.name); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); away(e.shiftKey ? jump(p.h.name) : go(p.h.name), 0); } });
+      goesAndCloses(g, p.h.name); lights(g, p.h.name); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); closeThen(e.shiftKey ? jump : go, p.h.name); } });
       if (p.kind === "asset") drags(g, p.h);
       layer.append(g);
       if (p.kind === "asset") { g.dataset.key = p.h.key; }
