@@ -7,7 +7,9 @@
 
    An episode's goal is the one world.csv gives its story (the Story column), or goal: its number, for a scene whose goal has
    no story there. label is its name in the Episodes tab only, in place of its story's (capitalized); line, its second line
-   there, in place of "Goal n · goal's name". name is its goal's name in the scene, where it isn't world.csv's.
+   there, in place of "Goal n · goal's name". name is its goal's name in the scene, where it isn't world.csv's. creator is
+   the studio that made its scene, a key in buzz/generate/studios.json (the Generate page shows its logo on the row and sets
+   it from Edit; the Goals plugin's own logos come from its build's SOURCES in worlds-plugin).
 
    An intro (intro: true) comes first and has no goal: Home Garden, WorldSeasons Spring's garden, the home the episodes open
    from. It gives its own line, color and icon (img/icons/<icon>.svg). Its page is outside this folder, so the Goals plugin
@@ -23,10 +25,10 @@ export const EPISODES = [
   { story: "economy", title: "Studio Square", label: "Studio Square", goal: 8, page: "economy/" },
   { story: "biodiversity", title: "Heritage Grove", label: "Grove", goal: 11, page: "biodiversity/" },
   { story: "cave", title: "Cave on the Edge", page: "groundwater/" },
-  { story: "kelp", title: "Kelp Forest", page: "aquatic/" },
-  { story: "canopy", title: "Emerald Canopy", page: "conservation/" },
-  { story: "meridian", title: "Neon Meridian", name: "Problem Solving Internet", page: "internet/" }, // Its goal's name in the scene, not world.csv's
-  { story: "mars", title: "Mars", page: "space/" },
+  { story: "kelp", title: "Kelp Forest", label: "Kelp Forest", creator: "noniv", page: "aquatic/" },
+  { story: "canopy", title: "Emerald Canopy", creator: "senara", page: "conservation/" },
+  { story: "meridian", title: "Neon Meridian", name: "Problem Solving Internet", creator: "senara", page: "internet/" }, // Its goal's name in the scene, not world.csv's
+  { story: "mars", title: "Mars", creator: "senara", page: "space/" },
 ];
 
 const at = (path) => new URL(path, import.meta.url).href;
