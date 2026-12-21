@@ -25,7 +25,7 @@ export const EPISODES = [
   { story: "economy", title: "Studio Square", label: "Studio Square", goal: 8, page: "economy/" },
   { story: "biodiversity", title: "Heritage Grove", label: "Grove", goal: 11, page: "biodiversity/" },
   { story: "cave", title: "Cave on the Edge", page: "groundwater/" },
-  { story: "kelp", title: "Kelp Forest", label: "Kelp Forest", creator: "noniv", page: "aquatic/" },
+  { story: "kelp", title: "Kelp Forest", label: "Kelp", creator: "noniv", page: "aquatic/" },
   { story: "canopy", title: "Emerald Canopy", creator: "senara", page: "conservation/" },
   { story: "meridian", title: "Neon Meridian", name: "Problem Solving Internet", creator: "senara", page: "internet/" }, // Its goal's name in the scene, not world.csv's
   { story: "mars", title: "Mars", creator: "senara", page: "space/" },
