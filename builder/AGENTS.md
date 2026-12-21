@@ -2,6 +2,8 @@
 
 The scene builder (index.html, with bridge.mjs to run Claude Code on this computer) writes each scene to the webroot's scenes repo: `scenes/<topic>/<scene folder>`. The topic is the location's goal (`water` for Carlsbad, `location` for Atlanta), or else the first checked theme in this order: `ancient`, `garden`, `city`, `holiday`. With no theme it's `new`. Generating a scene again moves the earlier build to `scenes/archive/<topic>/<scene folder><n>`, and the new build starts by copying the data and tools it reuses from there. Only the archive has numbers. Starting the bridge is described in "Builder bridge" in the webroot's AGENTS.md.
 
+Output (beside the folder name) can instead write a build to `buzz/movies/<scene folder>`, a movie in first production (the bridge's folder `movies/<name>`, with earlier builds in `buzz/movies/archive/<name><n>`). The Movies page's Add New opens the builder with `#out=movies` to pick it. The bridge's `AGENT` setting (`claude`, the default, or `codex`, with `AGENT_BIN`) picks the coding agent. When `buzz/generate/bridge-routes.mjs` is in the webroot, the bridge loads it for the Movies page's routes (Edit, Copy and Upload Changes).
+
 ## Facts for Scene Builds
 
 A location's facts, and the files later builds reuse, are in `config/<location>/README.md`, 

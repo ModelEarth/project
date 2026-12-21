@@ -9,7 +9,7 @@
    no story there. label is its name in the Episodes tab only, in place of its story's (capitalized); line, its second line
    there, in place of "Goal n · goal's name". name is its goal's name in the scene, where it isn't world.csv's. creator is
    the studio that made its scene, a key in buzz/generate/studios.json (the Generate page shows its logo on the row and sets
-   it from Edit; the Goals plugin's own logos come from its build's SOURCES in worlds-plugin).
+   it from Edit, and the Goals plugin and WorldSeasons Spring show it on their Episodes lists from their next build).
 
    An intro (intro: true) comes first and has no goal: Home Garden, WorldSeasons Spring's garden, the home the episodes open
    from. It gives its own line, color and icon (img/icons/<icon>.svg). Its page is outside this folder, so the Goals plugin
