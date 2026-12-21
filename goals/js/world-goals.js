@@ -15,7 +15,8 @@ import { loadCsv } from "../world/csv.js";
 const at = (path) => new URL("../" + path, import.meta.url).href;
 
 // "short" is a shorter name to show under a square, where world.csv's is too long for one line. "world" marks a goal whose
-// folder is a 3D world without being an episode (no Story in world.csv), for "Visualize" to go to as well. A square for a goal
+// folder is a 3D world without being an episode (no Story in world.csv), for "Visualize" to go to as well. "page" is where
+// the square links when its 3D world is in a folder within the goal's (world/<page>), not world/<name>/ itself. A square for a goal
 // with neither (no 3D scene yet) has no data-scene, and its colors are muted while all the goals show (world-goals.css).
 export const WORLD_ART = {
   0: { name: "groundwater", color: "#1f7fb6" },
@@ -24,7 +25,7 @@ export const WORLD_ART = {
   3: { name: "health", color: "#19a08a" },
   4: { name: "education", color: "#9b3fb5" },
   5: { name: "opportunities", color: "#f08a24" },
-  6: { name: "water", color: "#26b8dc" },
+  6: { name: "water", color: "#26b8dc", world: true, page: "water/carlsbad-desalination-plant/" }, // Carlsbad Desalination Plant
   7: { name: "energy", color: "#f2b51b", world: true }, // Tech Square microgrid
   8: { name: "economy", color: "#a3234f", world: true }, // City Holiday Celebrations: Tech Square
   9: { name: "innovation", color: "#4c55c9" },
@@ -118,9 +119,9 @@ export async function worldGoals(world, { display: own } = {}) {
     rows.title = DISPLAY[display].title;
     rows.setAttribute("aria-pressed", String(!!display));
     style.value = checked.length ? world.dataset.style : "";
-    const goal = [...checked].reverse().find((n) => tiles.find((t) => t.name === n)?.world) || "groundwater"; // Checked last first
+    const goal = [...checked].reverse().map((n) => tiles.find((t) => t.name === n)).find((t) => t?.world); // Checked last first
     go.hidden = !checked.length;
-    go.href = at(`world/${goal}/`);
+    go.href = goal?.href || at("world/groundwater/");
     let any = false;
     for (const t of tiles) {
       t.box.checked = checked.includes(t.name);
@@ -154,7 +155,7 @@ export async function worldGoals(world, { display: own } = {}) {
     const name = node("span", { class: "goals-world-name" }, node("span", { class: "goals-world-num", text: `${g.Number}. ` }), art.short || g.Goal);
     const box = node("input", { type: "checkbox", "data-goal": art.name });
     const check = node("label", { class: "goals-world-style goals-world-check", title: g.Goal }, node("span", { class: "goals-sr", text: g.Goal }), box);
-    const story = g.Story || "", href = at(`world/${art.name}/`);
+    const story = g.Story || "", href = at(`world/${art.page || art.name + "/"}`);
     const tile = node("div", { class: "goals-world-tile" }, node("a", { class: "goals-world-link", href }, square, name), check);
     if (story) tile.dataset.story = story;
     if (story || art.world) tile.dataset.scene = "";
@@ -171,7 +172,7 @@ export async function worldGoals(world, { display: own } = {}) {
       drawn = true;
       square.innerHTML = await fetch(at(`world/img/icons/${art.name}.svg`)).then((r) => (r.ok ? r.text() : "")).catch(() => ""); // This site's own file
     };
-    return { name: art.name, story, world: !!(story || art.world), tile, box, draw };
+    return { name: art.name, story, world: !!(story || art.world), href, tile, box, draw };
   });
   world.hidden = !tiles.length; // No world.csv
   list.replaceChildren(...tiles.map((t) => t.tile));
