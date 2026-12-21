@@ -19,7 +19,7 @@
 import { loadCsv } from "./csv.js";
 
 export const EPISODES = [
-  { story: "garden", title: "Home Garden", label: "Home Garden", line: "The intro · WorldSeasons Spring", intro: true, icon: "home", color: "#5f9e4a", page: "../../../buzz/worldseasons/spring/" },
+  { story: "garden", title: "Home Garden", label: "Home Garden", line: "CareCraft Desktop", intro: true, icon: "home", color: "#5f9e4a", page: "../../../buzz/worldseasons/spring/" },
   { story: "economy", title: "Studio Square", label: "Studio Square", goal: 8, page: "economy/" },
   { story: "biodiversity", title: "Heritage Grove", label: "Grove", goal: 11, page: "biodiversity/" },
   { story: "cave", title: "Cave on the Edge", page: "groundwater/" },
