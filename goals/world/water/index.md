@@ -8,17 +8,32 @@ Goal 6. Abundant Clean Water and Cyclical Sanitation. Aquifers Recharged.
 
 Only about 3% of the planet's water is fresh: water with less than [1,000 mg of dissolved solids (salt) per liter](https://www.usgs.gov/special-topics/water-science-school/science/freshwater-lakes-and-rivers-and-water-cycle#overview). As countries urbanize and consume more, they draw more of it. The charts below show how much each country takes, and how much renewable water each person has.
 
+## Desalination in 3D
+
+Where fresh water runs short, some coastal cities make it from seawater. Two interactive models follow the water through the Claude "Bud" Lewis Carlsbad Desalination Plant in San Diego County, from the lagoon through the filters and membranes to the drinking water pipeline, and the brine back to the ocean:
+
+- [Carlsbad Desalination Plant](carlsbad-desalination-plant/): a 3D model and 2D map set in the surrounding landscape from OpenStreetMap, with the water's path as animated flow lines, scenarios you can change, and where every number comes from.
+- [Desalination in San Diego](desalination-san-diego/): an earlier 2D map and 3D model of the same plant, built on an aerial image of the site.
+
 ## Freshwater Data
+
+<div id="longRunChart" class="goal-chart"></div>
+
+The world took about six times as much fresh water in 2014 as in 1901. BRICS is Brazil, Russia, India, China and South Africa, and OECD is the mostly high-income member countries of the Organisation for Economic Co-operation and Development. Figures to 2010 are modeled; 2014 is a reported figure from the World Bank. Source: [Our World in Data](https://ourworldindata.org/grapher/global-freshwater-use-over-the-long-run), from the Global International Geosphere-Biosphere Programme (2017) and the World Bank (2017) ([data/global-freshwater-use-over-the-long-run.csv](data/global-freshwater-use-over-the-long-run.csv)).
 
 <div id="withdrawalsChart" class="goal-chart"></div>
 
 Withdrawals are the water taken from rivers, lakes and aquifers for farms, industry and homes. India, China and the United States take the most. Source: [Our World in Data](https://ourworldindata.org/water-use-stress), 1962 to 2020 ([data/annual-freshwater-withdrawals.csv](data/annual-freshwater-withdrawals.csv)).
 
+<div id="mapChart" class="goal-chart"></div>
+
 <div id="topChart" class="goal-chart"></div>
+
+Countries don't report every year, and the source repeats a country's last figure until a new one comes in. The map and the bars show each country's latest figure, and say which year it's from when it's older: India's is from 2010, Iran's from 2004 and Vietnam's from 2005. Hover over a country to see its figure. Map: [Natural Earth](https://www.naturalearthdata.com/), without Antarctica and some small islands.
 
 <div id="perPersonChart" class="goal-chart"></div>
 
-Renewable internal freshwater is the river flow and groundwater that rainfall inside a country renews each year. Divided by a growing population, it falls everywhere. For water to last, withdrawals have to stay below this rate of renewal. Source: Our World in Data, 1961 to 2020 ([data/per-capita-renewable-freshwater-resources.csv](data/per-capita-renewable-freshwater-resources.csv)).
+Renewable internal freshwater is the river flow and groundwater that rainfall inside a country renews each year. Divided by a growing population, it falls everywhere. For water to last, withdrawals have to stay below this rate of renewal. The scale is logarithmic: each step up is ten times the one below, so Brazil's large figures don't flatten the others. Source: Our World in Data, 1961 to 2020 ([data/per-capita-renewable-freshwater-resources.csv](data/per-capita-renewable-freshwater-resources.csv)).
 
 ## Earth's Water
 
@@ -58,6 +73,5 @@ Policies, regulations and institutions that watch the condition of aquifers:
 ## More
 
 - [Water Use and Stress](https://ourworldindata.org/water-use-stress), Our World in Data
-- [Global freshwater use over the long run](https://ourworldindata.org/grapher/global-freshwater-use-over-the-long-run) (1901 to 2014), Our World in Data
 - [Our CoLab for freshwater](https://colab.research.google.com/drive/1KxwpgNZw95919JhKsUI-6bvYcoI9TpCn?usp=sharing), water data visualization
 - [Team notes](https://docs.google.com/document/d/1sSe9RIu3HPI25-LpC-ejj-Q9GIxgKq1VcUYmjRaKjhI/edit?usp=sharing) (Google Doc)

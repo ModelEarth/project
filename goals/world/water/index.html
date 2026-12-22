@@ -15,29 +15,47 @@ loadMarkdown("index.md", "readmeDiv", "_parent");
 </script>
 
 <script type="module">
-// The charts' places are in index.md (<div id="withdrawalsChart">, <div id="topChart">, <div id="perPersonChart">).
-// waitForElm (localsite.js) waits for loadMarkdown to put them on the page.
-import { goalLines, goalTop } from "../goal-chart.js";
+// The charts' places are in index.md (<div id="longRunChart">, <div id="withdrawalsChart">, <div id="mapChart">,
+// <div id="topChart">, <div id="perPersonChart">). waitForElm (localsite.js) waits for loadMarkdown to put them on the page.
+import { goalLines, goalTop, goalMap } from "../goal-chart.js";
 
 const WITHDRAWALS = "Annual freshwater withdrawals, total (billion cubic meters)"; // the values are cubic meters
 const PER_PERSON = "Renewable internal freshwater resources per capita (cubic meters)";
 const PLACES = ["India", "China", "United States", "Brazil"];
 
+waitForElm("#longRunChart").then((el) => goalLines(el, "data/global-freshwater-use-over-the-long-run.csv", {
+  value: "Freshwater use", entities: ["World", "BRICS", "ROW", "OECD"], names: { ROW: "Rest of the world" },
+  scale: 1e9, unit: "billion m³", title: "Global freshwater use since 1901",
+}));
 waitForElm("#withdrawalsChart").then((el) => goalLines(el, "data/annual-freshwater-withdrawals.csv", {
   value: WITHDRAWALS, entities: PLACES, scale: 1e9, unit: "billion m³",
   title: "Freshwater taken from rivers, lakes and aquifers each year",
 }));
-waitForElm("#topChart").then((el) => goalTop(el, "data/annual-freshwater-withdrawals.csv", {
-  value: WITHDRAWALS, scale: 1e9, unit: "billion m³", title: "Largest freshwater withdrawals, {year}",
+waitForElm("#mapChart").then((el) => goalMap(el, "data/annual-freshwater-withdrawals.csv", {
+  value: WITHDRAWALS, scale: 1e9, unit: "billion m³", mapUrl: "data/countries.geojson",
+  title: "Freshwater withdrawals by country, latest figures in {year}",
+  pieces: [
+    { lt: 1, label: "under 1", color: "#d6f2fa" },
+    { gte: 1, lt: 5, label: "1 to 5", color: "#9adcf0" },
+    { gte: 5, lt: 20, label: "5 to 20", color: "#4fbfe2" },
+    { gte: 20, lt: 100, label: "20 to 100", color: "#1f8fc4" },
+    { gte: 100, lt: 300, label: "100 to 300", color: "#14609a" },
+    { gte: 300, label: "300 or more billion m³", color: "#0a3566" },
+  ],
 }));
+waitForElm("#topChart").then((el) => goalTop(el, "data/annual-freshwater-withdrawals.csv", {
+  value: WITHDRAWALS, scale: 1e9, unit: "billion m³", title: "Largest freshwater withdrawals, latest figures in {year}",
+}));
+// A log scale: Brazil's values are 13 to 25 times India's and China's, which would otherwise lie flat along the bottom.
 waitForElm("#perPersonChart").then((el) => goalLines(el, "data/per-capita-renewable-freshwater-resources.csv", {
-  value: PER_PERSON, entities: ["World", ...PLACES], unit: "m³ per person",
+  value: PER_PERSON, entities: ["World", ...PLACES], unit: "m³ per person", log: true,
   title: "Renewable freshwater per person",
 }));
 </script>
 
 <style>
 .goal-chart { height: 420px; margin: 12px 0 28px; }
+#mapChart { height: 480px; }
 /* #fullscreen: the first screen, at least the window's height below the header (base.css), in the page's flow, as on
    profile/trade/advantage, and taller when the goal timeline needs it. The voice widget's canvas, words and controls
    fill it, with the talk icon in its lower right. The timeline is centered in it, clear of the controls above and below. */
