@@ -5,13 +5,15 @@ const floorSpacing = .98;
 export const deckLevel = 5*floorSpacing;
 export const crossingLevel = 2*floorSpacing;
 export const vehicleScale = .40;
-export const liftCenter = [32.24,-30.25];
+export const liftCenter = [30.25,-30.25];
+export const officeLift = [36.1,-23.1];
+export const dataCenterLevel = crossingLevel + 2*floorSpacing;
 export const pickupBays = [[25,-39],[21.8,-46]];
 export const apartmentPath = [[32,-28.2],[36.9,-28.65],[38.35,-29.58]];
 export function routeFrom([x,z]) {
   const [lx,lz]=liftCenter;
   return [[x,deckLevel,z],[x,deckLevel,lz],[lx,deckLevel,lz],
-    [lx,crossingLevel,lz],[32,crossingLevel,-24],[34.35,crossingLevel,-24]];
+    [lx,crossingLevel,lz],[32,crossingLevel,lz],[32,crossingLevel,-24],[36.1,crossingLevel,-24],[officeLift[0],crossingLevel,officeLift[1]],[officeLift[0],dataCenterLevel,officeLift[1]],[37.5,dataCenterLevel,-23.1]];
 }
 export const deliveryStart = routeFrom(pickupBays[0])[0];
 export const trafficLanes = [
@@ -49,7 +51,7 @@ export function clipToMap(polygon) {
   return polygon;
 }
 
-export function addTechSquare(world, lights, shell=world) {
+export function addTechSquare(world, lights, shell=world, canopies=world, covers=world, officeShell=world) {
   const pavement='#98968b', asphalt='#323e47', lawn='#607e4d', brick='#936357';
   const garageSolids=[];
   let recordGarage=false;
@@ -96,7 +98,8 @@ export function addTechSquare(world, lights, shell=world) {
     const [color,material]=facades[kind];
     for(const ring of rings) for(let j=0;j<ring.length;j++) {
       const [x,z]=ring[j],[ex,ez]=ring[(j+1)%ring.length];
-      world.quad([x,0,z],[x,height,z],[ex,height,ez],[ex,0,ez],color,material);
+      const facade=id===42706826 && z<-23 && ez<-23 ? officeShell : world;
+      facade.quad([x,0,z],[x,height,z],[ex,height,ez],[ex,0,ez],color,material);
       if(height>15 && kind==='glass') {
         const len=Math.hypot(ex-x,ez-z);
         const ox=(ez-z)/len*.045,oz=(x-ex)/len*.045;
@@ -258,7 +261,10 @@ export function addTechSquare(world, lights, shell=world) {
       shell.box(x0+.16,y+.22,mid,.2,.32,span,'#7e8787');
       garageSolids.push([x0,back,y-.22,y,zStart,zEnd],[x0+.06,x0+.26,y+.06,y+.38,zStart,zEnd]);
     }else{
-      box(deckX,y-.11,deckZ,x1-x0,.22,z1-z0,'#969791');
+      const [lx,lz]=liftCenter, left=lx-.85,right=lx+.85,front=lz-.8,back=lz+.8;
+      for(const [a,b,c,d] of [[x0,left,z0,z1],[right,x1,z0,z1],[left,right,z0,front],[left,right,back,z1]]) {
+        box((a+b)/2,y-.11,(c+d)/2,b-a,.22,d-c,'#969791');
+      }
       box(x0+.16,y+.22,deckZ,.2,.32,z1-z0,'#7e8787');
     }
     const eastEnd=level===8 || level===5 ? -31.2 : z1;
@@ -277,13 +283,13 @@ export function addTechSquare(world, lights, shell=world) {
     }else box(x,deckLevel/2,z,.33,deckLevel,.33,'#b9b4a4');
   }
   for(const z of [-46,-39,-34]) {
-    garageSolids.push([19,30,deckLevel+1.27,deckLevel+1.55,z-2.1,z+2.1]);
-    for(const x of [19,30])for(const side of [-1,1])cyl(x,deckLevel,z+side*2.05,.065,1.55,'#879b9a',.05,7);
+
+    for(const x of [19,30])for(const side of [-1,1])canopies.cylinder(x,deckLevel,z+side*2.05,.065,1.55,'#879b9a',.05,7);
     function tarp(u,v,dy=0) { return [24.5+u*5.5,deckLevel+1.36+.10*u*v+.09*u*u+dy,z+v*2.1]; }
     for(let i=0;i<12;i++)for(let j=0;j<5;j++) {
       const u=i/6-1,v=j*.4-1;
-      world.quad(tarp(u,v+.4),tarp(u+1/6,v+.4),tarp(u+1/6,v),tarp(u,v),'#a1c3c4');
-      world.quad(tarp(u+.009,v+.392,.025),tarp(u+.156,v+.392,.025),tarp(u+.156,v+.009,.025),tarp(u+.009,v+.009,.025),j%2?'#32637b':'#244b62');
+      canopies.quad(tarp(u,v+.4),tarp(u+1/6,v+.4),tarp(u+1/6,v),tarp(u,v),'#a1c3c4');
+      canopies.quad(tarp(u+.009,v+.392,.025),tarp(u+.156,v+.392,.025),tarp(u+.156,v+.009,.025),tarp(u+.009,v+.009,.025),j%2?'#32637b':'#244b62');
     }
     for(let i=0;i<7;i++)box(19.9+i*1.48,deckLevel+.025,z,.035,.025,3.9,'#d1c6a0');
   }
@@ -308,6 +314,8 @@ export function addTechSquare(world, lights, shell=world) {
     const car=vehicleAt(x,z);
     car(0,.48,0,1.33,.67,2.6,color);
     car(0,.93,-.16,1.1,.36,1.34,'#426373');
+    covers.box(x,deckLevel+.47,z-.06,.54,.045,.76,'#244b62');
+    for(const side of [-1,1])covers.quad([x+side*.27,deckLevel+.49,z-.44],[x+side*.27,deckLevel+.49,z+.32],[x+side*.36,deckLevel+.21,z+.47],[x+side*.36,deckLevel+.21,z-.56],'#32637b');
     for(const side of [-1,1])for(const dz of [-.83,.82])car(side*.63,.29,dz,.21,.51,.52,'#25313a');
   }
 
@@ -328,10 +336,19 @@ export function addTechSquare(world, lights, shell=world) {
   box(34.19,crossingLevel+.34,-24.77,1.15,.69,.15,'#33454a');
   world.sign(34.19,crossingLevel+.59,-24.68,1.11,.18,8);
 
-  // Mechanical guides on the east edge leave the two lift approaches unobstructed.
-  for(const x of [31.53,32.94])for(const z of [-30.89,-29.60])
+  // Internal garage lift guides and the Centergy One elevator.
+  for(const x of [29.47,31.03])for(const z of [-30.89,-29.60])
     box(x,(deckLevel+crossingLevel)/2,z,.055,deckLevel-crossingLevel+.46,.055,'#657671');
-  box(31.50,deckLevel-.07,-30.25,.36,.14,1.0,'#a9b2ac');
+  box(29.15,deckLevel-.07,-30.25,.36,.14,1.0,'#a9b2ac');
+  // Internal Centergy One receiving floor, shaft and upper data-center floor, visible through the north facade on the tour.
+  for(const y of [crossingLevel,dataCenterLevel]) {
+    box(38.0,y-.09,-22.4,6,.18,2.6,'#aeb8b6');
+    box(36.1,y+.42,-22.2,1.6,.84,.08,'#53666c');
+  }
+  for(const x of [35.32,36.88])box(x,(crossingLevel+dataCenterLevel)/2,-23.55,.08,dataCenterLevel-crossingLevel+.8,.08,'#657671');
+  box(37.5,dataCenterLevel+.46,-22.35,.75,.92,.68,'#293840');
+  for(let j=0;j<6;j++)box(37.5,dataCenterLevel+.11+j*.13,-22.71,.63,.08,.04,'#b3c3c6');
+  box(37.5,dataCenterLevel+.15,-23.1,.9,.3,.68,'#526667');
   // Connect the mapped garage steps at the top and the access road at their foot.
   box(31.57,crossingLevel-.055,-34.48,.64,.11,.62,'#b8b5a9');
   ribbon([atlantaLines.stairs.at(-1),[33.65,-34.72]],.64,.10,pavement);

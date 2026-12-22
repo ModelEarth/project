@@ -1,4 +1,4 @@
-import { addTechSquare, deckLevel, crossingLevel, liftCenter, pickupBays, routeFrom, vehicleScale, deliveryStart, highwayX, trafficLanes } from './tech-square.js';
+import { addTechSquare, deckLevel, crossingLevel, liftCenter, officeLift, dataCenterLevel, pickupBays, routeFrom, vehicleScale, deliveryStart, highwayX, trafficLanes } from './tech-square.js';
 import { createGpuScene } from './webgpu.js';
 import { createFlightControls } from './flight.js';
 // Small dependency-free WebGPU renderer. All geometry is generated locally; no models/CDNs.
@@ -42,22 +42,21 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
  const world=new Geometry(),windows=new Geometry();
  const box=(...v)=>world.box(...v),cyl=(...v)=>world.cylinder(...v);
  const cover=new Geometry();
- const solids=addTechSquare(world,windows,cover);
+ const canopyGeometry=new Geometry(),vehicleCovers=new Geometry(),officeShell=new Geometry();
+ const solids=addTechSquare(world,windows,cover,canopyGeometry,vehicleCovers,officeShell);
+ const canopyMesh=upload(canopyGeometry),vehicleCoverMesh=upload(vehicleCovers),officeShellMesh=upload(officeShell);
  function pack(g, x, y, z, scale) {
    const part=(dx,dy,dz,w,h,d,color,glow=0)=>g.box(x+dx*scale,y+dy*scale,z+dz*scale,w*scale,h*scale,d*scale,color,glow);
-   part(0,.55,0,1.9,1.1,1.04,'#e8cc78',.17);
-   part(0,1.13,0,2.02,.17,1.13,'#28343a');
-   for(const sign of [-1,1]){
-     const xx=sign*.69;
-     g.cylinder(x+xx*scale,y+1.22*scale,z,.16*scale,.23*scale,sign>0?'#ec5546':'#263945');
-     part(xx,.82,.53,.25,.055,.035,'#24323a');
-     if(sign>0)part(xx,.82,.54,.055,.25,.035,'#24323a');
-     part(sign*.33,1.34,0,.1,.28,.16,'#586b70');
+   // 42 × 19 × 5 inches, in scene units (one world unit is about four meters).
+   const w=42*.0254/4, d=19*.0254/4, h=5*.0254/4;
+   part(0,h/2,0,w,h,d,'#bfcbd1');
+   part(0,h*.52,d*.51,w*.98,h*.85,.012,'#687b80');
+   for(const sign of [-1,1]) {
+     part(sign*w*.39,h*.55,d*.55,w*.08,h*.55,.025,'#dce4e7');
+     part(sign*w*.24,h*.55,-d*.53,.045,h*.50,.02,sign>0?'#e45c4b':'#28343a');
    }
-   part(0,1.49,0,.76,.1,.16,'#45555c');
-   const face=(dx,dy)=>[x+dx*scale,y+dy*scale,z+.54*scale];
-   g.triangle(face(.13,.94),face(-.23,.48),face(.06,.48),'#293a38');
-   g.triangle(face(-.13,.15),face(.24,.62),face(-.05,.62),'#293a38');
+   part(0,h*.55,d*.56,w*.25,h*.22,.01,'#9ee87d',1);
+
  }
  // An illustrative service bay in the open lower level of the deck.
  cover.box(17.48,1.8,-43,.26,3.4,9,'#929891');
@@ -70,7 +69,7 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
  room.box(17.76,1.6,-46.2,.06,.78,.82,'#6a9aa1',.5);
  room.box(17.71,1.05,-44.4,.12,.14,2.8,'#dc9b44',.72);
  room.box(17.7,1.65,-41.6,.10,.14,6.1,'#8ed077',.66);
- for(const z of [-40,-38.6])pack(room,18.3,.24,z,.74);
+ for(const z of [-40,-38.6])pack(room,18.3,.24,z,1);
  const roomMesh=upload(room);
  const gauge=new Geometry();
  gauge.box(0,0,0,.06,.12,.13,'#a9ef6d',1);
@@ -99,12 +98,19 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
  const chassis=new Geometry();
  chassis.box(0,.52,0,1.42,.46,2.05,'#dfad36');
  chassis.box(0,.80,-.24,1.30,.13,1.34,'#596e70');
- chassis.box(0,.98,-.66,1.12,.28,.42,'#2c444a');
- chassis.box(0,1.02,-.90,.51,.096,.07,'#b8f4df',1);
+ chassis.cylinder(0,.78,.61,.47,.47,'#dfad36',.38,10);
+ chassis.box(0,1.01,.99,.46,.24,.36,'#c4a052');
+ chassis.box(0,1.06,1.18,.23,.13,.06,'#26343b');
+ for(const side of [-1,1]){
+   chassis.box(side*.37,1.30,.45,.19,.39,.24,'#b67a2c');
+   chassis.box(side*.19,1.12,1.025,.11,.12,.05,'#24343a');
+   chassis.box(side*.19,1.14,1.055,.045,.05,.02,'#b8f4df',1);
+ }
+ chassis.box(0,.84,-1.07,.15,.35,.18,'#dfad36');
  for(const sign of [-1,1])chassis.box(sign*.55,.57,.99,.15,.09,.07,'#fff0ad',1);
  const bodyMesh=upload(chassis);
  const payload=new Geometry();
- pack(payload,0,0,0,.88);
+ pack(payload,0,0,0,1/vehicleScale);
  const payloadMesh=upload(payload);
  const forks=new Geometry();
  for(const x of [-.43,.43])forks.box(x,.13,0,.15,.085,1.48,'#657b83');
@@ -168,7 +174,8 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
    const bay=0,route=routes[bay];
    const travel=route.length*(smooth((time-5)/9)-smooth((time-19)/8));
    const [x,y,z,yaw]=routePose(route,travel);
-   draw(liftMesh,transform(liftCenter[0],y,liftCenter[1]));
+   draw(liftMesh,transform(liftCenter[0],Math.abs(x-liftCenter[0])<.05&&Math.abs(z-liftCenter[1])<.05?Math.min(deckLevel,Math.max(crossingLevel,y)):travel<route.distances[2]?deckLevel:crossingLevel,liftCenter[1]));
+   draw(liftMesh,transform(officeLift[0],Math.min(dataCenterLevel,Math.max(crossingLevel,y)),officeLift[1]));
    const pose=rollingBot(x,y,z,yaw,travel);
    const pull=smooth((time-3)/2);
    const drop=smooth((time-14)/2);
@@ -255,6 +262,9 @@ export async function createWorld(canvas,{onSelect,onManual,onLost,onFlightChang
   vp=multiply(perspective(.65,canvas.width/canvas.height,.15,540),lookAt(eye,flight.active?flight.target:camera.target));
   gpu.begin(vp,[Math.cos((state.hour-6)/12*Math.PI),Math.max(.1,state.sun),.35],sky,staticMesh);
   draw(staticMesh);
+  if(state.tarpMode==="carport")draw(canopyMesh);
+  if(state.tarpMode==="vehicle")draw(vehicleCoverMesh);
+  if(!following)draw(officeShellMesh);
   if(!galleryOpen)draw(coverMesh);
   light=Math.max(day,.22);draw(windowMesh);light=day;
   for(let i=0;i<towers.length;i++){

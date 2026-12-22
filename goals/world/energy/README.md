@@ -2,7 +2,7 @@
 
 A procedural WebGPU scene of Fifth Street in Midtown Atlanta. The tour connects Georgia Tech’s campus west of I-75/I-85, the Fifth Street green bridge, and Tech Square on the east side. Street traffic and illuminated Midtown tower crowns become especially visible in the evening.
 
-Wheeled couriers operate on the Centergy Parking Deck north of Centergy One. **Follow a battery** watches the lead courier alternate between two parked vehicles beneath the simulated photovoltaic tarps, collect a large pack, descend on the proposed delivery lift to Level 5, follow the elevated route, and lower it at an office receiving bay. **Sixth Street walkway** shows the crossing, the northwest garage approach, the northeast branch toward Square on Fifth, and deck access stairs.
+Wheeled couriers operate on the Centergy Parking Deck north of Centergy One. **Follow a battery** watches the lead courier alternate between two parked vehicles beneath the simulated photovoltaic tarps, collect a large pack, descend inside the garage to Level 5, follow the elevated route, and use the internal Centergy One elevator to deliver a silver 42 × 19 × 5 inch server-rack battery. The elevator and receiving bay are illustrative. Optional solar covers toggle between carport, vehicle-mounted and no parking solar (24, 12 and 0 kW respectively). **Sixth Street walkway** shows the crossing, the northwest garage approach, the northeast branch toward Square on Fifth, and deck access stairs.
 
 ## Geographic references
 

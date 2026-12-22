@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
-import {simulate,explanation,PRESETS,clamp} from './model.mjs';
+import {simulate,explanation,PRESETS,clamp,DEFAULTS,TARP_CAPACITY} from './model.mjs';
 const source=(await readFile(new URL('energy.js',import.meta.url),'utf8')).replace(/^import .*;\n/gm,'').split('// Reuse the project')[0];
 function app(){
  class Element{constructor(){this.attrs={};this.events={};this.style={};this.dataset={};this.value=0;this.textContent='';}addEventListener(n,fn){this.events[n]=fn;}setAttribute(k,v){this.attrs[k]=v;}fire(n){this.events[n]?.();}}
@@ -11,8 +11,8 @@ function app(){
  const places=['solar','wind','battery','bots','grid','bridge','corner','campus','walkway','stairs'].map(k=>{const e=new Element();e.dataset.place=k;return e;});
  const hours=[0,6,10,12,18].map(h=>{const e=new Element();e.dataset.hour=String(h);return e;});
  let frame,manual;const visits=[];
- const document={hidden:false,querySelector:select,querySelectorAll:s=>({'[data-preset]':presets,'[data-place]':places,'[data-hour]':hours}[s]||[]),addEventListener(){}};
- const context={simulate,explanation,PRESETS,clamp,document,window:{},console,matchMedia:()=>({matches:false}),addEventListener(){},requestAnimationFrame:fn=>{frame=fn;},createWorld:(canvas,options)=>{manual=options.onManual;return{visit:k=>visits.push(k),render(){}};}};
+ const document={documentElement:{classList:{toggle(){}}},hidden:false,querySelector:select,querySelectorAll:s=>({'[data-preset]':presets,'[data-place]':places,'[data-hour]':hours}[s]||[]),addEventListener(){}};
+ const context={simulate,explanation,PRESETS,clamp,DEFAULTS,TARP_CAPACITY,document,window:{},console,matchMedia:()=>({matches:false}),addEventListener(){},requestAnimationFrame:fn=>{frame=fn;},createWorld:(canvas,options)=>{manual=options.onManual;return{visit:k=>visits.push(k),render(){}};}};
  vm.runInNewContext(source,context);
  return{api:context.window.EnergyWorld,select,presets,places,hours,visits,manual:()=>manual(),step:t=>frame(t)};
 }
@@ -65,4 +65,11 @@ test('Tech Square landmarks are selectable and precede the delivery on the tour'
  a.api.tour();
  for(let t=16;t<=9000;t+=16)a.step(t);
  assert.equal(a.api.state.place,'bridge');
+});
+
+test('parking solar selection changes generation and reset restores carport',()=>{
+ const a=app(), mode=a.select('#tarp-mode'), full=a.api.state.solar;
+ mode.value='none';mode.fire('change');assert.ok(Math.abs(a.api.state.solar-full*.6)<1e-9);
+ mode.value='vehicle';mode.fire('change');assert.ok(Math.abs(a.api.state.solar-full*.8)<1e-9);
+ a.select('#reset').fire('click');assert.equal(a.api.state.tarpMode,'carport');
 });
