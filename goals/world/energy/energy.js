@@ -1,8 +1,8 @@
-import { simulate, explanation, PRESETS, clamp } from './model.mjs';
+import { simulate, explanation, PRESETS, clamp, DEFAULTS, TARP_CAPACITY } from './model.mjs';
 import { createWorld } from './renderer.js';
 const $=s=>document.querySelector(s),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const inputs={hour:$('#time'),wind:$('#wind'),cloud:$('#cloud')};
-let config={...PRESETS.sunny},state=simulate(config.hour,config.wind,config.cloud),playing=false,touring=false,tourIndex=0,tourElapsed=0,world=null,last=0,accumulator=0,currentPlace='overview';
+let tarpMode="carport",config={...PRESETS.sunny},state=simulate(config.hour,config.wind,config.cloud),playing=false,touring=false,tourIndex=0,tourElapsed=0,world=null,last=0,accumulator=0,currentPlace='overview';
 const stops=['overview','bridge','corner','campus','solar','walkway','stairs','bots','gallery','battery','wind','grid'];
 const deliveryStopSeconds=18;
 const copy={
@@ -10,19 +10,19 @@ const copy={
  corner:['FIFTH & SPRING','The bookstore corner','Look past the glass entrance and café awnings toward the Biltmore on West Peachtree Street.'],
  bridge:['5TH STREET BRIDGE','A park above the Connector','Fifth Street runs across I-75/I-85. Lawns, trees and benches separate the walkways from the street. Switch to evening to see the highway light trails.'],
  campus:['WEST OF THE CONNECTOR','Georgia Tech campus','Red-brick academic buildings and leafy paths frame the campus quads on the west side of the highway.'],
- solar:['CENTERGY PARKING DECK','Solar tarps over parked vehicles','The parking deck sits north of Centergy One. This scenario adds solar shade to its upper parking level.'],
+ solar:['CENTERGY PARKING DECK','Optional solar tarps over parked vehicles','The parking deck sits north of Centergy One. This scenario adds solar shade to its upper parking level.'],
  stairs:['GARAGE ACCESS','Deck stairs to the road','The steps descend beside the east wall of the northwest garage. Georgia Tech identifies the lower approach as Level 3.'],
  walkway:['SIXTH STREET','Stairs and an elevated crossing','Follow the stairs down near the deck access road. The elevated route crosses Sixth Street and branches toward the parking deck and Square on Fifth.'],
  gallery:['BELOW THE SOLAR TARP DECK','Inside the utility gallery','Amber markers trace solar power to the switchboard. Green arrows reverse as the community battery switches between charging and discharge.'],
  battery:['COMMUNITY STORAGE','Inside the battery service bay','Green segments show the modeled community battery charge. Try a different hour and watch the gauge change.'],
- bots:['CENTERGY BATTERY DELIVERY','Follow a wheeled courier','A wheeled bot collects a large pack from the back of a vehicle under the solar tarps, takes a service lift down to Level 5, crosses the walkway and delivers it to an illustrative office receiving bay.'],
+ bots:['CENTERGY BATTERY DELIVERY','Follow a wheeled courier','A wheeled bot collects a large pack from the back of a vehicle under the solar tarps, takes an internal garage lift down to Level 5, crosses the walkway and rides the Centergy One elevator to the illustrative server-rack receiving bay.'],
  wind:['ILLUSTRATIVE GENERATION','Wind complements solar','The turbines visualize the wind input to this scenario. The model does not represent an installed wind farm in Midtown.'],
  grid:['GRID CONNECTION','Energy beyond Tech Square','The grid supplies remaining shortfalls and receives surplus power. Watch its flow reverse.'],
 };
 const f=v=>v.toFixed(1),kw=v=>`${f(v)} <small>kW</small>`;
 function announce(text){$('#announce').textContent=text;}
 function update(activePreset=null){
- state=simulate(config.hour,config.wind,config.cloud);
+ state={...simulate(config.hour,config.wind,config.cloud,{...DEFAULTS,solarKW:36+TARP_CAPACITY[tarpMode]}),tarpMode};
  // Shift the daylight gradient and glow with the simulation clock and weather.
  const dawn=Math.max(0,1-Math.min(Math.abs(config.hour-6),Math.abs(config.hour-18))/2);
  const daylight=state.sun*(1-.5*config.cloud);
@@ -50,7 +50,7 @@ function showGalleryReading(){
  if(line.hidden)return;
  const storage=state.charge>.05 ? 'To storage · '+f(state.charge)+' kW'
    : state.discharge>.05 ? 'From storage · '+f(state.discharge)+' kW' : 'Storage idle';
- line.textContent='Carport → switchboard · '+f(state.solar*.4)+' kW   /   '+storage;
+ line.textContent='Carport → switchboard · '+f(state.solar*TARP_CAPACITY[tarpMode]/(36+TARP_CAPACITY[tarpMode]))+' kW   /   '+storage;
 }
 function pause(){playing=false;$('#play').textContent='▶';$('#play').setAttribute('aria-label','Play day cycle');$('#play').setAttribute('aria-pressed','false');}
 function setPlaying(on){playing=!!on;$('#play').textContent=playing?'Ⅱ':'▶';$('#play').setAttribute('aria-label',playing?'Pause day cycle':'Play day cycle');$('#play').setAttribute('aria-pressed',String(playing));}
@@ -67,7 +67,8 @@ for(const b of document.querySelectorAll('[data-preset]'))b.addEventListener('cl
 for(const b of document.querySelectorAll('[data-place]'))b.addEventListener('click',()=>visit(b.dataset.place));
 $('#delivery').addEventListener('click',()=>visit('bots'));
 $('#overview').addEventListener('click',()=>visit('overview'));$('#underground').addEventListener('click',()=>visit(currentPlace==='gallery'?'overview':'gallery'));$('#tour').addEventListener('click',()=>tour(!touring));
-$('#reset').addEventListener('click',()=>{preset('sunny');visit('overview');});
+$('#tarp-mode').addEventListener('change',()=>{tarpMode=$('#tarp-mode').value;update();});
+$('#reset').addEventListener('click',()=>{tarpMode='carport';$('#tarp-mode').value=tarpMode;preset('sunny');visit('overview');});
 // The expand button's three states, in turn: the scene in context (in the page), full screen (the browser's fullscreen),
 // and full browser (the scene filling the browser window, over the page head and scenarios, until Esc). Its icon shows
 // where the next click goes.
