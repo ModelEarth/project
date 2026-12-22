@@ -220,3 +220,12 @@ html.ws-spring .wp-ep-care { display: none; }
 .found-card b { font-size: 15px; font-weight: 650; }
 .found-card .found-go { color: #b4c4d1; font-size: 12px; }
 html.playMode .found-card, #fullscreen.earthShown .found-card { display: none; }
+
+/* Going to another episode from a world's own page (panels.js goEpisode): an iris in its goal's color opens over the world, with
+   its icon, goal and name, as the Goals plugin's does (nav.css .gn-iris) */
+.wp-iris { position: absolute; inset: 0; z-index: 200; display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; color: #fff; text-shadow: 0 2px 14px #000; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--goal-color) 70%, #000), #000 75%); clip-path: circle(0 at var(--x) var(--y)); transition: clip-path .7s cubic-bezier(.6, 0, .2, 1); }
+.wp-iris.wp-open { clip-path: circle(150vmax at var(--x) var(--y)); }
+.wp-iris-icon { width: min(20vmin, 128px); height: min(20vmin, 128px); filter: drop-shadow(0 0 22px var(--goal-color)); }
+.wp-iris-icon svg { width: 100%; height: 100%; color: #fff; }
+.wp-iris p { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; opacity: .9; }
+.wp-iris h2 { margin: 0; color: #fff; font: 700 clamp(30px, 5.5vw, 64px)/1 "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; letter-spacing: .02em; text-transform: uppercase; }

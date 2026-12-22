@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "Tools for the scene builder: scene-shots.mjs takes screenshots of scenes.",
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

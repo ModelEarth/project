@@ -2,6 +2,8 @@
 
 Every goal world has the same controls, from one shared script ([controls.js](controls.js), with the fly-through in [flythru.js](flythru.js)). Each world adds its own keys to these, and its menu lists them.
 
+Which key does what is set in one place, [keymap.js](keymap.js): the keys that move and look, the swap key, the other actions, and the key list (legend) scenes show. controls.js and scene-nav.js read it, and so does Home Garden (WorldSeasons Spring), the first episode. A collection of episodes with other keys gives `useKeymap()` its own map of the same shape, and every episode in it follows. Each scene's own key list, in its menu, is written from keymap.js too, when the Goals plugin and WorldSeasons Spring are built, with the scene's own keys added from its patches.js.
+
 | Key or mouse | What it does |
 |---|---|
 | **Arrow keys** | Move. **Q** and **E** move down and up. <label class="keys-swap" title="Swap the arrow keys and W A S D (Z)"><input type="checkbox" data-keys-swap> W A S D move instead</label> |

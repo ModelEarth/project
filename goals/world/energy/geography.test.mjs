@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {landmarks, atlantaLines, deckBounds} from './tech-square-map.js';
-import {highwayX, deliveryStart, pickupBays, deckLevel, crossingLevel, routeFrom, apartmentPath} from './tech-square.js';
+import {highwayX, deliveryStart, pickupBays, deckLevel, crossingLevel, routeFrom, apartmentPath, officeLift, dataCenterLevel} from './tech-square.js';
 
 function area(ring) {
   return ring.reduce((sum,[x,z],i) => {
@@ -43,7 +43,9 @@ test('each rooftop pickup descends to Level 5 before crossing the road; the apar
     assert.equal(route[crossing][2],route[crossing-1][2]);
     const roadZ=atlantaLines.sixth[0][1];
     assert.ok(route[crossing][2]<roadZ && route.at(-1)[2]>roadZ);
-    assert.ok(route.slice(crossing).every(p=>p[1]===crossingLevel));
+    assert.ok(route.slice(crossing,-2).every(p=>p[1]===crossingLevel));
+    assert.deepEqual(route.at(-2),[officeLift[0],dataCenterLevel,officeLift[1]]);
+    assert.ok(route.at(-1)[1]===dataCenterLevel);
   }
   const [, , , , [outline]]=landmarks.find(row=>row[0]===536884432);
   const [x,z]=apartmentPath.at(-1);

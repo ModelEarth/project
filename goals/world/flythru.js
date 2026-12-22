@@ -7,7 +7,7 @@
    points it anywhere else. Nothing is allocated per frame.
    The panel sits over the row of the voice widget's controls (slot "above", engine/js/voice-chat.js), or in #fullscreen's
    lower right when there's no widget. flythru.css hides it during a conversation with the voice agent. Its X closes it, and
-   a tap on the middle of the talk circle's swipe icon (engine/js/talk-circle.js, talk-circle:center) opens it again.
+   a round button left of the voice widget's ⚙ (#fly-show) opens it again.
 
    flyThru({ fullscreen, cam, field, sample, escape, changed, sees }) returns { map, start, stop, step, hold, visit, on, zoom, ... }
      cam       { x, y, z, yaw, pitch }, which step() moves (yaw 0 looks along -z, which is north; x is east and y up)
@@ -500,8 +500,6 @@ export function flyThru({ fullscreen, cam, field, sample, escape, changed, sees,
   new MutationObserver(showReveal).observe(fullscreen, { attributes: true, attributeFilter: ["data-open"], subtree: true });
   asideFor(panel, showReveal);
   $("#fly-close").addEventListener("click", () => { panel.classList.add("closed"); panel.classList.remove("asked"); unsteer(); });
-  fullscreen.dataset.talkCenter = "Show the fly-through controls";
-  document.addEventListener("talk-circle:center", openPanel);
   // A new conversation sets it aside again, even when it was asked for in the last one; the turns of one conversation don't
   let talking = false;
   document.addEventListener("voice-chat:state", (e) => { const now = ["listening", "thinking", "speaking"].includes(e.detail?.state); if (now && !talking) panel.classList.remove("asked"); talking = now; }, true);

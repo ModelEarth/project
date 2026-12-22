@@ -23,14 +23,21 @@
    - The fly-through itself (flythru.js), with what a click does while it flies (it goes toward what was clicked, with a
      circle on it), and a tour that hands the camera to it when it's clicked or dragged, is goals/scene.js's in the Goals
      plugin (worlds-plugin), and each world's own in cave and kelp.
+   The keys themselves (which move, which turn, which swaps them) are keymap.js's, the set the episodes share: a collection
+   with other keys gives it its own map, and these follow.
    The Goals plugin's nav.js calls arrowKeys() in every episode, and scene.js gives stillClock().rest to the fly-through.
    A world page on its own (aquatic/) calls them itself. Each runs once per page however often it's called. */
 
 // Where the arrows are already used: typing, sliders, the fly-through's pad, the panel's lists and its floorplan
 const OWN = "input, select, textarea, [contenteditable], [role=slider], #fly-pad, #worldPanel";
-const AS = { ArrowUp: ["KeyW", "w", 87], ArrowLeft: ["KeyA", "a", 65], ArrowDown: ["KeyS", "s", 83], ArrowRight: ["KeyD", "d", 68] };
+import { keymap } from "./keymap.js";
 
-const WASD = new Set(["KeyW", "KeyA", "KeyS", "KeyD"]);
+// The keys as keymap.js gives them: the ones that move, each passed on as the letter a scene moves by (W A S D: its code,
+// key and keyCode), and the ones that turn and tilt
+const keysOf = (win) => {
+  const k = keymap(win), m = k.move, l = k.look;
+  return { swap: k.swap, AS: { [m.forward]: ["KeyW", "w", 87], [m.left]: ["KeyA", "a", 65], [m.back]: ["KeyS", "s", 83], [m.right]: ["KeyD", "d", 68] }, LOOK: new Set([l.up, l.left, l.down, l.right]), m, l };
+};
 // Turning, in radians a second, and how much faster with Shift (scene-nav.js has the same)
 export const TURN = 1, TILT = .7, TURN_FAST = 2;
 const MODE_KEY = "goals-keys", TAP_MS = 300;
@@ -60,9 +67,10 @@ export function swapKey(win = window) {
   const m = keyMode(win);
   if (win.__goalsSwapKey) return m;
   win.__goalsSwapKey = true;
+  const Z = keymap(win).swap;
   let down = 0;
   win.addEventListener("keydown", (e) => {
-    if (e.code !== "KeyZ" || e.repeat || down || e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.("input, select, textarea, [contenteditable]")) return;
+    if (e.code !== Z || e.repeat || down || e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.("input, select, textarea, [contenteditable]")) return;
     down = win.performance.now(); m.hold(true); // swapped at once, for as long as it's held
   }, true);
   const up = () => {
@@ -71,7 +79,7 @@ export function swapKey(win = window) {
     if (tap) m.toggle(); // a tap keeps it swapped
     m.hold(false);
   };
-  win.addEventListener("keyup", (e) => { if (e.code === "KeyZ") up(); }, true);
+  win.addEventListener("keyup", (e) => { if (e.code === Z) up(); }, true);
   win.addEventListener("blur", () => { if (down) { down = win.performance.now() - TAP_MS; up(); } }); // held, it goes back
   return m;
 }
@@ -81,13 +89,13 @@ export function turnWith(f, win = window) { win.__goalsTurn = f; }
 export function arrowKeys(win = window) {
   if (win.__goalsArrows) return;
   win.__goalsArrows = true;
-  const m = swapKey(win);
+  const m = swapKey(win), { AS, LOOK, m: mv, l: lk } = keysOf(win);
   fast(win); // Shift, from now on
   // What each key held became as it went down, so its keyup goes the same way after Z: "turn", a letter's [code, key,
   // keyCode], or null (passed on as it is)
   const sent = new Map(), turning = new Set(), made = new WeakSet(); // made: the letters passed on, which go as they are
   const swap = (e) => {
-    const arrow = !!AS[e.code], letter = WASD.has(e.code);
+    const arrow = !!AS[e.code], letter = LOOK.has(e.code);
     if ((!arrow && !letter) || made.has(e) || e.ctrlKey || e.metaKey || e.altKey || win.SceneNav?.arrows) return;
     let how;
     if (sent.has(e.code)) { how = sent.get(e.code); if (e.type === "keyup") sent.delete(e.code); }
@@ -115,7 +123,7 @@ export function arrowKeys(win = window) {
     frame = 0;
     if (!turning.size || !win.__goalsTurn) return;
     const now = win.performance.now(), dt = Math.min(.1, (now - last) / 1000) * (fast(win) ? TURN_FAST : 1); last = now;
-    const yaw = has("ArrowRight") + has("KeyD") - has("ArrowLeft") - has("KeyA"), tilt = has("ArrowUp") + has("KeyW") - has("ArrowDown") - has("KeyS");
+    const yaw = has(mv.right) + has(lk.right) - has(mv.left) - has(lk.left), tilt = has(mv.forward) + has(lk.up) - has(mv.back) - has(lk.down);
     if (yaw || tilt) win.__goalsTurn(yaw * TURN * dt, tilt * TILT * dt);
     frame = win.requestAnimationFrame(step);
   };

@@ -147,6 +147,15 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
   setTimeout(() => { if (startMap) askMap(startMap); mapReady = true; mapHash(); }); // once the panel's made
   try { hashWin().addEventListener("hashchange", () => { const v = mapAsked(), now = open && open !== "commands" ? (big ? "full" : "open") : ""; if (v !== now) askMap(v); }); } catch { /* another site's */ }
 
+  // ---- [ and ]: the previous and next episodes, on a world's own page (cave's, kelp's). In the Goals plugin its nav.js has them
+  if (episodes) addEventListener("keydown", (e) => {
+    if ((e.code !== "BracketLeft" && e.code !== "BracketRight") || e.repeat || e.ctrlKey || e.metaKey || e.altKey || window.GoalsEpisodes || e.target?.closest?.("input, select, textarea, [contenteditable]")) return;
+    import("./episodes.js").then(({ EPISODES }) => {
+      const i = EPISODES.findIndex((x) => x.story === episodes), n = EPISODES.length;
+      if (i >= 0) goEpisode(EPISODES[(i + (e.code === "BracketLeft" ? -1 : 1) + n) % n].story);
+    });
+  });
+
   // ---- O: Overview, the map and plans. Once opens the floorplan (or closes it), twice fills the view with it, and a third time
   // fills the screen (the guides list O only)
   let oCount = 0, oLast = 0;
@@ -176,11 +185,16 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
   function go(name) { if (flight.visit(name)) say(`Flying to ${name}`); else if (flight.jump(name)) say(`There's no way to fly there from here, so it jumped to ${name}`); else { say(`There's no way to ${name}`); return false; } return true; }
   function jump(name) { if (!flight.jump(name)) { say(`There's no way to ${name}`); return false; } say(`At ${name}`); return true; }
   function goes(el, name) { el.addEventListener("click", () => { if (!el.dragged) go(name); }); el.addEventListener("dblclick", () => jump(name)); }
-  // A pin on the floorplan also closes the panel once it's going there, so the way is in view: after a click a little later,
-  // so a double-click can still jump. When there's no way there, the panel stays open to say so.
+  // A pin on the floorplan, or a place in the list, also closes the panel, so the way is in view: it closes first and then the
+  // camera sets off, after a click a moment later, so a double-click can still jump. When there's no way there, the panel
+  // opens again to say so.
   let closing = 0;
   const away = (ok, wait) => { clearTimeout(closing); if (ok) closing = setTimeout(hide, wait); };
-  function goesAndCloses(el, name) { el.addEventListener("click", () => { if (!el.dragged) away(go(name), 300); }); el.addEventListener("dblclick", () => away(jump(name), 0)); }
+  const closeThen = (move, name) => { clearTimeout(closing); const was = open; hide(); if (!move(name) && was) show(was); };
+  function goesAndCloses(el, name) {
+    el.addEventListener("click", () => { if (el.dragged) return; clearTimeout(closing); closing = setTimeout(() => closeThen(go, name), 250); });
+    el.addEventListener("dblclick", () => closeThen(jump, name));
+  }
 
   // ---- The list
   function draw() { ({ commands: tab === "goals" ? drawGoals : tab === "episodes" ? drawEpisodes : drawCommands, hotspots: drawList, assets: drawAssets })[open]?.(); if (open !== "commands") pins(); }
@@ -192,7 +206,7 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     for (const [name, list] of groups) {
       if (!list.length) continue;
       const h = document.createElement("h3"); h.textContent = name; const ul = document.createElement("ul"); ul.className = "wp-list"; side.append(h, ul);
-      for (const s of list) { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.dataset.spot = s.name; b.textContent = s.name; if (s.says) b.title = cap(s.says); goes(b, s.name); lights(b, s.name); li.append(b); ul.append(li); }
+      for (const s of list) { const li = document.createElement("li"), b = document.createElement("button"); b.type = "button"; b.dataset.spot = s.name; b.textContent = s.name; if (s.says) b.title = cap(s.says); goesAndCloses(b, s.name); lights(b, s.name); li.append(b); ul.append(li); }
     }
   }
   // Pointing at a row lights its pin, and the other way round
@@ -234,7 +248,7 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
       if (p.kind === "asset") { hit.removeAttribute("transform"); g.append(hit); } // in its pin, which can be dragged or move by itself
       else { hit.dataset.hit = p.h.name; goesAndCloses(hit, p.h.name); lights(hit, p.h.name); hits.append(hit); }
       g.insertAdjacentHTML("beforeend", `<title>${esc(p.h.name)}</title>${p.kind === "through" ? '<path class="dot" d="M0-6.4 6.4 0 0 6.4-6.4 0z"/>' : '<circle class="dot" r="5"/>'}<text>${esc(p.short)}</text>`);
-      goesAndCloses(g, p.h.name); lights(g, p.h.name); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); away(e.shiftKey ? jump(p.h.name) : go(p.h.name), 0); } });
+      goesAndCloses(g, p.h.name); lights(g, p.h.name); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); closeThen(e.shiftKey ? jump : go, p.h.name); } });
       if (p.kind === "asset") drags(g, p.h);
       layer.append(g);
       if (p.kind === "asset") { g.dataset.key = p.h.key; }
@@ -419,7 +433,29 @@ export function worldPanels({ fullscreen, world, title, flight, camera, hotspots
     const foot = document.createElement("div"); foot.className = "wp-ep-foot"; foot.append(sw, care);
     side.append(foot);
   }
-  function goEpisode(story, from) { if (host?.go) host.go(story, from); else import("./episodes.js").then((m) => { location.href = m.storyUrl(story); }); }
+  // Another episode: the Goals plugin goes there itself (host.go, with its iris). On a world's own page (cave's, kelp's) it's
+  // that episode's page, which an iris in its goal's color opens onto first, with its icon, goal and name, as the plugin's
+  // does (nav.js travel)
+  let leaving = false;
+  async function goEpisode(story, from) {
+    if (host?.go) { host.go(story, from); return; }
+    if (leaving) return;
+    leaving = true;
+    const m = await import("./episodes.js"), go = () => { location.href = m.storyUrl(story); };
+    const e = (await m.loadEpisodes().catch(() => [])).find((x) => x.story === story);
+    if (!e || matchMedia("(prefers-reduced-motion:reduce)").matches) { go(); return; }
+    const b = fullscreen.getBoundingClientRect(), r = from?.getBoundingClientRect?.(), iris = document.createElement("div");
+    iris.className = "wp-iris";
+    iris.style.setProperty("--goal-color", e.color);
+    iris.style.setProperty("--x", (r?.width ? r.left + r.width / 2 - b.left : b.width / 2) + "px");
+    iris.style.setProperty("--y", (r?.height ? r.top + r.height / 2 - b.top : b.height / 2) + "px");
+    iris.innerHTML = `<div class="wp-iris-icon" aria-hidden="true">${icons_.get(e.icon) || ""}</div><p>${esc(e.goal ? `Goal ${e.goal} · ${e.name}` : e.line || e.name)}</p><h2>${esc(e.title)}</h2>`;
+    if (!icons_.has(e.icon)) fetch(e.icon).then((x) => (x.ok ? x.text() : "")).then((t) => { icons_.set(e.icon, t); iris.firstChild.innerHTML = t; }).catch(() => {});
+    hide(); fullscreen.append(iris);
+    requestAnimationFrame(() => requestAnimationFrame(() => iris.classList.add("wp-open")));
+    setTimeout(go, 700);
+    addEventListener("pageshow", (p) => { if (p.persisted) { iris.remove(); leaving = false; } }, { once: true }); // back to this page
+  }
 
   // ---- This page's commands
   const tools = new Map();

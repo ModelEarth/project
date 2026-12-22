@@ -1,6 +1,7 @@
 // Educational microgrid: power at the AC bus (kW), stored battery energy (kWh).
 export const DEFAULTS = Object.freeze({ solarKW: 60, windKW: 30, batteryKWh: 120,
   chargeKW: 35, dischargeKW: 35, efficiency: .95, minimumSOC: .1, initialSOC: .5 });
+export const TARP_CAPACITY = Object.freeze({ carport:24, vehicle:12, none:0 });
 export const PRESETS = Object.freeze({
   sunny: { hour: 14, wind: 6, cloud: .05 }, evening: { hour: 19, wind: 4, cloud: .15 },
   windy: { hour: 23, wind: 10, cloud: .2 }, calm: { hour: 21, wind: 1, cloud: .85 }

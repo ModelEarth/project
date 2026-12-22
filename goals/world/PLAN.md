@@ -42,8 +42,7 @@ Pushed and live (project e4c4320, engine 77799b6, CloudRoot 2505786): the ground
 - `groundwater/hotspots.yaml`: 16 hotspots (10 to, 6 through). Field notes are in its header.
 - `groundwater/world.js`: `around(x,y,z)` (distance field with trees, stalactites, windmill, cutaway), `way(i)` (random
   roadmap points), `center(p)`, `plan()`, `takeOff()`, `flyAnew()`, `caption(text)`, key F, `window.GroundwaterWorld`.
-- engine: the voice widget's slot "above" its row; the talk circle's `.talk-circle-center` button dispatches
-  `talk-circle:center` when `#fullscreen[data-talk-center]` is set.
+- engine: the voice widget's slot "above" its row.
 
 Uncommitted in project: `world/data/` stays untracked.
 
@@ -166,7 +165,7 @@ exact replacements with a script that asserts each old string occurs once, and n
   Kelp: pass between, so a thin radius.
 - Water surface: keep below y = -1.5.
 - No fade in aquatic: add one (a black overlay div over the canvas is enough) for `takeOff`, `jump` and `escape`.
-- Also: `#abyss-caption` (as `#gw-caption`), key F, `data-talk-center` (flythru.js sets it), prefers-reduced-motion, a
+- Also: `#abyss-caption` (as `#gw-caption`), key F, prefers-reduced-motion, a
   random start from the six viewpoints, the help line, sleep while `paused`, and no panel keys moving the camera (`.voice-chat-ui`
   is in ELSEWHERE; add `#worldIcons, #worldPanel`).
 - world.js is a classic deferred script: make it `type="module"`, or load flythru.js with `import()`. The second keeps the
