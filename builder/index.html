@@ -559,7 +559,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
     <div class="main card">
       <div class="filters">
         <label class="field grow"><span>Choose location</span>
-          <select name="location"><option value="" selected>Choose a location</option><option value="georgia">Georgia</option><option value="atlanta">Atlanta</option><option value="carlsbad">Carlsbad, CA</option><option value="mediterranean">Mediterranean</option><option value="other">Other</option><option value="none">No specific location</option></select>
+          <select name="location"><option value="" selected>Choose a location</option><option value="georgia">Georgia</option><option value="atlanta">Atlanta</option><option value="carlsbad">Carlsbad, CA</option><option value="savannah">Savannah coast, GA (conceptual desalination)</option><option value="mediterranean">Mediterranean</option><option value="other">Other</option><option value="none">No specific location</option></select>
         </label>
         <label class="field grow" id="locNameField" hidden><span>Location name</span><input type="text" name="locName" placeholder="e.g. Kyoto, Japan" maxlength="80"></label>
       </div>
@@ -2161,7 +2161,13 @@ function shortSummary(v) {
     `Built with ${RENDERER[v.renderer || 'webgpu'].name} as ${v.files === 'multi' ? 'individual files' : 'one self-contained page'}${v.mockups ? ', starting with small mockups for your review' : ''}.`;
   return `<div class="tscene"><span>${it.kind === 'asset' ? 'Asset' : 'Scene'}</span><b>${esc(it.name)}</b></div><p>${esc(text)}</p>`;
 }
-const locLabel = v => ({ georgia: 'Georgia', atlanta: 'Atlanta', carlsbad: 'Carlsbad, CA', mediterranean: 'Mediterranean' }[v.location] || (v.location === 'other' ? (v.locName.trim() || 'Other location') : v.location ? 'None' : 'Not chosen yet'));
+// Savannah's existing municipal facility treats river water. The desalination scenario is a concept.
+T.savannah = v => `## Location: Savannah coast, Georgia — conceptual desalination
+${factsFrom('savannah', 'the documented regional water supply context; no surveyed desalination plant footprint is available')}
+Create an educational, clearly labeled hypothetical brackish-water reverse-osmosis installation in the coastal Savannah region. Show the actual Savannah River, estuary, marshes, major roads and existing buildings from OpenStreetMap. Use a north-up map with a one-kilometer radius, distinct roads and building footprints, labels for main roads, and a darker mask outside the study circle. Preserve real positions, coastline and terrain; keep conceptual equipment in a labeled schematic inset, separate from the actual municipal treatment infrastructure.
+Fetch and cache public OpenStreetMap geometry during construction; credit contributors. If an aerial is available, register it to the mapped ground features and record projection, extent and alignment uncertainty. Do not invent measured building heights, plant coordinates, architectural plans, permits or capacity.
+Show brackish feed, pretreatment, reverse osmosis, product water and concentrate as separate branches, with illustrative mass-balance scenarios. Include an overview and process cutaway, medium readable controls, mobile views, and an initial fast preview in 5–20 minutes. Clearly identify every assumed operating value.`;
+const locLabel = v => ({ georgia: 'Georgia', atlanta: 'Atlanta', carlsbad: 'Carlsbad, CA', savannah: 'Savannah coast, GA (conceptual desalination)', mediterranean: 'Mediterranean' }[v.location] || (v.location === 'other' ? (v.locName.trim() || 'Other location') : v.location ? 'None' : 'Not chosen yet'));
 // No place: No specific location, or none chosen yet
 const noLoc = v => !v.location || v.location === 'none';
 // The Hajj sites are only described when the scene is set in the region: the Mediterranean, or an Other location in the Middle East.
@@ -2434,6 +2440,7 @@ function fullPrompt(v) {
   if (inc.has('georgia') && v.location === 'other') parts.push(T.other(v));
   else if (inc.has('georgia') && v.location === 'atlanta') parts.push(T.atlanta(v));
   else if (inc.has('georgia') && v.location === 'carlsbad') parts.push(T.carlsbad(v));
+  else if (inc.has('georgia') && v.location === 'savannah') parts.push(T.savannah(v));
   else if (inc.has('georgia') && v.location === 'mediterranean') parts.push(T.mediterranean(v));
   else if (inc.has('georgia') && v.location === 'georgia' && v.item.includes('snowglobe')) parts.push(T.georgia(v));
   else if (inc.has('georgia') && v.location === 'georgia') parts.push('## Location: Georgia\nAdd small Georgia touches where they fit: magnolias, peaches and Spanish moss.');
@@ -2520,19 +2527,20 @@ const CBD_FOLDER = 'carlsbad-desalination-plant';
 const STUDIO_FOLDER = 'studiosquare';
 function autoFolder(v) {
   if (v.location === 'carlsbad') return CBD_FOLDER;
+  if (v.location === 'savannah') return 'savannah-coastal-desalination';
   if (v.location === 'atlanta' && v.studioSquare) return STUDIO_FOLDER;
   const loc = v.location === 'other' ? slug(v.locName || '') : noLoc(v) ? '' : v.location;
   const base = v.item.length ? ITEMS[v.item[0]].folder.replace(/^georgia-/, '') : slug(themeTitle(v.theme) || 'original') + '-' + kindOf(v);
   return [loc, base].filter(Boolean).join('-');
 }
 let lastAutoFolder = '', lastScenePath = '';
-const isAutoName = f => !f || f === lastAutoFolder || f === 'georgia-snow-globe' || f === CBD_FOLDER || f === STUDIO_FOLDER || Object.values(ITEMS).some(it => it.folder === f) || /-(scene|asset)$/.test(f);
+const isAutoName = f => !f || f === lastAutoFolder || f === 'georgia-snow-globe' || f === CBD_FOLDER || f === 'savannah-coastal-desalination' || f === STUDIO_FOLDER || Object.values(ITEMS).some(it => it.folder === f) || /-(scene|asset)$/.test(f);
 // Names from when builds were numbered (name1, name2) still count as automatic, and lose the number.
 const isAutoFolder = f => isAutoName(f) || isAutoName(String(f).replace(/\d+$/, ''));
 // A scene is built in scenes/<topic>/<name>: the topic is the location's goal, or else the theme (ancient, garden,
 // city, holiday, in that order when several are checked), or new with no theme. Earlier builds move to
 // scenes/archive/<topic>/<name><n>, so only the archive has numbers.
-const LOC_GOAL = { carlsbad: 'water', atlanta: 'location' };
+const LOC_GOAL = { carlsbad: 'water', savannah: 'water', atlanta: 'location' };
 const THEME_TOPIC = [['ancient', 'ancient'], ['gardens', 'garden'], ['cities', 'city'], ['holidays', 'holiday']];
 const topicOf = v => LOC_GOAL[v.location] || (THEME_TOPIC.find(([th]) => v.theme.includes(th)) || [, 'new'])[1];
 const sceneName = f => String(f || '').replace(/[^a-z0-9_-]/gi, '-').replace(/^-+|-+$/g, '') || 'scene';
@@ -2578,7 +2586,7 @@ const NO_THEME = {
 function snipTheme(id, v) {
   if (id === 's-bots') return 'gardens';   // caretaker bots
   if (id === 's-globe') return 'holidays';
-  return { atlanta: 'cities', carlsbad: 'cities', mediterranean: 'ancient' }[v.location] || 'holidays';
+  return { atlanta: 'cities', carlsbad: 'cities', savannah: 'cities', mediterranean: 'ancient' }[v.location] || 'holidays';
 }
 function sectionSnips(v) {
   const first = el => {
@@ -2667,6 +2675,7 @@ function render() {
   if (v.location === 'georgia') show($('#o-georgia'), T.georgia(v));
   else if (v.location === 'atlanta') show($('#o-georgia'), T.atlanta(v));
   else if (v.location === 'carlsbad') show($('#o-georgia'), T.carlsbad(v));
+  else if (v.location === 'savannah') show($('#o-georgia'), T.savannah(v));
   else if (v.location === 'other') show($('#o-georgia'), T.other(v));
   else if (v.location === 'mediterranean') show($('#o-georgia'), T.mediterranean(v));
   if (v.item.includes('snowglobe')) show($('#o-globe'), T.globe(v));
