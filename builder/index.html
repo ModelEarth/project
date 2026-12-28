@@ -920,8 +920,8 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
         <div class="checks row" style="padding:4px 0 6px">
           <label><input type="checkbox" name="extLibs">External support files<span class="hint">Libraries from shared cloud servers</span></label>
         </div>
+        <label class="field"><span>Existing Scene(s) for Guidance</span><input type="text" name="guideScenes" placeholder="e.g. scenes/water/carlsbad-desalination-plant, goals/world/economy" maxlength="400"><small class="note">Separate scenes with commas.</small></label>
         <div id="extMore" hidden style="max-width:640px">
-          <label class="field"><span>Existing Scene(s) for Guidance</span><input type="text" name="guideScenes" placeholder="e.g. scenes/water/carlsbad-desalination-plant, goals/world/economy" maxlength="400"><small class="note">Separate scenes with commas.</small></label>
           <span class="lab">Map and elevation sources</span>
           <div class="checks row" style="padding:4px 0 6px">
             <label><input type="checkbox" name="extSrc" value="osm" checked>OpenStreetMap</label>
@@ -2164,7 +2164,7 @@ function shortSummary(v) {
 T.savannah = v => `## Location: Savannah water, Georgia
 ${factsFrom('savannah', 'Savannah I&D surface-water treatment')}
 Show Abercorn Creek intake, conveyance, clarification, filtration, disinfection and distribution in a schematic cutaway. Keep the downtown riverfront map separate from the Port Wentworth facility. Show illustrative flow and residuals, with no assumed plant capacity presented as fact.
-Use actual OpenStreetMap footprints and road centerlines for a north-up one-kilometer map with major street labels and a darker outer mask. Cache and credit the data. Use height in meters, then building:levels times 3 m, then clearly identified estimates. Preserve shoreline and terrain. Use the San Diego example for interaction and layout only.
+Use actual OpenStreetMap footprints and road centerlines for a north-up one-kilometer map with major street labels and a darker outer mask. Cache and credit the data. Use height in meters, then building:levels times 3 m, then clearly identified estimates. Preserve shoreline and terrain. Use reference scenes for interaction and layout only.
 Include a mobile overview, readable controls and a fast preview in 5–20 minutes.`;
 const locLabel = v => ({ georgia: 'Georgia', atlanta: 'Atlanta', carlsbad: 'Carlsbad, CA', savannah: 'Savannah water, GA', mediterranean: 'Mediterranean' }[v.location] || (v.location === 'other' ? (v.locName.trim() || 'Other location') : v.location ? 'None' : 'Not chosen yet'));
 // No place: No specific location, or none chosen yet
@@ -2392,9 +2392,9 @@ function filesSpec(v) {
     if (src.includes('elev')) names.push('public elevation data such as USGS 3DEP');
     if (src.includes('other')) names.push('other public sources');
     if (names.length) out.push(`- Map and elevation data: the build may fetch positions, outlines and ground heights from ${list(names)}. Fetch them while building, save what is used with the scene's data, and credit each source.`);
-    const guide = String(v.guideScenes || '').split(',').map(s => s.trim()).filter(Boolean);
-    if (guide.length) out.push(`- Existing scenes for guidance: look at ${list(guide)} for how ${guide.length > 1 ? 'they are' : 'it is'} built and what works, and follow ${guide.length > 1 ? 'their' : 'its'} lead where it fits this scene. Don't copy ${guide.length > 1 ? 'their' : 'its'} content.`);
   } else if (lib) out.push(one ? '- Library: inline the pinned library in index.html.' : '- Library: keep a local copy of the pinned library in a lib/ folder.');
+  const guide = String(v.guideScenes || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (guide.length) out.push(`- Existing scenes for guidance: look at ${list(guide)} for how ${guide.length > 1 ? 'they are' : 'it is'} built and what works, and follow ${guide.length > 1 ? 'their' : 'its'} lead where it fits this scene. Don't copy ${guide.length > 1 ? 'their' : 'its'} content.`);
   return out.join('\n');
 }
 // Sacred spaces guidance only when Pilgrimage to Mecca is checked (Winter Holidays theme).
