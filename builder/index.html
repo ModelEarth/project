@@ -558,7 +558,7 @@ footer{color:var(--dim);font:500 11px var(--mono);letter-spacing:.1em;text-trans
     <div class="main card">
       <div class="filters">
         <label class="field grow"><span>Choose location</span>
-          <select name="location"><option value="" selected>Choose a location</option><option value="georgia">Georgia</option><option value="atlanta">Atlanta</option><option value="carlsbad">Carlsbad, CA</option><option value="savannah">Savannah coast, GA (conceptual desalination)</option><option value="mediterranean">Mediterranean</option><option value="other">Other</option><option value="none">No specific location</option></select>
+          <select name="location"><option value="" selected>Choose a location</option><option value="georgia">Georgia</option><option value="atlanta">Atlanta</option><option value="carlsbad">Carlsbad, CA</option><option value="savannah">Savannah water, GA</option><option value="mediterranean">Mediterranean</option><option value="other">Other</option><option value="none">No specific location</option></select>
         </label>
         <label class="field grow" id="locNameField" hidden><span>Location name</span><input type="text" name="locName" placeholder="e.g. Kyoto, Japan" maxlength="80"></label>
       </div>
@@ -2160,13 +2160,13 @@ function shortSummary(v) {
     `Built with ${RENDERER[v.renderer || 'webgpu'].name} as ${v.files === 'multi' ? 'individual files' : 'one self-contained page'}${v.mockups ? ', starting with small mockups for your review' : ''}.`;
   return `<div class="tscene"><span>${it.kind === 'asset' ? 'Asset' : 'Scene'}</span><b>${esc(it.name)}</b></div><p>${esc(text)}</p>`;
 }
-// Savannah's existing municipal facility treats river water. The desalination scenario is a concept.
-T.savannah = v => `## Location: Savannah coast, Georgia — conceptual desalination
-${factsFrom('savannah', 'the documented regional water supply context; no surveyed desalination plant footprint is available')}
-Create an educational, clearly labeled hypothetical brackish-water reverse-osmosis installation in the coastal Savannah region. Show the actual Savannah River, estuary, marshes, major roads and existing buildings from OpenStreetMap. Use a north-up map with a one-kilometer radius, distinct roads and building footprints, labels for main roads, and a darker mask outside the study circle. Preserve real positions, coastline and terrain; keep conceptual equipment in a labeled schematic inset, separate from the actual municipal treatment infrastructure.
-Fetch and cache public OpenStreetMap geometry during construction; credit contributors. If an aerial is available, register it to the mapped ground features and record projection, extent and alignment uncertainty. Do not invent measured building heights, plant coordinates, architectural plans, permits or capacity.
-Show brackish feed, pretreatment, reverse osmosis, product water and concentrate as separate branches, with illustrative mass-balance scenarios. Include an overview and process cutaway, medium readable controls, mobile views, and an initial fast preview in 5–20 minutes. Clearly identify every assumed operating value.`;
-const locLabel = v => ({ georgia: 'Georgia', atlanta: 'Atlanta', carlsbad: 'Carlsbad, CA', savannah: 'Savannah coast, GA (conceptual desalination)', mediterranean: 'Mediterranean' }[v.location] || (v.location === 'other' ? (v.locName.trim() || 'Other location') : v.location ? 'None' : 'Not chosen yet'));
+// Savannah's existing municipal facility treats river water. The process layout is schematic.
+T.savannah = v => `## Location: Savannah water, Georgia
+${factsFrom('savannah', 'Savannah I&D surface-water treatment')}
+Show Abercorn Creek intake, conveyance, clarification, filtration, disinfection and distribution in a schematic cutaway. Keep the downtown riverfront map separate from the Port Wentworth facility. Show illustrative flow and residuals, with no assumed plant capacity presented as fact.
+Use actual OpenStreetMap footprints and road centerlines for a north-up one-kilometer map with major street labels and a darker outer mask. Cache and credit the data. Use height in meters, then building:levels times 3 m, then clearly identified estimates. Preserve shoreline and terrain. Use the San Diego example for interaction and layout only.
+Include a mobile overview, readable controls and a fast preview in 5–20 minutes.`;
+const locLabel = v => ({ georgia: 'Georgia', atlanta: 'Atlanta', carlsbad: 'Carlsbad, CA', savannah: 'Savannah water, GA', mediterranean: 'Mediterranean' }[v.location] || (v.location === 'other' ? (v.locName.trim() || 'Other location') : v.location ? 'None' : 'Not chosen yet'));
 // No place: No specific location, or none chosen yet
 const noLoc = v => !v.location || v.location === 'none';
 // The Hajj sites are only described when the scene is set in the region: the Mediterranean, or an Other location in the Middle East.
@@ -2526,14 +2526,14 @@ const CBD_FOLDER = 'carlsbad-desalination-plant';
 const STUDIO_FOLDER = 'studiosquare';
 function autoFolder(v) {
   if (v.location === 'carlsbad') return CBD_FOLDER;
-  if (v.location === 'savannah') return 'savannah-coastal-desalination';
+  if (v.location === 'savannah') return 'savannah-water';
   if (v.location === 'atlanta' && v.studioSquare) return STUDIO_FOLDER;
   const loc = v.location === 'other' ? slug(v.locName || '') : noLoc(v) ? '' : v.location;
   const base = v.item.length ? ITEMS[v.item[0]].folder.replace(/^georgia-/, '') : slug(themeTitle(v.theme) || 'original') + '-' + kindOf(v);
   return [loc, base].filter(Boolean).join('-');
 }
 let lastAutoFolder = '', lastScenePath = '';
-const isAutoName = f => !f || f === lastAutoFolder || f === 'georgia-snow-globe' || f === CBD_FOLDER || f === 'savannah-coastal-desalination' || f === STUDIO_FOLDER || Object.values(ITEMS).some(it => it.folder === f) || /-(scene|asset)$/.test(f);
+const isAutoName = f => !f || f === lastAutoFolder || f === 'georgia-snow-globe' || f === CBD_FOLDER || f === 'savannah-water' || f === STUDIO_FOLDER || Object.values(ITEMS).some(it => it.folder === f) || /-(scene|asset)$/.test(f);
 // Names from when builds were numbered (name1, name2) still count as automatic, and lose the number.
 const isAutoFolder = f => isAutoName(f) || isAutoName(String(f).replace(/\d+$/, ''));
 // A scene is built in scenes/<topic>/<name>: the topic is the location's goal, or else the theme (ancient, garden,
@@ -2609,6 +2609,16 @@ function sectionSnips(v) {
 }
 function render() {
   let v = read();
+  const guidance = $('[name="guideScenes"]');
+  const example = 'goals/world/water/desalination-san-diego';
+  if (v.location === 'savannah' && !guidance.value.trim()) {
+    guidance.value = example;
+    guidance.dataset.auto = example;
+  } else if (v.location !== 'savannah' && guidance.dataset.auto === guidance.value) {
+    guidance.value = '';
+    delete guidance.dataset.auto;
+  }
+  v.guideScenes = guidance.value;
   if (syncItems(v)) v = read();
   if (syncFolder(v)) v = read();
   // keep light valid
