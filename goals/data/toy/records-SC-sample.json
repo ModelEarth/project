@@ -1,6 +1,6 @@
 {
  "schema": "../../schema/record.schema.json",
- "generated_at": "2026-10-26T21:16:52Z",
+ "generated_at": "2027-01-02T13:36:01Z",
  "region": "SC",
  "note": "Toy sample: up to 3 records per quality flag. Full files are written to data/records/ and not committed.",
  "count": 18,
@@ -26,7 +26,7 @@
      "property": "name",
      "value": "Greenville Chapter Military Officers Association Of America",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -35,7 +35,7 @@
      "property": "tax_id",
      "value": "412091097",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -49,7 +49,7 @@
       "postal_code": "29690"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.5
@@ -58,7 +58,7 @@
      "property": "category",
      "value": "peer_support",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9,
@@ -71,7 +71,7 @@
      "property": "county_fips",
      "value": "45045",
      "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "derived",
      "review_state": "candidate",
      "confidence": 1.0,
@@ -81,7 +81,7 @@
      "property": "last_filing_period",
      "value": "2025-12",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.95
@@ -110,7 +110,7 @@
      "property": "name",
      "value": "Veterans Hall Of Heroes Inc",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -119,7 +119,7 @@
      "property": "tax_id",
      "value": "463277922",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -133,7 +133,7 @@
       "postal_code": "29648"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.5
@@ -142,7 +142,7 @@
      "property": "category",
      "value": "peer_support",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9,
@@ -155,7 +155,7 @@
      "property": "last_filing_period",
      "value": "2025-12",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.95
@@ -182,7 +182,7 @@
      "property": "name",
      "value": "American Legion Auxiliary Post 215",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -191,7 +191,7 @@
      "property": "tax_id",
      "value": "570960064",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -205,7 +205,7 @@
       "postal_code": "29203"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -214,7 +214,7 @@
      "property": "category",
      "value": "peer_support",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9,
@@ -227,7 +227,7 @@
      "property": "county_fips",
      "value": "45079",
      "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "derived",
      "review_state": "candidate",
      "confidence": 1.0,
@@ -237,7 +237,7 @@
      "property": "last_filing_period",
      "value": "2024-06",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.95
@@ -264,7 +264,7 @@
      "property": "name",
      "value": "Vfw Auxiliary Vfw Department Of S C",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -273,7 +273,7 @@
      "property": "tax_id",
      "value": "141286881",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -287,7 +287,7 @@
       "postal_code": "29486"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -296,7 +296,7 @@
      "property": "category",
      "value": "peer_support",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9,
@@ -309,7 +309,7 @@
      "property": "county_fips",
      "value": "45015",
      "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "derived",
      "review_state": "candidate",
      "confidence": 1.0,
@@ -319,7 +319,7 @@
      "property": "last_filing_period",
      "value": "2026-06",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.95
@@ -347,7 +347,7 @@
      "property": "name",
      "value": "Sons Of Confederate Veterans Inc",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.4
@@ -356,7 +356,7 @@
      "property": "tax_id",
      "value": "201135455",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -370,7 +370,7 @@
       "postal_code": "29033"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.4
@@ -379,7 +379,7 @@
      "property": "category",
      "value": "unclassified",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "rule_proposed",
      "review_state": "candidate",
      "confidence": 0.4,
@@ -392,7 +392,7 @@
      "property": "county_fips",
      "value": "45063",
      "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "derived",
      "review_state": "candidate",
      "confidence": 1.0,
@@ -402,7 +402,7 @@
      "property": "last_filing_period",
      "value": "2024-07",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.95
@@ -431,7 +431,7 @@
      "property": "name",
      "value": "Vfw Auxiliary Vfw Department Of S C",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -440,7 +440,7 @@
      "property": "tax_id",
      "value": "237031724",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -454,7 +454,7 @@
       "postal_code": "29456"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -463,7 +463,7 @@
      "property": "category",
      "value": "peer_support",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9,
@@ -476,7 +476,7 @@
      "property": "county_fips",
      "value": "45019",
      "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "derived",
      "review_state": "candidate",
      "confidence": 0.462,
@@ -486,7 +486,7 @@
      "property": "last_filing_period",
      "value": "2026-06",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.95
@@ -515,7 +515,7 @@
      "property": "name",
      "value": "Cherokee County Veterans Day Organization",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.4
@@ -524,7 +524,7 @@
      "property": "tax_id",
      "value": "010668781",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -538,7 +538,7 @@
       "postal_code": "29342"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.5
@@ -547,7 +547,7 @@
      "property": "category",
      "value": "unclassified",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "rule_proposed",
      "review_state": "candidate",
      "confidence": 0.4,
@@ -558,9 +558,9 @@
     },
     {
      "property": "last_filing_period",
-     "value": "2024-12",
+     "value": "2025-12",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.95
@@ -588,7 +588,7 @@
      "property": "name",
      "value": "Veterans On Deck",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.4
@@ -597,7 +597,7 @@
      "property": "tax_id",
      "value": "010966185",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -611,7 +611,7 @@
       "postal_code": "29414"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.4
@@ -620,7 +620,7 @@
      "property": "category",
      "value": "unclassified",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "rule_proposed",
      "review_state": "candidate",
      "confidence": 0.4,
@@ -633,7 +633,7 @@
      "property": "county_fips",
      "value": "45019",
      "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "derived",
      "review_state": "candidate",
      "confidence": 0.82,
@@ -643,7 +643,7 @@
      "property": "last_filing_period",
      "value": "2026-06",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.95
@@ -672,7 +672,7 @@
      "property": "name",
      "value": "Air Force Sergeants Association",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -681,7 +681,7 @@
      "property": "tax_id",
      "value": "237124474",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -695,7 +695,7 @@
       "postal_code": "29414"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -704,7 +704,7 @@
      "property": "category",
      "value": "peer_support",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9,
@@ -717,7 +717,7 @@
      "property": "county_fips",
      "value": "45019",
      "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "derived",
      "review_state": "candidate",
      "confidence": 0.82,
@@ -746,7 +746,7 @@
      "property": "name",
      "value": "Belton Veterans Park",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -755,7 +755,7 @@
      "property": "tax_id",
      "value": "320848867",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -769,7 +769,7 @@
       "postal_code": "29627"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -778,7 +778,7 @@
      "property": "category",
      "value": "peer_support",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9,
@@ -791,7 +791,7 @@
      "property": "county_fips",
      "value": "45007",
      "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "derived",
      "review_state": "candidate",
      "confidence": 0.83,
@@ -819,7 +819,7 @@
      "property": "name",
      "value": "Warrior Cove Fishing Inc",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -828,7 +828,7 @@
      "property": "tax_id",
      "value": "331586032",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -842,7 +842,7 @@
       "postal_code": "29072"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -851,7 +851,7 @@
      "property": "category",
      "value": "peer_support",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9,
@@ -864,7 +864,7 @@
      "property": "county_fips",
      "value": "45063",
      "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "derived",
      "review_state": "candidate",
      "confidence": 1.0,
@@ -893,7 +893,7 @@
      "property": "name",
      "value": "American Legion Auxiliary",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -902,7 +902,7 @@
      "property": "tax_id",
      "value": "030543289",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -916,7 +916,7 @@
       "postal_code": "29307"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -925,7 +925,7 @@
      "property": "category",
      "value": "peer_support",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9,
@@ -938,7 +938,7 @@
      "property": "county_fips",
      "value": "45083",
      "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "derived",
      "review_state": "candidate",
      "confidence": 0.892,
@@ -948,7 +948,7 @@
      "property": "last_filing_period",
      "value": "2025-12",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.95
@@ -956,13 +956,97 @@
    ]
   },
   {
-   "id": "org:ein:570315000",
+   "id": "org:ein:142013520",
    "entity_type": "organization",
    "crm_table": "accounts",
-   "name": "Veterans Of Foreign Wars Post 3181 Florence Post",
+   "name": "Retired Enlisted Association",
    "region": "SC",
-   "postal_code": "29506",
-   "county_fips": "45041",
+   "postal_code": "29045",
+   "county_fips": "45055",
+   "category": "peer_support",
+   "origin": "source_extracted",
+   "review_state": "candidate",
+   "confidence": 0.74,
+   "flags": [
+    "zip_split",
+    "stale_filing",
+    "ntee_missing"
+   ],
+   "claims": [
+    {
+     "property": "name",
+     "value": "Retired Enlisted Association",
+     "source_id": "irs-eo-bmf",
+     "retrieved_at": "2027-01-02T13:36:01Z",
+     "origin": "source_extracted",
+     "review_state": "candidate",
+     "confidence": 0.9
+    },
+    {
+     "property": "tax_id",
+     "value": "142013520",
+     "source_id": "irs-eo-bmf",
+     "retrieved_at": "2027-01-02T13:36:01Z",
+     "origin": "source_extracted",
+     "review_state": "candidate",
+     "confidence": 0.99
+    },
+    {
+     "property": "address",
+     "value": {
+      "street": "623 Plantation Pointe Dr",
+      "locality": "Elgin",
+      "region": "SC",
+      "postal_code": "29045"
+     },
+     "source_id": "irs-eo-bmf",
+     "retrieved_at": "2027-01-02T13:36:01Z",
+     "origin": "source_extracted",
+     "review_state": "candidate",
+     "confidence": 0.9
+    },
+    {
+     "property": "category",
+     "value": "peer_support",
+     "source_id": "irs-eo-bmf",
+     "retrieved_at": "2027-01-02T13:36:01Z",
+     "origin": "source_extracted",
+     "review_state": "candidate",
+     "confidence": 0.9,
+     "evidence": {
+      "ntee": "",
+      "subsection": "19"
+     }
+    },
+    {
+     "property": "county_fips",
+     "value": "45055",
+     "source_id": "census-zcta-county",
+     "retrieved_at": "2027-01-02T13:36:01Z",
+     "origin": "derived",
+     "review_state": "candidate",
+     "confidence": 0.647,
+     "method": "largest land-area share of ZIP"
+    },
+    {
+     "property": "last_filing_period",
+     "value": "2023-12",
+     "source_id": "irs-eo-bmf",
+     "retrieved_at": "2027-01-02T13:36:01Z",
+     "origin": "source_extracted",
+     "review_state": "candidate",
+     "confidence": 0.95
+    }
+   ]
+  },
+  {
+   "id": "org:ein:237132899",
+   "entity_type": "organization",
+   "crm_table": "accounts",
+   "name": "American Legion Auxiliary",
+   "region": "SC",
+   "postal_code": "29169",
+   "county_fips": "45063",
    "category": "peer_support",
    "origin": "source_extracted",
    "review_state": "candidate",
@@ -974,18 +1058,18 @@
    "claims": [
     {
      "property": "name",
-     "value": "Veterans Of Foreign Wars Post 3181 Florence Post",
+     "value": "American Legion Auxiliary",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
     },
     {
      "property": "tax_id",
-     "value": "570315000",
+     "value": "237132899",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -993,13 +1077,13 @@
     {
      "property": "address",
      "value": {
-      "street": "236 S Greer Rd",
-      "locality": "Florence",
+      "street": "762 B Ave",
+      "locality": "West Columbia",
       "region": "SC",
-      "postal_code": "29506"
+      "postal_code": "29169"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -1008,7 +1092,7 @@
      "property": "category",
      "value": "peer_support",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9,
@@ -1019,92 +1103,9 @@
     },
     {
      "property": "county_fips",
-     "value": "45041",
+     "value": "45063",
      "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
-     "origin": "derived",
-     "review_state": "candidate",
-     "confidence": 0.981,
-     "method": "largest land-area share of ZIP"
-    },
-    {
-     "property": "last_filing_period",
-     "value": "2021-12",
-     "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
-     "origin": "source_extracted",
-     "review_state": "candidate",
-     "confidence": 0.95
-    }
-   ]
-  },
-  {
-   "id": "org:ein:570706577",
-   "entity_type": "organization",
-   "crm_table": "accounts",
-   "name": "Veterans Of Foreign Wars Of The United States Dept Of So Carolina",
-   "region": "SC",
-   "postal_code": "29445",
-   "county_fips": "45015",
-   "category": "peer_support",
-   "origin": "source_extracted",
-   "review_state": "candidate",
-   "confidence": 0.74,
-   "flags": [
-    "mailing_only",
-    "stale_filing"
-   ],
-   "claims": [
-    {
-     "property": "name",
-     "value": "Veterans Of Foreign Wars Of The United States Dept Of So Carolina",
-     "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
-     "origin": "source_extracted",
-     "review_state": "candidate",
-     "confidence": 0.9
-    },
-    {
-     "property": "tax_id",
-     "value": "570706577",
-     "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
-     "origin": "source_extracted",
-     "review_state": "candidate",
-     "confidence": 0.99
-    },
-    {
-     "property": "address",
-     "value": {
-      "street": "Po Box 3",
-      "locality": "Goose Creek",
-      "region": "SC",
-      "postal_code": "29445"
-     },
-     "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
-     "origin": "source_extracted",
-     "review_state": "candidate",
-     "confidence": 0.5
-    },
-    {
-     "property": "category",
-     "value": "peer_support",
-     "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
-     "origin": "source_extracted",
-     "review_state": "candidate",
-     "confidence": 0.9,
-     "evidence": {
-      "ntee": "W30",
-      "subsection": "19"
-     }
-    },
-    {
-     "property": "county_fips",
-     "value": "45015",
-     "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "derived",
      "review_state": "candidate",
      "confidence": 1.0,
@@ -1112,9 +1113,9 @@
     },
     {
      "property": "last_filing_period",
-     "value": "2022-12",
+     "value": "2023-12",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.95
@@ -1122,35 +1123,36 @@
    ]
   },
   {
-   "id": "org:ein:900391816",
+   "id": "org:ein:352323301",
    "entity_type": "organization",
    "crm_table": "accounts",
-   "name": "Sons Of Confederate Veterans Inc",
+   "name": "Chester D Townsend Vfw Veterans Of Foreign Wars Post No 6561",
    "region": "SC",
-   "postal_code": "29536",
-   "county_fips": "45033",
+   "postal_code": "29138",
+   "county_fips": "45081",
    "category": "peer_support",
    "origin": "source_extracted",
    "review_state": "candidate",
    "confidence": 0.82,
    "flags": [
-    "stale_filing"
+    "stale_filing",
+    "ntee_missing"
    ],
    "claims": [
     {
      "property": "name",
-     "value": "Sons Of Confederate Veterans Inc",
+     "value": "Chester D Townsend Vfw Veterans Of Foreign Wars Post No 6561",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
     },
     {
      "property": "tax_id",
-     "value": "900391816",
+     "value": "352323301",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -1158,13 +1160,13 @@
     {
      "property": "address",
      "value": {
-      "street": "904 N 6Th Ave",
-      "locality": "Dillon",
+      "street": "401 Waters Ave",
+      "locality": "Saluda",
       "region": "SC",
-      "postal_code": "29536"
+      "postal_code": "29138"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -1173,30 +1175,30 @@
      "property": "category",
      "value": "peer_support",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9,
      "evidence": {
-      "ntee": "W30",
-      "subsection": "03"
+      "ntee": "",
+      "subsection": "19"
      }
     },
     {
      "property": "county_fips",
-     "value": "45033",
+     "value": "45081",
      "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "derived",
      "review_state": "candidate",
-     "confidence": 1.0,
+     "confidence": 0.97,
      "method": "largest land-area share of ZIP"
     },
     {
      "property": "last_filing_period",
-     "value": "2022-12",
+     "value": "2023-12",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.95
@@ -1224,7 +1226,7 @@
      "property": "name",
      "value": "George L Mabry American Legion Post 182",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -1233,7 +1235,7 @@
      "property": "tax_id",
      "value": "043695936",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -1247,7 +1249,7 @@
       "postal_code": "29045"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.5
@@ -1256,7 +1258,7 @@
      "property": "category",
      "value": "peer_support",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9,
@@ -1269,7 +1271,7 @@
      "property": "county_fips",
      "value": "45055",
      "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "derived",
      "review_state": "candidate",
      "confidence": 0.647,
@@ -1277,9 +1279,9 @@
     },
     {
      "property": "last_filing_period",
-     "value": "2025-06",
+     "value": "2026-06",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.95
@@ -1308,7 +1310,7 @@
      "property": "name",
      "value": "American Legion Auxiliary Cq Williams Veterans Memorial Unit",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -1317,7 +1319,7 @@
      "property": "tax_id",
      "value": "201623318",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -1331,7 +1333,7 @@
       "postal_code": "29417"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.5
@@ -1340,7 +1342,7 @@
      "property": "category",
      "value": "peer_support",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9,
@@ -1351,9 +1353,9 @@
     },
     {
      "property": "last_filing_period",
-     "value": "2025-06",
+     "value": "2026-06",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.95
@@ -1378,7 +1380,7 @@
      "property": "name",
      "value": "20Th Force Support Squadron Booster Club",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -1387,7 +1389,7 @@
      "property": "tax_id",
      "value": "010849039",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.99
@@ -1401,7 +1403,7 @@
       "postal_code": "29152"
      },
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9
@@ -1410,7 +1412,7 @@
      "property": "category",
      "value": "peer_support",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.9,
@@ -1423,7 +1425,7 @@
      "property": "county_fips",
      "value": "45085",
      "source_id": "census-zcta-county",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "derived",
      "review_state": "candidate",
      "confidence": 1.0,
@@ -1433,7 +1435,7 @@
      "property": "last_filing_period",
      "value": "2025-12",
      "source_id": "irs-eo-bmf",
-     "retrieved_at": "2026-10-26T21:16:52Z",
+     "retrieved_at": "2027-01-02T13:36:01Z",
      "origin": "source_extracted",
      "review_state": "candidate",
      "confidence": 0.95

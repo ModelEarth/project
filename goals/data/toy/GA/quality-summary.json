@@ -1,13 +1,13 @@
 {
-  "generated_at": "2026-10-26T21:16:51Z",
+  "generated_at": "2027-01-02T13:36:12Z",
   "scope": "GA",
   "states": [
     "GA"
   ],
-  "records": 1108,
+  "records": 1125,
   "records_by_origin": {
-    "rule_proposed": 359,
-    "source_extracted": 749
+    "rule_proposed": 362,
+    "source_extracted": 763
   },
   "counties": 159,
   "counties_observed": 158,
@@ -16,24 +16,24 @@
   "industry_year": 2023,
   "target": "directory services per 10k, top quartile",
   "target_cutoff_services_per_10k": 7.672,
-  "target_cutoff_orgs_per_10k": 1.291,
-  "directory_resources": 5192,
+  "target_cutoff_orgs_per_10k": 1.248,
+  "directory_resources": 5194,
   "directory_attribution": "Wounded Warriors",
   "flags": {
     "rollup_shortfall": 776,
-    "name_only": 359,
-    "ntee_missing": 346,
-    "mailing_only": 309,
-    "zip_split": 289,
+    "name_only": 362,
+    "ntee_missing": 347,
+    "mailing_only": 311,
+    "zip_split": 291,
     "industry_absent_sectors": 150,
-    "no_filing_period": 122,
-    "zip_unmapped": 121,
-    "duplicate_name_zip": 90,
+    "no_filing_period": 126,
+    "zip_unmapped": 120,
+    "duplicate_name_zip": 91,
+    "stale_filing": 43,
     "thin_records": 15,
-    "stale_filing": 6,
     "code_mismatch": 2,
     "no_records": 1
   },
-  "records_flagged": 932,
-  "mean_confidence": 0.651
+  "records_flagged": 955,
+  "mean_confidence": 0.65
 }
